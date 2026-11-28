@@ -531,9 +531,12 @@ describe('SavingsGrowthTracker', () => {
 
     renderTracker()
 
-    const card = await screen.findByTestId('year-card-2024')
-    expect(card.querySelector('[data-sgt-field="netIncome"]')).toHaveTextContent('$5,000')
-    expect(card.querySelector('[data-sgt-field="expense"]')).toHaveTextContent('$0')
+    // The year card renders before the budget store resolves, so wait for the values.
+    await waitFor(() => {
+      const card = screen.getByTestId('year-card-2024')
+      expect(card.querySelector('[data-sgt-field="netIncome"]')).toHaveTextContent('$5,000')
+      expect(card.querySelector('[data-sgt-field="expense"]')).toHaveTextContent('$0')
+    })
   })
 
   it('prefers December balance for year-end net worth', () => {

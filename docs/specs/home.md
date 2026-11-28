@@ -5,26 +5,30 @@
 - **Last updated:** 2026-11-22
 
 ## Page summary
+
 - **Purpose:** Give the user a fast dashboard view of setup progress, current net worth, goal progress, balance trends, and latest asset allocation.
 - **Primary user:** Someone tracking personal finances who wants a quick snapshot before going deeper.
 - **When they use it:** On first setup, when checking progress, and when jumping into Net Worth, Goals, Budget, or Allocation work.
 - **Success looks like:** The user can see what is missing, understand where they stand, and move into the next task with one click.
 
 ## What this page includes
-| Area / feature | One-line purpose |
-|---|---|
-| Greeting | Personalizes the dashboard with a time-based welcome. |
-| Setup guide restore link | Reopens the onboarding checklist after dismissal. |
-| Setup guide | Walks first-time users through the four setup tasks that unlock the dashboard. |
-| Check-in strip | Appears only when the latest month is missing balances or the data is stale, and starts the monthly check-in. Hidden when the month is complete. |
-| Net Worth card | Shows latest total net worth, month-over-month change, and FI/GW breakdown. |
-| Charts card | Shows compact balance-history charts with quick date filters. |
-| Goals card | Shows up to three goal summaries and FI/GW progress. |
-| Asset Allocation card | Shows the latest portfolio mix for Total, FI, and GW. |
-| Card reordering controls | Lets the user change dashboard card order. |
+
+| Area / feature           | One-line purpose                                                                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Greeting                 | Personalizes the dashboard with a time-based welcome.                                                                                            |
+| Setup guide restore link | Reopens the onboarding checklist after dismissal.                                                                                                |
+| Setup guide              | Walks first-time users through the four setup tasks that unlock the dashboard.                                                                   |
+| Check-in strip           | Appears only when the latest month is missing balances or the data is stale, and starts the monthly check-in. Hidden when the month is complete. |
+| Net Worth card           | Shows latest total net worth, month-over-month change, and FI/GW breakdown.                                                                      |
+| Charts card              | Shows compact balance-history charts with quick date filters.                                                                                    |
+| Goals card               | Shows up to three goal summaries and FI/GW progress.                                                                                             |
+| Asset Allocation card    | Shows the latest portfolio mix for Total, FI, and GW.                                                                                            |
+| Card reordering controls | Lets the user change dashboard card order.                                                                                                       |
 
 ## Core user workflows
+
 ### First-time setup
+
 - **Start:** User lands on Home with incomplete setup.
 - **User intent:** Make the dashboard useful as quickly as possible.
 - **Steps:** 1. Review the setup guide. 2. Open the current step. 3. Complete accounts, balances, goals, and budget setup in order. 4. Return to Home and watch progress update.
@@ -32,6 +36,7 @@
 - **Notes:** Only the first incomplete step is actionable.
 
 ### Review current financial snapshot
+
 - **Start:** User opens Home after data exists.
 - **User intent:** Check current status without opening deeper pages.
 - **Steps:** 1. Review net worth. 2. Review chart trend. 3. Review goal progress. 4. Review allocation mix.
@@ -39,6 +44,7 @@
 - **Notes:** Each card has a direct drill-in action.
 
 ### Reorder the dashboard
+
 - **Start:** User wants a different card order.
 - **User intent:** Put the most useful cards first.
 - **Steps:** 1. Drag cards on larger screens, or use move controls on smaller screens. 2. Drop or move a card into a new position. 3. Reload later and see the same order.
@@ -46,6 +52,7 @@
 - **Notes:** Boundary move buttons are disabled.
 
 ### Resume onboarding after dismissal
+
 - **Start:** User dismissed setup before finishing.
 - **User intent:** Bring the guide back.
 - **Steps:** 1. Click **Setup guide** beside the greeting. 2. Review the checklist again. 3. Continue with the current step.
@@ -53,7 +60,9 @@
 - **Notes:** The restore link only appears while setup is still incomplete.
 
 ## Feature specs
+
 ### Greeting
+
 - **What it is:** A large greeting that reads **Good morning**, **Good afternoon**, or **Good evening**.
 - **Why it exists:** It makes the dashboard feel personal and anchors the page.
 - **Who sees it:** Always visible.
@@ -66,6 +75,7 @@
 - **Related workflows:** Review current financial snapshot; Resume onboarding after dismissal.
 
 ### Setup guide restore link
+
 - **What it is:** A small **Setup guide** button beside the greeting.
 - **Why it exists:** It lets the user bring onboarding back after dismissing it too early.
 - **Who sees it:** Only users who dismissed onboarding before finishing all setup steps.
@@ -78,6 +88,7 @@
 - **Related workflows:** Resume onboarding after dismissal.
 
 ### Setup guide
+
 - **What it is:** A checklist titled **Get started with your finances** with a count such as **0 of 4 complete** and a progress bar.
 - **Why it exists:** It shows first-time users exactly what to do to unlock the rest of the product.
 - **Who sees it:** Users whose setup is not yet complete and who have not dismissed the guide.
@@ -90,6 +101,7 @@
 - **Related workflows:** First-time setup.
 
 ### Check-in strip
+
 - **What it is:** A full-width strip between the setup guide and the card grid. It is not a reorderable card, has no move buttons, and never changes the saved card order.
 - **Why it exists:** Balances are entered by hand, and nothing else says whether the monthly ritual is finished.
 - **Who sees it:** Everyone, after data has loaded, and when there is at least one active account and one valid balance.
@@ -100,6 +112,7 @@
 - **Related workflows:** Complete a monthly check-in (see `net-worth.md`).
 
 ### Net Worth card
+
 - **What it is:** A dashboard card titled **Net Worth** with a **View Data →** link.
 - **Why it exists:** It gives the user a fast read on current net worth and how it changed from the previous month.
 - **Who sees it:** Always visible as one of the four dashboard cards.
@@ -113,6 +126,7 @@
 - **Related workflows:** Review current financial snapshot.
 
 ### Charts card
+
 - **What it is:** A dashboard card titled **Charts** with a **View Data →** link.
 - **Why it exists:** It gives the user a compact trend view without leaving Home.
 - **Who sees it:** Always visible as one of the four dashboard cards.
@@ -125,6 +139,7 @@
 - **Related workflows:** Review current financial snapshot.
 
 ### Goals card
+
 - **What it is:** A dashboard card titled **Goals** with a **View Goals →** link.
 - **Why it exists:** It shows whether major long-term goals are on track without opening the full Goals page.
 - **Who sees it:** Always visible as one of the four dashboard cards.
@@ -137,6 +152,7 @@
 - **Related workflows:** Review current financial snapshot.
 
 ### Asset Allocation card
+
 - **What it is:** A dashboard card titled **Asset Allocation** with a **View Allocation →** link.
 - **Why it exists:** It helps the user understand how current holdings are distributed.
 - **Who sees it:** Always visible as one of the four dashboard cards.
@@ -149,6 +165,7 @@
 - **Related workflows:** Review current financial snapshot.
 
 ### Card reordering controls
+
 - **What it is:** The drag handles and move controls that let the user personalize card order.
 - **Why it exists:** It lets the user put the most useful information first.
 - **Who sees it:** All users, with drag behavior emphasized on larger screens and move buttons emphasized on smaller screens.
@@ -161,17 +178,20 @@
 - **Related workflows:** Reorder the dashboard.
 
 ## Page-level states
+
 - **First-time / empty:** Greeting plus setup guide; each dashboard card can show its own empty state.
 - **Returning / populated:** The page becomes a dashboard with snapshot cards, quick controls, and drill-in links.
 - **Error / blocked:** A single broken card can fail without taking down the rest of the page.
 
 ## Data and decisions
+
 - **User inputs captured:** Setup guide dismissal, setup guide restore action, card order, chart tab choice, chart date filter, custom chart range, net worth month navigation, FI/GW expand-collapse, and allocation display toggles.
 - **Derived values shown:** Setup completion count, progress-bar percent, net worth total, month-over-month change, FI/GW balances, trend charts, FI timing labels, FI and GW progress percentages, monthly savings needed, and allocation percentages and values.
 - **Saved choices / preferences:** Dismissed setup-guide state and dashboard card order.
 - **Cross-page impact:** Home routes users into Net Worth, Goals, Budget, and Allocation, and it reflects data entered elsewhere, especially balances, goals, and budget history.
 
 ## Open questions / known gaps
+
 - This page lists four cards, but Home has five (Net Worth, Charts, Goals, Allocation, Spending). The Spending card is not specified here yet.
 - The Home charts card can end up visually blank for a custom date range with no matching months.
 - The Goals card depends on budget data for FI timing, but the page does not explain how much budget history is needed before that timing becomes meaningful.
