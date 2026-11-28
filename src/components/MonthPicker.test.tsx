@@ -194,12 +194,13 @@ describe('MonthPicker', () => {
     await user.click(screen.getByRole('button', { name: 'Select year, currently 2025' }))
 
     expect(screen.getByRole('grid', { name: 'Select year' })).toBeInTheDocument()
+    // The selected year is scrolled into view in a requestAnimationFrame, which must run before the grid closes.
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled())
 
     await user.click(screen.getByRole('button', { name: '2024' }))
 
     expect(screen.queryByRole('grid', { name: 'Select year' })).not.toBeInTheDocument()
     expect(screen.getByRole('grid', { name: 'Months for 2024' })).toBeInTheDocument()
-    expect(scrollIntoView).toHaveBeenCalled()
   })
 
   it('supports compact mode month and year selection', async () => {
