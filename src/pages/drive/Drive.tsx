@@ -2,16 +2,12 @@ import { FC, useState, useMemo, useCallback, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import '../../styles/Drive.css'
 import { FileIcon, getFileExt, FolderIcon, BackIcon, UploadIcon, RenameIcon } from './driveIcons'
-import { buildDriveTree } from './buildBudgetTree'
 import CSVViewer from './CSVViewer'
 import { useDriveUpload } from './useDriveUpload'
 import { resolvePathSegments } from './types'
-import { loadBudgetStore, saveBudgetStore, renameBudgetMonth } from '../budget/utils/budgetStorage'
 import { formatMonthKey } from '../budget/utils/csvParser'
 import type { DriveFolder, DriveFile } from './types'
-import { useFileStore } from '../../contexts/FileStoreContext'
-import { useData } from '../../contexts/DataContext'
-import { useProfile } from '../../hooks/useProfile'
+import { useApi } from '../../app/ApiContext'
 
 const EMPTY_ROOT: DriveFolder = { name: 'Drive', slug: '', folders: [], files: [] }
 
@@ -28,17 +24,32 @@ function urlFromSegments(segments: string[]): string {
 const Drive: FC = () => {
   const navigate = useNavigate()
   const location = useLocation()
-  const { fileStore } = useFileStore()
-  const { accounts } = useData()
-  const { profile } = useProfile()
+  const api = useApi()
 
   const [root, setRoot] = useState<DriveFolder>(EMPTY_ROOT)
   const [refreshKey, setRefreshKey] = useState(0)
   const refreshTree = useCallback(() => setRefreshKey(k => k + 1), [])
 
   useEffect(() => {
-    buildDriveTree(fileStore, accounts, profile).then(setRoot).catch(console.error)
-  }, [fileStore, accounts, profile, refreshKey])
+    let current = true
+    const load = (): void => {
+      api.drive
+        .tree()
+        .then(result => {
+          if (!current) return
+          if (result.ok) setRoot(result.value)
+          else console.error(result.error)
+        })
+        .catch(console.error)
+    }
+    load()
+    // The tree is made of the months, the tax years, the accounts and the profile.
+    const unsubscribe = api.subscribe(load, { modules: ['transactions', 'taxes', 'accounts', 'profile'] })
+    return () => {
+      current = false
+      unsubscribe()
+    }
+  }, [api, refreshKey])
 
   const [segments, setSegmentsState] = useState<string[]>(() => segmentsFromUrl(location.pathname))
   const [ownerFilter, setOwnerFilter] = useState<string | null>(null)
@@ -98,16 +109,17 @@ const Drive: FC = () => {
       cancelRename()
       return
     }
-    const store = await loadBudgetStore(fileStore)
-    if (store.csvs[renameValue] && !renameWarning) {
-      setRenameWarning(`${formatMonthKey(renameValue)} already has data. Replace it?`)
-      return
+    const result = await api.transactions.renameMonth(renameSlug, renameValue, { replace: renameWarning !== null })
+    if (!result.ok) {
+      if (result.error.code === 'Conflict') {
+        setRenameWarning(`${formatMonthKey(renameValue)} already has data. Replace it?`)
+        return
+      }
+      console.error(result.error)
     }
-    const updated = renameBudgetMonth(store, renameSlug, renameValue)
-    await saveBudgetStore(fileStore, updated)
     cancelRename()
     refreshTree()
-  }, [fileStore, renameSlug, renameValue, renameWarning, cancelRename, refreshTree])
+  }, [api, renameSlug, renameValue, renameWarning, cancelRename, refreshTree])
 
   // ── Folder / root view ──────────────────────────────────────
   const folder: DriveFolder =
