@@ -31,3 +31,30 @@ export type { MonthTotal } from '../domain/calculations/netWorth'
 export { roundCents } from '../domain/calculations/math'
 export { goalTotals } from '../domain/calculations/goalTotals'
 export { formatBalanceCsv, parseBalanceCsv } from '../domain/calculations/balanceCsv'
+export {
+  calcMonthlySaving,
+  getFiBreakdown,
+  getGwTarget,
+  getRetirementMonth,
+  getTotalForMonth,
+  monthsBetween,
+} from '../domain/calculations/goalMath'
+export type { FiBreakdown } from '../domain/calculations/goalMath'
+export {
+  DEFAULT_PRE_FI_GROWTH_RATE,
+  calculateFV,
+  calculateGoalMetrics,
+  computeRequiredCorpus,
+  getFiTarget,
+  projectFIDate,
+  projectFIDateWithDrawdown,
+} from '../domain/calculations/goalCalculations'
+export type { GoalCalculations } from '../domain/calculations/goalCalculations'
+export {
+  buildLifecycle,
+  buildPlannedProjection,
+  buildProjectedLifecycle,
+  findEarliestFIDate,
+} from '../domain/calculations/lifecycleProjection'
+export type { BalanceBreakdown, ProjectionRow } from '../domain/calculations/lifecycleProjection'
+export { getMonthsBetween, parseDate } from '../domain/calculations/goalDates'

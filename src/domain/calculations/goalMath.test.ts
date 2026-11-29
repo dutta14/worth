@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { makeAccount, makeBalanceEntry, makeGoal, makeGwGoal } from '../../../test/factories'
+import { makeAccount, makeBalanceEntry, makeGoal, makeGwGoal } from '../../test/factories'
 import {
   calcMonthlySaving,
   getFiBreakdown,

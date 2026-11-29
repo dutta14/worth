@@ -8,7 +8,7 @@ import {
   projectFIDateWithDrawdown,
   DEFAULT_PRE_FI_GROWTH_RATE,
 } from './goalCalculations'
-import { parseDate, getMonthsBetween } from './dateHelpers'
+import { parseDate, getMonthsBetween } from './goalDates'
 
 describe('calculateFV', () => {
   it('returns presentValue when months is 0', () => {

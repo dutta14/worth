@@ -1,8 +1,7 @@
-// Helper function to parse date string "YYYY-MM-DD" safely
-export const parseDate = (dateString: string): Date => {
-  const [year, month, day] = dateString.split('-')
-  return new Date(Number(year), Number(month) - 1, Number(day))
-}
+import { parseDate, getMonthsBetween } from '../../../app/calculations'
+
+// parseDate and getMonthsBetween moved to src/domain/calculations/goalDates.ts (M5). Old path kept until M9.
+export { parseDate, getMonthsBetween }
 
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
 
@@ -40,18 +39,4 @@ export const formatTimeUntilYearMonth = (yearMonth: string, fromDate = new Date(
   if (years > 0 && months > 0) return `${years} year${years > 1 ? 's' : ''} ${months} month${months > 1 ? 's' : ''}`
   if (years > 0) return `${years} year${years > 1 ? 's' : ''}`
   return `${months} month${months !== 1 ? 's' : ''}`
-}
-
-// Helper function to get months between two dates (matches Excel DATEDIF behavior)
-export const getMonthsBetween = (startDate: Date, endDate: Date): number => {
-  const yearsDiff = endDate.getFullYear() - startDate.getFullYear()
-  const monthsDiff = endDate.getMonth() - startDate.getMonth()
-  let totalMonths = yearsDiff * 12 + monthsDiff
-
-  // DATEDIF counts complete months - if start day > end day, subtract 1
-  if (startDate.getDate() > endDate.getDate()) {
-    totalMonths--
-  }
-
-  return totalMonths
 }
