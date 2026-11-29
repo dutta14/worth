@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { renderHook, waitFor, act } from '@testing-library/react'
+import { waitFor, act } from '@testing-library/react'
+import { renderHook } from '../test/apiTestUtils'
 import { useLeverage, useLeverageSettings, EMPTY_LEVERAGE_SETTINGS, LEVERAGE_PATH } from './useLeverage'
 import { makeAccount, makeBalanceEntry } from '../test/factories'
 import type { Account, BalanceEntry } from '../pages/data/types'

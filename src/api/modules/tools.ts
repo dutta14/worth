@@ -138,11 +138,16 @@ export interface GrowthSettingsApi {
   setOverride(kind: 'gw', goalId: number, value: number | null): void
 }
 
+export interface PaydownLoansApi extends ValueApi<readonly PaydownLoan[]> {
+  /** A fresh loan id: the current time in milliseconds, as before. */
+  newId(): number
+}
+
 export interface ToolsApi {
   fiSimulations: ValueApi<readonly FISim[]>
   savingsOverrides: ValueApi<Record<number, ManualYearLog>>
   leverage: ValueApi<LeverageSettings>
-  paydownLoans: ValueApi<readonly PaydownLoan[]>
+  paydownLoans: PaydownLoansApi
   allocationRatios: ValueApi<readonly CustomRatio[]>
   growthSettings: GrowthSettingsApi
 }

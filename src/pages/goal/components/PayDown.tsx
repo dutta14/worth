@@ -4,6 +4,7 @@ import { useData } from '../../../contexts/DataContext'
 import { useFocusTrap } from '../../../hooks/useFocusTrap'
 import type { Account } from '../../data/types'
 import { formatCurrency, formatMonth } from '../../data/types'
+import { useApi } from '../../../app/ApiContext'
 import { useFileStore } from '../../../contexts/FileStoreContext'
 import { useDateFilter } from '../../../hooks/useDateFilter'
 import { DateFilterBarFromHook } from '../../../components/DateFilterBar'
@@ -77,35 +78,6 @@ const addMonths = (value: string, offset: number) => {
   const nextMonth = (totalMonths % 12) + 1
 
   return `${nextYear}-${String(nextMonth).padStart(2, '0')}`
-}
-
-const buildExpectedSchedule = (loan: PaydownLoan) => {
-  const monthlyRate = loan.annualRate / 100 / 12
-  let monthlyPayment: number
-
-  if (loan.type === 'credit-card') {
-    monthlyPayment = loan.monthlyPayment ?? 0
-  } else {
-    monthlyPayment =
-      monthlyRate === 0
-        ? loan.principal / loan.termMonths
-        : (loan.principal * (monthlyRate * (1 + monthlyRate) ** loan.termMonths)) /
-          ((1 + monthlyRate) ** loan.termMonths - 1)
-  }
-
-  const maxMonths = loan.type === 'credit-card' ? loan.termMonths || 600 : loan.termMonths
-  const schedule = new Map<string, number>()
-  let balance = loan.principal
-  schedule.set(loan.startDate, Number(balance.toFixed(2)))
-
-  for (let monthIndex = 1; monthIndex <= maxMonths; monthIndex += 1) {
-    balance = balance * (1 + monthlyRate) - monthlyPayment
-    balance = Math.max(0, Number(balance.toFixed(2)))
-    schedule.set(addMonths(loan.startDate, monthIndex), balance)
-    if (balance <= 0) break
-  }
-
-  return schedule
 }
 
 const tooltipStyle = {
@@ -622,6 +594,7 @@ const PayDownCard: FC<{
 
 const PayDown: FC = () => {
   const { accounts, balances } = useData()
+  const { calculations } = useApi()
   const { fileStore } = useFileStore()
   const [loans, setLoans] = useState<PaydownLoan[]>([])
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -676,7 +649,7 @@ const PayDown: FC = () => {
   const loanCards = useMemo(
     () =>
       loans.map(loan => {
-        const expected = buildExpectedSchedule(loan)
+        const expected = calculations.expectedSchedule(loan)
         const actualEntries = balances
           .filter(entry => entry.accountId === loan.linkedAccountId && entry.month >= loan.startDate)
           .sort((a, b) => a.month.localeCompare(b.month))
@@ -702,7 +675,7 @@ const PayDown: FC = () => {
           hasActualData: actualEntries.length > 0,
         }
       }),
-    [balances, liabilityAccounts, loans],
+    [balances, calculations, liabilityAccounts, loans],
   )
 
   const now = new Date()

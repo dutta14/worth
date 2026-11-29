@@ -4,6 +4,8 @@ import type { ParseTransactions } from '../ports/transactionParser'
 import type { TransactionsStore } from '../ports/transactionsStore'
 import { createBudgetCalculations } from './budgetCalculations'
 import { calculateFI } from './fiCalculations'
+import { computeAcquisition, leverageRatio } from './leverage'
+import { buildExpectedSchedule } from './paydown'
 import { delta } from './savingsCalc'
 
 export interface CalculationsDeps {
@@ -15,8 +17,20 @@ export interface CalculationsDeps {
 /** The calculations that are real so far; the rest arrive with the module that owns their inputs. */
 export const createCalculations = (
   deps: CalculationsDeps,
-): Pick<CalculationsApi, 'fiProjection' | 'yoyDelta' | 'lastYearExpense' | 'budgetYearTotals'> => ({
+): Pick<
+  CalculationsApi,
+  | 'fiProjection'
+  | 'yoyDelta'
+  | 'expectedSchedule'
+  | 'leverageRatio'
+  | 'leverageAcquisition'
+  | 'lastYearExpense'
+  | 'budgetYearTotals'
+> => ({
   fiProjection: calculateFI,
   yoyDelta: delta,
+  expectedSchedule: buildExpectedSchedule,
+  leverageRatio,
+  leverageAcquisition: computeAcquisition,
   ...createBudgetCalculations(deps),
 })

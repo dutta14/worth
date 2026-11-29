@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, SetStateAction } from 'react'
+import { useApi } from '../app/ApiContext'
 import { useData } from '../contexts/DataContext'
 import { useFileStore } from '../contexts/FileStoreContext'
 import type { AssetAllocation } from '../pages/data/types'
+import type { AcquisitionResult } from '../api/modules/calculations'
 import type { LeverageAllocation, LeverageScenario, LeverageSettings } from '../api/modules/tools'
+
+export type { AcquisitionResult }
 
 export type AssetBreakdown = Record<AssetAllocation, number>
 
@@ -11,16 +15,6 @@ export interface LeverageData {
   totalLiabilities: number
   netWorth: number
   currentRatio: number | null
-}
-
-export interface AcquisitionResult {
-  acquisitionAmount: number
-  purchasePrice: number
-  downPayment: number
-  newAssets: number
-  newLiabilities: number
-  newRatio: number
-  netWorth: number
 }
 
 export interface RatioDataPoint {
@@ -44,6 +38,7 @@ const formatMonthLabel = (month: string) => {
 }
 
 export function useLeverage() {
+  const { calculations } = useApi()
   const { accounts, balances, allMonths } = useData()
 
   const natureById = useMemo(() => {
@@ -85,9 +80,9 @@ export function useLeverage() {
       totalAssets,
       totalLiabilities,
       netWorth: totalAssets - totalLiabilities,
-      currentRatio: totalLiabilities > 0 ? totalAssets / totalLiabilities : null,
+      currentRatio: calculations.leverageRatio(totalAssets, totalLiabilities),
     }
-  }, [allMonths, totalsByMonth])
+  }, [allMonths, totalsByMonth, calculations])
 
   const assetBreakdown = useMemo<AssetBreakdown>(() => {
     const breakdown: AssetBreakdown = {
@@ -175,32 +170,9 @@ export function useLeverage() {
   }, [accounts, allMonths, balances])
 
   const computeAcquisition = useCallback(
-    (targetRatio: number, downPaymentPct: number): AcquisitionResult | null => {
-      const { totalAssets, totalLiabilities, netWorth, currentRatio } = leverageData
-
-      if (currentRatio === null || targetRatio <= 1 || targetRatio >= currentRatio) return null
-      if (downPaymentPct < 0 || downPaymentPct >= 1) return null
-
-      const acquisitionAmount = (totalAssets - targetRatio * totalLiabilities) / (targetRatio - 1)
-      if (!Number.isFinite(acquisitionAmount) || acquisitionAmount <= 0) return null
-
-      const purchasePrice = acquisitionAmount / (1 - downPaymentPct)
-      const downPayment = purchasePrice * downPaymentPct
-      const newAssets = totalAssets + acquisitionAmount
-      const newLiabilities = totalLiabilities + acquisitionAmount
-      const newRatio = newAssets / newLiabilities
-
-      return {
-        acquisitionAmount,
-        purchasePrice,
-        downPayment,
-        newAssets,
-        newLiabilities,
-        newRatio,
-        netWorth,
-      }
-    },
-    [leverageData],
+    (targetRatio: number, downPaymentPct: number): AcquisitionResult | null =>
+      calculations.leverageAcquisition(leverageData, targetRatio, downPaymentPct),
+    [calculations, leverageData],
   )
 
   const getRatioHistory = useCallback(
@@ -211,13 +183,13 @@ export function useLeverage() {
         return {
           month,
           label: formatMonthLabel(month),
-          ratio: totals.liabilities > 0 ? totals.assets / totals.liabilities : null,
+          ratio: calculations.leverageRatio(totals.assets, totals.liabilities),
           assets: totals.assets,
           liabilities: totals.liabilities,
         }
       })
     },
-    [allMonths, totalsByMonth],
+    [allMonths, totalsByMonth, calculations],
   )
 
   return {

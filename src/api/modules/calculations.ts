@@ -300,6 +300,23 @@ export interface BudgetYearTotals {
   totalExpense: number
 }
 
+/** The latest month's totals the leverage planner works from. */
+export interface LeverageTotals {
+  totalAssets: number
+  totalLiabilities: number
+  netWorth: number
+}
+
+export interface AcquisitionResult {
+  acquisitionAmount: number
+  purchasePrice: number
+  downPayment: number
+  newAssets: number
+  newLiabilities: number
+  newRatio: number
+  netWorth: number
+}
+
 export type CashflowPeriod = 'month' | 'quarter' | 'half'
 
 export interface CalculationsApi {
@@ -325,6 +342,10 @@ export interface CalculationsApi {
   /** Year-over-year percent change against the absolute previous value; null when `prev` is 0. */
   yoyDelta(cur: number, prev: number): number | null
   expectedSchedule(loan: PaydownLoan): ExpectedSchedule
+  /** Assets divided by liabilities; null when there are no liabilities. */
+  leverageRatio(totalAssets: number, totalLiabilities: number): number | null
+  /** What to acquire to reach `targetRatio`; null when the target is not reachable by borrowing. */
+  leverageAcquisition(totals: LeverageTotals, targetRatio: number, downPaymentPct: number): AcquisitionResult | null
   spendingTargetsLine(args: SpendingTargetsArgs): SpendingTargetsLine | null
   allocationBreakdown(accounts: readonly Account[], balances: readonly Balance[]): AllocationBreakdown
   cashflow(store: BudgetStore, period: CashflowPeriod): Cashflow

@@ -1,6 +1,7 @@
 import { ReactNode } from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, waitFor, within, fireEvent } from '@testing-library/react'
+import { screen, waitFor, within, fireEvent } from '@testing-library/react'
+import { render } from '../../../test/apiTestUtils'
 import PayDown from './PayDown'
 import type { Account, BalanceEntry } from '../../data/types'
 
