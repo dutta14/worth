@@ -71,7 +71,7 @@ A bare array of accounts. Written by `DataContext` (`setAccounts`), and by demo 
 
 ### `goals.json`
 
-One object with two arrays. Both halves are written by two separate hooks into the same file, through a serialized read-modify-write queue (`saveGoalsPart`).
+One object with two arrays. Both halves are written by two separate hooks into the same file, through a serialized read-modify-write queue in the goals repository (formerly `saveGoalsPart`).
 
 `financialGoals[]`: `id` (int), `goalName`, `createdAt`, `birthday`, `goalCreatedIn`, `goalEndYear` (strings), `resetExpenseMonth` (boolean), `retirementAge`, `expenseMonth`, `expenseValue`, `monthlyExpenseValue`, `expenseValueMar2026`, `expenseValue2047`, `monthlyExpenseRetirement` (numbers), `safeWithdrawalRate`, `growth` (numbers), `retirement` (string), `fiGoal`, `progress` (numbers). Full list and comments: `FinancialGoal` in `src/types.ts`.
 
@@ -89,6 +89,13 @@ One object with two arrays. Both halves are written by two separate hooks into t
 | `currentSavings` | number  | yes      |                                                                                                                            |
 
 A missing or non-array half reads as `[]`.
+
+Resolved in M5:
+
+- The renamed shape (`goalName`, `fiGoalId`, `goalCreatedIn`, `goalEndYear`, `expenseValue2047`) is written back the next time a half is saved; the codec reads both the old and the new names.
+- Financial-goal ids are created in the UI (`GoalForm.tsx` and `GoalMixer.tsx`: `editingGoalId || Date.now()`); GW goal ids and `createdAt` are created in `useGwGoals.createGwGoal`. Both now come from `api.goals.nextFinancialId()` and `api.goals.newGwGoal()`; rewiring the two forms is left to M9.
+- `importGoals` and `importGwGoals` had no callers outside tests. `importGwGoals` did not migrate, but loading migrates both halves, so the difference is not observable. `importAll` replaces both halves.
+- Saving one half re-reads the file and keeps the other half exactly as it was on disk. Unknown top-level keys of the file are dropped on write, as before.
 
 ### `allocation.json`
 
@@ -185,6 +192,8 @@ The loader **normalizes** group order and adds the default groups (`Others`, `Re
 ### `taxes/templates.json`
 
 Array of `{ id, name, items: { label, owner, category }[] }`.
+
+Resolved in M5: item ids and template ids were `String(++counter)` from a module counter that started at `Date.now()`; document ids were `f{Date.now()}-{5 random characters}`. They now come from `api.taxes.nextId()` (a counter seeded from the clock) and `putDocument`. Nothing listened to the `tax-store-changed` window event inside the app, so it was removed. Legacy inline `content` is read and written back unchanged, never stripped. A document is stored by writing its bytes first and its metadata second; if the metadata write fails, the bytes are deleted again.
 
 ## CSV files
 
