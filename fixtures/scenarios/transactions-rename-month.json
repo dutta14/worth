@@ -1,0 +1,32 @@
+{
+  "name": "transactions.renameMonth refuses to overwrite a month unless replace is set, then moves the file",
+  "vault": "legacy-v0",
+  "steps": [
+    {
+      "call": "transactions.saveMonth",
+      "args": ["2027-01", "Date,Category,Amount,Description\n2027-01-01,Rent,-1500,Landlord"]
+    },
+    {
+      "call": "transactions.saveMonth",
+      "args": ["2027-02", "Date,Category,Amount,Description\n2027-02-01,Rent,-1400,Old"]
+    },
+    { "call": "transactions.renameMonth", "args": ["2027-01", "2027-02", { "replace": false }] },
+    { "expect": { "code": "Conflict" } },
+    { "expectFiles": { "present": ["transactions/2027/2027-01.csv", "transactions/2027/2027-02.csv"] } },
+    { "call": "transactions.renameMonth", "args": ["2031-01", "2031-02", { "replace": false }] },
+    { "expect": { "code": "NotFound" } },
+    { "call": "transactions.renameMonth", "args": ["2027-01", "2027-02", { "replace": true }] },
+    { "expect": { "ok": true } },
+    { "expectFiles": { "absent": ["transactions/2027/2027-01.csv"], "present": ["transactions/2027/2027-02.csv"] } },
+    { "call": "transactions.getMonth", "args": ["2027-02"] },
+    {
+      "expect": {
+        "at": "value.value.csv",
+        "equals": "Date,Category,Amount,Description\n2027-01-01,Rent,-1500,Landlord"
+      }
+    },
+    { "call": "transactions.renameMonth", "args": ["2027-02", "2028-04", { "replace": false }] },
+    { "expect": { "ok": true } },
+    { "expectFiles": { "absent": ["transactions/2027/2027-02.csv"], "present": ["transactions/2028/2028-04.csv"] } }
+  ]
+}

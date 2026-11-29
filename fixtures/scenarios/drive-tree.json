@@ -1,0 +1,17 @@
+{
+  "name": "drive.tree lists the budget months newest year first and the tax years, from budget and tax data only",
+  "vault": "legacy-v0",
+  "steps": [
+    { "call": "drive.tree" },
+    { "expect": { "ok": true } },
+    { "expect": { "at": "value.name", "equals": "Drive" } },
+    { "expect": { "at": "value.folders.0.name", "equals": "Budget" } },
+    { "expect": { "at": "value.folders.0.folders.0.name", "equals": "2026" } },
+    { "expect": { "at": "value.folders.0.folders.0.files.0.slug", "equals": "2026-01" } },
+    { "expect": { "at": "value.folders.0.folders.2.name", "equals": "2024" } },
+    { "expect": { "at": "value.files", "equals": [] } },
+    { "call": "transactions.deleteMonth", "args": ["2026-01"] },
+    { "call": "drive.tree" },
+    { "expect": { "at": "value.folders.0.folders.0.name", "equals": "2025" } }
+  ]
+}
