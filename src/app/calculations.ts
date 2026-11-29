@@ -29,3 +29,5 @@ export {
 } from '../domain/calculations/netWorth'
 export type { MonthTotal } from '../domain/calculations/netWorth'
 export { roundCents } from '../domain/calculations/math'
+export { goalTotals } from '../domain/calculations/goalTotals'
+export { formatBalanceCsv, parseBalanceCsv } from '../domain/calculations/balanceCsv'

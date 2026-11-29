@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { getLatestGoalTotals } from './types'
-import type { Account, BalanceEntry } from './types'
+import { goalTotals as getLatestGoalTotals } from './goalTotals'
+import type { Account } from '../../api/modules/accounts'
+import type { BalanceEntry } from '../../api/modules/balances'
 
 const makeAccount = (overrides: Partial<Account> = {}): Account => ({
   id: 1,

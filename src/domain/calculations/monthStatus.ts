@@ -1,5 +1,5 @@
 import type { Account } from '../../api/modules/accounts'
-import type { BalanceEntry } from '../../api/modules/balances'
+import type { Balance } from '../../api/modules/balances'
 import type { CheckInKind, CheckInState, MonthStatus } from '../../api/modules/calculations'
 
 export type { CheckInKind, CheckInState, MonthStatus }
@@ -58,8 +58,8 @@ export const daysSinceMonthEnd = (month: MonthKey, now: Date): number | null => 
  * balance at all is expected only in `reportingMonth`, so a new account is asked for its first balance.
  */
 export function getMonthStatus(
-  accounts: Account[],
-  balances: BalanceEntry[],
+  accounts: readonly Account[],
+  balances: readonly Balance[],
   month: MonthKey,
   reportingMonth: MonthKey,
 ): MonthStatus {
@@ -94,8 +94,8 @@ export interface PartialMonth {
  * Only that month is evaluated, so an account abandoned long ago but left active never marks history partial.
  */
 export const getPartialMonth = (
-  accounts: Account[],
-  balances: BalanceEntry[],
+  accounts: readonly Account[],
+  balances: readonly Balance[],
   latestMonth: string | undefined,
 ): PartialMonth | null => {
   if (latestMonth === undefined) return null
@@ -113,7 +113,7 @@ const hiddenState = (): CheckInState => ({
   futureMonths: [],
 })
 
-export function getCheckInState(accounts: Account[], balances: BalanceEntry[], now: Date): CheckInState {
+export function getCheckInState(accounts: readonly Account[], balances: readonly Balance[], now: Date): CheckInState {
   if (!accounts.some(account => account.status === 'active')) return hiddenState()
   const validMonths = [...new Set(balances.map(entry => entry.month).filter(isMonthKey))].sort()
   if (validMonths.length === 0) return hiddenState()

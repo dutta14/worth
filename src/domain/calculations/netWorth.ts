@@ -1,5 +1,5 @@
 import type { Account } from '../../api/modules/accounts'
-import type { BalanceEntry } from '../../api/modules/balances'
+import type { Balance } from '../../api/modules/balances'
 import type { AccountRef, MonthPoint, MonthTotal, NetWorthAnchor, NetWorthReview } from '../../api/modules/calculations'
 import { roundCents } from './math'
 
@@ -17,7 +17,7 @@ export const monthsOfYear = (year: number): string[] => Array.from({ length: 12 
  * An account is expected in month M when firstMonth <= M <= lastMonth, where lastMonth is the latest month
  * of all balances for an active account and the account's own last entry for an inactive one.
  */
-export function buildMonthTotals(accounts: Account[], balances: BalanceEntry[]): Map<string, MonthTotal> {
+export function buildMonthTotals(accounts: readonly Account[], balances: readonly Balance[]): Map<string, MonthTotal> {
   const known = new Set(accounts.map(a => a.id))
   const byMonth = new Map<string, Map<number, number>>()
   for (const b of balances) {

@@ -1,6 +1,6 @@
 import { currentMonthKey, getMonthStatus, isMonthKey, type MonthKey } from './monthStatus'
 import type { Account } from '../../api/modules/accounts'
-import type { BalanceEntry } from '../../api/modules/balances'
+import type { Balance } from '../../api/modules/balances'
 
 /** Router state sent by the Home check-in strip: `{ checkIn: { month } }`. */
 export const hasCheckInRequest = (state: unknown): boolean =>
@@ -19,8 +19,8 @@ const readRequestedMonth = (state: unknown): string | null => {
  */
 export function getCheckInRequestMonth(
   state: unknown,
-  accounts: Account[],
-  balances: BalanceEntry[],
+  accounts: readonly Account[],
+  balances: readonly Balance[],
   now: Date,
 ): MonthKey | null {
   const month = readRequestedMonth(state)

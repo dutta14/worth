@@ -10,8 +10,12 @@ import {
   goalPercentages,
 } from './allocation'
 import { createBudgetCalculations } from './budgetCalculations'
+import { formatBalanceCsv, parseBalanceCsv } from './balanceCsv'
 import { calculateFI } from './fiCalculations'
+import { goalTotals } from './goalTotals'
 import { computeAcquisition, leverageRatio } from './leverage'
+import { getCheckInState, getMonthStatus } from './monthStatus'
+import { buildMonthTotals } from './netWorth'
 import { buildExpectedSchedule } from './paydown'
 import { delta } from './savingsCalc'
 
@@ -26,6 +30,12 @@ export const createCalculations = (
   deps: CalculationsDeps,
 ): Pick<
   CalculationsApi,
+  | 'netWorth'
+  | 'goalTotals'
+  | 'monthStatus'
+  | 'checkInState'
+  | 'parseBalanceCsv'
+  | 'formatBalanceCsv'
   | 'fiProjection'
   | 'yoyDelta'
   | 'expectedSchedule'
@@ -39,6 +49,12 @@ export const createCalculations = (
   | 'ageOn'
   | 'goalPercentages'
 > => ({
+  netWorth: buildMonthTotals,
+  goalTotals,
+  monthStatus: getMonthStatus,
+  checkInState: getCheckInState,
+  parseBalanceCsv,
+  formatBalanceCsv,
   fiProjection: calculateFI,
   yoyDelta: delta,
   expectedSchedule: buildExpectedSchedule,
