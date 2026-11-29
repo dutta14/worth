@@ -1,9 +1,9 @@
-import { createContext, useContext, useState, useCallback, useEffect, useMemo, FC, ReactNode } from 'react'
+import { createContext, useContext, useState, useCallback, useEffect, useMemo, useRef, FC, ReactNode } from 'react'
+import type { DomainApi } from '../api'
+import type { Balance } from '../api/modules/balances'
+import { useApi } from '../app/ApiContext'
+import { useModuleSnapshot } from '../app/useModuleSnapshot'
 import type { Account, BalanceEntry } from '../pages/data/types'
-import { useFileStore } from './FileStoreContext'
-import { loadBalances, saveBalances } from '../utils/balanceStorage'
-
-const ACCOUNTS_PATH = 'accounts.json'
 
 interface DataContextValue {
   accounts: Account[]
@@ -15,6 +15,8 @@ interface DataContextValue {
   loadFailed?: boolean
   setAccounts: (accounts: Account[]) => void
   setBalances: (balances: BalanceEntry[]) => void
+  /** Reads accounts and balances again, e.g. to retry after a failed load. */
+  reload?: () => void
 }
 
 const DataContext = createContext<DataContextValue>({
@@ -28,83 +30,106 @@ const DataContext = createContext<DataContextValue>({
 
 export const useData = () => useContext(DataContext)
 
+const selectAccounts = (api: DomainApi) => api.accounts.list()
+const selectBalances = (api: DomainApi) => api.balances.list()
+
+/**
+ * TODO(M9): remove with BalanceEntry. Balances are identified by (accountId, month) and have no id on disk or in
+ * the API, but the Data page and the CSV import still read and assign `BalanceEntry.id`. Nothing relies on an id
+ * surviving a reload, so each load numbers the rows 1..n by position.
+ */
+const withSyntheticIds = (balances: readonly Balance[]): BalanceEntry[] => balances.map((b, i) => ({ id: i + 1, ...b }))
+
+const withoutIds = (balances: readonly BalanceEntry[]): Balance[] =>
+  balances.map(({ accountId, month, balance }) => ({ accountId, month, balance }))
+
+/**
+ * Accounts and balances for the pages that still read them from context. Edits show immediately and are saved in
+ * the background; a failed save reads the stored data back.
+ */
 export const DataProvider: FC<{ children: ReactNode }> = ({ children }) => {
-  const { fileStore } = useFileStore()
+  const api = useApi()
+  const accountsSnapshot = useModuleSnapshot('accounts', selectAccounts)
+  const balancesSnapshot = useModuleSnapshot('balances', selectBalances)
   const [accounts, setAccountsState] = useState<Account[]>([])
   const [balances, setBalancesState] = useState<BalanceEntry[]>([])
-  const [isLoaded, setIsLoaded] = useState(false)
-  const [accountsFailed, setAccountsFailed] = useState(false)
-  const [balancesFailed, setBalancesFailed] = useState(false)
+  const pendingAccounts = useRef(0)
+  const pendingBalances = useRef(0)
+  const { reload: reloadAccounts } = accountsSnapshot
+  const { reload: reloadBalances } = balancesSnapshot
+  const loadedAccounts = accountsSnapshot.status === 'ready' ? accountsSnapshot.value : null
+  const loadedBalances = balancesSnapshot.status === 'ready' ? balancesSnapshot.value : null
+  const accountsError = accountsSnapshot.error
+  const balancesError = balancesSnapshot.error
 
-  const allMonths = useMemo(() => [...new Set(balances.map(b => b.month))].sort(), [balances])
+  useEffect(() => {
+    if (loadedAccounts && pendingAccounts.current === 0) setAccountsState([...loadedAccounts])
+  }, [loadedAccounts])
+
+  useEffect(() => {
+    if (loadedBalances && pendingBalances.current === 0) setBalancesState(withSyntheticIds(loadedBalances))
+  }, [loadedBalances])
+
+  useEffect(() => {
+    if (accountsError) console.error('Failed to load accounts:', accountsError.message)
+  }, [accountsError])
+
+  useEffect(() => {
+    if (balancesError) console.error('Failed to load balances:', balancesError.message)
+  }, [balancesError])
 
   const setAccounts = useCallback(
     (updated: Account[]) => {
       setAccountsState(updated)
-      fileStore.writeJSON(ACCOUNTS_PATH, updated).catch(console.error)
+      pendingAccounts.current++
+      api.accounts
+        .replace(updated)
+        .then(result => {
+          if (!result.ok) {
+            console.error('Failed to save accounts:', result.error.message)
+            reloadAccounts()
+          }
+        })
+        .catch(console.error)
+        .finally(() => {
+          pendingAccounts.current--
+        })
     },
-    [fileStore],
+    [api, reloadAccounts],
   )
 
   const setBalances = useCallback(
     (updated: BalanceEntry[]) => {
       setBalancesState(updated)
-      saveBalances(fileStore, updated).catch(console.error)
+      pendingBalances.current++
+      api.balances
+        .replace(withoutIds(updated))
+        .then(result => {
+          if (!result.ok) {
+            console.error('Failed to save balances:', result.error.message)
+            reloadBalances()
+          }
+        })
+        .catch(console.error)
+        .finally(() => {
+          pendingBalances.current--
+        })
     },
-    [fileStore],
+    [api, reloadBalances],
   )
 
-  useEffect(() => {
-    let cancelled = false
+  const reload = useCallback(() => {
+    reloadAccounts()
+    reloadBalances()
+  }, [reloadAccounts, reloadBalances])
 
-    const refreshAccounts = () =>
-      fileStore
-        .readJSON<Account[]>(ACCOUNTS_PATH, [])
-        .then(next => {
-          if (cancelled) return
-          setAccountsState(next)
-          setAccountsFailed(false)
-        })
-        .catch(error => {
-          console.error(error)
-          if (!cancelled) setAccountsFailed(true)
-        })
-
-    const refreshBalances = () =>
-      loadBalances(fileStore)
-        .then(next => {
-          if (cancelled) return
-          setBalancesState(next)
-          setBalancesFailed(false)
-        })
-        .catch(error => {
-          console.error(error)
-          if (!cancelled) setBalancesFailed(true)
-        })
-
-    Promise.all([refreshAccounts(), refreshBalances()]).then(() => {
-      if (!cancelled) setIsLoaded(true)
-    })
-
-    const unsubscribe = fileStore.subscribe(ACCOUNTS_PATH, refreshAccounts)
-    const handleCustom = () => {
-      refreshAccounts()
-      refreshBalances()
-    }
-    window.addEventListener('data-changed', handleCustom)
-
-    return () => {
-      cancelled = true
-      unsubscribe()
-      window.removeEventListener('data-changed', handleCustom)
-    }
-  }, [fileStore])
-
-  const loadFailed = accountsFailed || balancesFailed
+  const allMonths = useMemo(() => [...new Set(balances.map(b => b.month))].sort(), [balances])
+  const isLoaded = accountsSnapshot.status !== 'loading' && balancesSnapshot.status !== 'loading'
+  const loadFailed = accountsSnapshot.status === 'error' || balancesSnapshot.status === 'error'
 
   const value = useMemo<DataContextValue>(
-    () => ({ accounts, balances, allMonths, isLoaded, loadFailed, setAccounts, setBalances }),
-    [accounts, balances, allMonths, isLoaded, loadFailed, setAccounts, setBalances],
+    () => ({ accounts, balances, allMonths, isLoaded, loadFailed, setAccounts, setBalances, reload }),
+    [accounts, balances, allMonths, isLoaded, loadFailed, setAccounts, setBalances, reload],
   )
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>

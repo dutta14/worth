@@ -28,6 +28,7 @@ import { createGrowthSettings, GROWTH_SETTINGS_KEY } from '../domain/modules/too
 import { createValueApi, validateFiSimulations, validateSavingsOverrides } from '../domain/modules/tools/valueApi'
 import type { FileStore } from '../utils/fileStoreTypes'
 import type { PreferenceStore } from '../platform/preferenceStore'
+import { watchLegacyDataChanged } from './legacyEvents'
 
 export interface ComposeDeps {
   fileStore: FileStore
@@ -94,6 +95,7 @@ export const compose = ({ fileStore, prefs, ids }: ComposeDeps): DomainApi => {
     leverageStore.watch,
     paydownLoansStore.watch,
     allocationRatiosStore.watch,
+    () => watchLegacyDataChanged(emit),
   ]
   let listeners = 0
   let stopWatching: (() => void)[] = []

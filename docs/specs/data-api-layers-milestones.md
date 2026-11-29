@@ -528,7 +528,7 @@ Update this table in each PR (or in the tracking issue).
 | M1        |     | not started | 29 / 67 / 24 / 57                                |       |
 | M2        |     | not started |                                                  |       |
 | M3        |     | not started |                                                  |       |
-| M4        |     | not started |                                                  |       |
+| M4        |     | in review   | 22 / 48 / 13 / 42                                |       |
 | M5        |     | not started |                                                  |       |
 | M6        |     | not started |                                                  |       |
 | M7        |     | not started |                                                  |       |

@@ -45,7 +45,7 @@ const RELOAD_EVENTS = ['budget-changed', 'data-changed'] as const
  * year list (used before the route names a year).
  */
 export function useAnnualReview(year: number | null): UseAnnualReviewResult {
-  const { accounts, balances, isLoaded, loadFailed = false } = useData()
+  const { accounts, balances, isLoaded, loadFailed = false, reload } = useData()
   const { goals, gwGoals, profile } = useGoals()
   const { settings: growth } = useGrowthSettings()
   const { fileStore } = useFileStore()
@@ -88,9 +88,9 @@ export function useAnnualReview(year: number | null): UseAnnualReviewResult {
   const retry = useCallback(() => {
     setFailed(false)
     setAttempt(n => n + 1)
-    // DataContext reloads accounts and balances on this event; the review's own reload is covered by the attempt.
-    if (loadFailed) window.dispatchEvent(new Event('data-changed'))
-  }, [loadFailed])
+    // The review's own reload is covered by the attempt; accounts and balances come from DataContext.
+    if (loadFailed) reload?.()
+  }, [loadFailed, reload])
 
   const status: ReviewStatus = failed || loadFailed ? 'error' : source && isLoaded ? 'ready' : 'loading'
 

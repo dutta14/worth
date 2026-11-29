@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FileStore } from '../../utils/fileStoreTypes'
-import { loadBalances, saveBalances } from '../../utils/balanceStorage'
+import type { DomainApi } from '../../api'
 import { loadBudgetStoreStrict, saveBudgetStore } from '../../pages/budget/utils/budgetStorage'
 import { loadBudgetTargets, saveBudgetTargets } from '../../pages/budget/utils/budgetTargetsStorage'
 import { loadFormats, saveFormatUpdates, loadRules, saveRules } from '../../pages/budget/import/importStorage'
@@ -15,24 +15,36 @@ import { diffFiles, openVault, readVaultFiles, snapshotFiles } from './vault'
 /** Files that are read and written whole, with no loader of their own beyond readJSON/writeJSON. */
 const PLAIN_JSON = [
   'profile.json',
-  'accounts.json',
   'paydown-loans.json',
   'leverage.json',
   'fi-simulations.json',
   'savings-tracker-overrides.json',
 ]
 
+const composeOver = (store: FileStore): DomainApi =>
+  compose({
+    fileStore: store,
+    clock: systemClock,
+    ids: createIdGenerator(systemClock),
+    prefs: createPreferenceStore(),
+  })
+
 /** Loads every module with today's loader and saves it back unedited. */
 async function roundTrip(store: FileStore): Promise<void> {
+  const api = composeOver(store)
   for (const file of PLAIN_JSON) {
     const data = await store.readJSON<unknown>(file, null)
     if (data !== null) await store.writeJSON(file, data)
   }
 
+  // Accounts and balances go back through the Domain API, which is the path the app now writes them by.
+  const accounts = await api.accounts.list()
+  if (accounts.ok) expect((await api.accounts.replace(accounts.value.value)).ok).toBe(true)
+  const balances = await api.balances.list()
+  if (balances.ok) expect((await api.balances.replace(balances.value.value)).ok).toBe(true)
+
   const goals = await loadGoalsFile(store)
   await saveGoalsFile(store, goals.financialGoals, goals.gwGoals)
-
-  await saveBalances(store, await loadBalances(store))
 
   await saveBudgetStore(store, await loadBudgetStoreStrict(store))
 
@@ -49,12 +61,7 @@ async function roundTrip(store: FileStore): Promise<void> {
   await saveTemplates(store, await loadTemplates(store))
 
   // The tools files go back through the Domain API as well, which is the path the app now writes them by.
-  const { tools } = compose({
-    fileStore: store,
-    clock: systemClock,
-    ids: createIdGenerator(systemClock),
-    prefs: createPreferenceStore(),
-  })
+  const { tools } = api
   const resave = async <T>(api: {
     get(): Promise<{ ok: boolean; value?: { value: T } }>
     replace(value: T): Promise<{ ok: boolean }>
@@ -154,9 +161,10 @@ describe('golden vaults', () => {
     })
 
     it('corrupt-csv: garbage rows in a balances file are skipped, the good rows still load', async () => {
-      const good = await loadBalances(openVault('legacy-v0'))
-      const withGarbage = await loadBalances(openVault('corrupt-csv'))
-      expect(withGarbage).toEqual(good)
+      const good = await composeOver(openVault('legacy-v0')).balances.list()
+      const withGarbage = await composeOver(openVault('corrupt-csv')).balances.list()
+      expect(good.ok && withGarbage.ok).toBe(true)
+      if (good.ok && withGarbage.ok) expect(withGarbage.value.value).toEqual(good.value.value)
     })
   })
 })

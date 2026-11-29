@@ -6,7 +6,8 @@
  */
 
 import type { FinancialGoal, GwGoal } from '../../types'
-import type { Account, BalanceEntry } from '../data/types'
+import type { Account } from '../data/types'
+import type { Balance } from '../../api/modules/balances'
 import type { CategoryGroup } from '../budget/types'
 import type { BudgetTargetsFile } from '../budget/utils/budgetTargets'
 import type { FileStore } from '../../utils/fileStoreTypes'
@@ -205,10 +206,8 @@ function demoAccounts(): Account[] {
   ]
 }
 
-function demoBalances(): BalanceEntry[] {
-  const balances: BalanceEntry[] = []
-  let nextId = 1
-
+function demoBalances(): Balance[] {
+  const balances: Balance[] = []
   const startYear = 2016
   const now = new Date()
   const endYear = now.getFullYear()
@@ -236,7 +235,6 @@ function demoBalances(): BalanceEntry[] {
         balance = Math.round(balance)
 
         balances.push({
-          id: nextId++,
           accountId: Number(accountId),
           month: `${y}-${String(m).padStart(2, '0')}`,
           balance,
@@ -401,21 +399,8 @@ export async function seedDemoData(store: FileStore): Promise<void> {
   const api = seedApi(store)
   must(await api.profile.update(demoProfile()))
   await store.writeJSON('goals.json', demoGoals())
-  await store.writeJSON('accounts.json', demoAccounts())
-
-  const byYear = new Map<string, BalanceEntry[]>()
-  for (const entry of demoBalances()) {
-    const year = entry.month.slice(0, 4)
-    const list = byYear.get(year)
-    if (list) list.push(entry)
-    else byYear.set(year, [entry])
-  }
-  for (const [year, entries] of byYear) {
-    await store.writeCSV(`balances/${year}.csv`, [
-      ['month', 'accountId', 'balance'],
-      ...entries.map(e => [e.month, String(e.accountId), String(e.balance)]),
-    ])
-  }
+  must(await api.accounts.replace(demoAccounts()))
+  must(await api.balances.replace(demoBalances()))
 
   const budget = demoBudget()
   await store.writeJSON('budget/categories.json', {
