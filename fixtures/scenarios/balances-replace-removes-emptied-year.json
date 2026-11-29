@@ -1,0 +1,18 @@
+{
+  "name": "replace balances removes an emptied year only after writes succeed",
+  "vault": "legacy-v0",
+  "steps": [
+    { "call": "balances.list" },
+    { "expect": { "ok": true } },
+    { "expect": { "at": "value.value", "minLength": 1 } },
+    { "call": "balances.replace", "args": [[{ "accountId": 1, "month": "2026-01", "balance": 100 }]] },
+    { "expect": { "ok": true } },
+    { "expect": { "at": "value.value", "equals": [{ "accountId": 1, "month": "2026-01", "balance": 100 }] } },
+    {
+      "expectFiles": {
+        "present": ["balances/2026.csv", "notes-from-me.txt"],
+        "absent": ["balances/2016.csv", "balances/2025.csv"]
+      }
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import { createLegacyBudgetBridge } from '../data/legacy/budgetBridge'
 import { loadBudgetStore } from '../pages/budget/utils/budgetStorage'
 import { parseCSV } from '../pages/budget/utils/csvParser'
 import { createAccountsRepository } from '../data/repositories/accounts'
+import { createBalancesRepository } from '../data/repositories/balances'
 import { createProfileRepository } from '../data/repositories/profile'
 import {
   createFiSimulationsRepository,
@@ -18,6 +19,7 @@ import {
 import { FileStoreAdapter } from '../data/storage/adapters/fileStoreAdapter'
 import { createCalculations } from '../domain/calculations/calculations'
 import { createAccountsApi } from '../domain/modules/accounts/accounts'
+import { createBalancesApi } from '../domain/modules/balances/balances'
 import { createProfileApi } from '../domain/modules/profile/profile'
 import type { Clock } from '../domain/ports/clock'
 import type { IdGenerator } from '../domain/ports/idGenerator'
@@ -74,6 +76,7 @@ export const compose = ({ fileStore, prefs, ids }: ComposeDeps): DomainApi => {
   const emit = (event: ChangeEvent): void => feed.emit(event)
   const profileStore = createProfileRepository({ storage, emit })
   const accountsStore = createAccountsRepository({ storage, emit })
+  const balancesStore = createBalancesRepository({ storage, emit })
   const fiSimulationsStore = createFiSimulationsRepository({ storage, emit })
   const savingsOverridesStore = createSavingsOverridesRepository({ storage, emit })
   const leverageStore = createLeverageRepository({ storage, emit })
@@ -85,6 +88,7 @@ export const compose = ({ fileStore, prefs, ids }: ComposeDeps): DomainApi => {
   const watchers = [
     profileStore.watch,
     accountsStore.watch,
+    balancesStore.watch,
     fiSimulationsStore.watch,
     savingsOverridesStore.watch,
     leverageStore.watch,
@@ -107,7 +111,7 @@ export const compose = ({ fileStore, prefs, ids }: ComposeDeps): DomainApi => {
   return {
     profile: createProfileApi(profileStore),
     accounts: createAccountsApi(accountsStore),
-    balances: notMigrated('balances'),
+    balances: createBalancesApi(balancesStore),
     transactions: notMigrated('transactions'),
     budget: notMigrated('budget'),
     goals: notMigrated('goals'),

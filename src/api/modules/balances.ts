@@ -17,7 +17,10 @@ export interface Balance {
 }
 
 export interface BalancesApi {
-  /** Sorted by month, then accountId. */
+  /**
+   * Years ascending, rows as stored. Not re-sorted by (month, accountId): existing vaults store rows account by
+   * account, and re-saving a list must keep every file byte for byte. Consumers sort when they need an order.
+   */
   list(): Promise<Result<Snapshot<readonly Balance[]>>>
   replace(entries: readonly Balance[], opts?: SaveOptions): Promise<Result<Snapshot<readonly Balance[]>>>
 }
