@@ -6,6 +6,7 @@ import { InMemoryChangeFeed } from '../data/changeFeed'
 import { createLegacyBudgetBridge } from '../data/legacy/budgetBridge'
 import { loadBudgetStore } from '../pages/budget/utils/budgetStorage'
 import { parseCSV } from '../pages/budget/utils/csvParser'
+import { createAccountsRepository } from '../data/repositories/accounts'
 import { createProfileRepository } from '../data/repositories/profile'
 import {
   createFiSimulationsRepository,
@@ -16,6 +17,7 @@ import {
 } from '../data/repositories/tools'
 import { FileStoreAdapter } from '../data/storage/adapters/fileStoreAdapter'
 import { createCalculations } from '../domain/calculations/calculations'
+import { createAccountsApi } from '../domain/modules/accounts/accounts'
 import { createProfileApi } from '../domain/modules/profile/profile'
 import type { Clock } from '../domain/ports/clock'
 import type { IdGenerator } from '../domain/ports/idGenerator'
@@ -71,6 +73,7 @@ export const compose = ({ fileStore, prefs, ids }: ComposeDeps): DomainApi => {
   const storage = new FileStoreAdapter(fileStore)
   const emit = (event: ChangeEvent): void => feed.emit(event)
   const profileStore = createProfileRepository({ storage, emit })
+  const accountsStore = createAccountsRepository({ storage, emit })
   const fiSimulationsStore = createFiSimulationsRepository({ storage, emit })
   const savingsOverridesStore = createSavingsOverridesRepository({ storage, emit })
   const leverageStore = createLeverageRepository({ storage, emit })
@@ -81,6 +84,7 @@ export const compose = ({ fileStore, prefs, ids }: ComposeDeps): DomainApi => {
   // Files are watched only while someone listens, so an idle API holds no store subscriptions.
   const watchers = [
     profileStore.watch,
+    accountsStore.watch,
     fiSimulationsStore.watch,
     savingsOverridesStore.watch,
     leverageStore.watch,
@@ -102,7 +106,7 @@ export const compose = ({ fileStore, prefs, ids }: ComposeDeps): DomainApi => {
   const growthSettings = createGrowthSettings(growthPreferences(prefs))
   return {
     profile: createProfileApi(profileStore),
-    accounts: notMigrated('accounts'),
+    accounts: createAccountsApi(accountsStore),
     balances: notMigrated('balances'),
     transactions: notMigrated('transactions'),
     budget: notMigrated('budget'),

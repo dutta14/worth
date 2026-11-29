@@ -25,7 +25,7 @@ describe('compose', () => {
 
   it('answers an unmigrated call with an Internal error instead of throwing', async () => {
     const api = build()
-    await expect(api.accounts.list()).resolves.toEqual({
+    await expect(api.goals.get()).resolves.toEqual({
       ok: false,
       error: { code: 'Internal', message: 'module not migrated yet', module: undefined },
     })
