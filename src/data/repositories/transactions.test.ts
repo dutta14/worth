@@ -48,6 +48,13 @@ describe('createTransactionsRepository reads', () => {
     await expect(repo.listMonths()).resolves.toEqual({ ok: true, value: ['2030-01'] })
   })
 
+  it('finds a month in a year it wrote itself when the store cannot list folders and the year is not named', async () => {
+    const { repo } = setup(new MemoryFileStore(), [])
+    const saved = await repo.saveMonths({ '2031-03': 'Date,Category,Amount,Description\n2031-03-01,Rent,-1,' })
+    expect(saved.ok).toBe(true)
+    await expect(repo.listMonths()).resolves.toEqual({ ok: true, value: ['2031-03'] })
+  })
+
   it('loads one month as its text with an empty upload date, or null when the file is missing or empty', async () => {
     const { store, repo } = setup()
     await store.writeCSV('transactions/2025/2025-02.csv', [HEADER, ['2025-02-01', 'Rent', '-1', '']])

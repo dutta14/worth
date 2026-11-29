@@ -58,14 +58,17 @@ export const createTransactionsRepository = (deps: {
   extraYears?: () => Promise<readonly number[]>
 }): TransactionsStore => {
   const { storage, emit } = deps
-
+  // A store that cannot list folders (the in-memory one) only knows a year once it is named or written here.
+  const writtenYears = new Set<number>()
   const unreadable = (cause: unknown): Result<never> =>
     err(storageErrorCode(cause), `Could not read the transactions: ${messageOf(cause)}`, 'transactions')
 
   const yearsToRead = async (): Promise<string[]> => {
     const found = (await storage.list(PATHS.transactionsDir)).filter(name => YEAR_FOLDER.test(name))
     const named = await (deps.extraYears?.() ?? Promise.resolve([])).catch((): number[] => [])
-    return [...new Set([...found.map(Number), ...named.filter(Number.isInteger)])].sort((a, b) => a - b).map(String)
+    return [...new Set([...found.map(Number), ...named.filter(Number.isInteger), ...writtenYears])]
+      .sort((a, b) => a - b)
+      .map(String)
   }
 
   /** Every month file, year folders ascending, so a month filed twice reads as the later year's copy (legacy). */
@@ -138,6 +141,9 @@ export const createTransactionsRepository = (deps: {
     const settled = await Promise.allSettled(
       texts.map(([month, text]) => start(() => storage.write(transactionsMonthFile(month), encoder.encode(text)))),
     )
+    texts.forEach(([month], i) => {
+      if (settled[i].status === 'fulfilled') writtenYears.add(Number(month.slice(0, 4)))
+    })
     const failed = texts.filter((_, i) => settled[i].status === 'rejected').map(([month]) => month)
     if (failed.length > 0) {
       const first = settled.find((s): s is PromiseRejectedResult => s.status === 'rejected')

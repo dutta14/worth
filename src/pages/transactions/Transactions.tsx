@@ -1,17 +1,15 @@
 import { FC, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
-import { loadBudgetStore, saveBudgetStore, saveCSVForMonth } from '../budget/utils/budgetStorage'
 import { parseCSV } from '../budget/utils/csvParser'
 import type { Transaction } from '../budget/types'
-import type { BudgetStore } from '../budget/types'
-import { useFileStore } from '../../contexts/FileStoreContext'
+import type { DomainApi } from '../../api'
+import type { Result } from '../../api/result'
+import { useApi } from '../../app/ApiContext'
 import { createRuleEntryLabel } from '../budget/import/ruleMessages'
 import { isFallbackCategory } from '../budget/import/recategorize'
 import TransactionImportTools, { type RuleSource } from './components/TransactionImportTools'
 import '../../styles/Transactions.css'
-
-import type { FileStore } from '../../utils/fileStoreTypes'
 
 type LoadedTransaction = Transaction & { monthKey: string; isRemoved: boolean }
 type SortOption = 'date-desc' | 'date-asc' | 'amount-desc' | 'amount-asc' | 'category-asc' | 'category-desc'
@@ -124,16 +122,16 @@ type LoadResult = {
 
 // Cache parsed transactions — only re-parse when CSV data actually changes
 let cachedFingerprint = ''
-let cachedResult: (LoadResult & { store: BudgetStore }) | null = null
+let cachedResult: LoadResult | null = null
 
-const computeFingerprint = (store: {
-  csvs: Record<string, { csv: string }>
-  categoryGroups?: Array<{ id: string; categories: string[] }>
-}): string => {
-  const csvParts = Object.entries(store.csvs)
+const computeFingerprint = (
+  csvs: Record<string, string>,
+  categoryGroups: Array<{ id: string; categories: string[] }>,
+): string => {
+  const csvParts = Object.entries(csvs)
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([k, v]) => `${k}:${v.csv.length}:${v.csv.slice(0, 64)}`)
-  const groupIds = (store.categoryGroups || []).map(g => `${g.id}:${g.categories.length}`)
+    .map(([k, csv]) => `${k}:${csv.length}:${csv.slice(0, 64)}`)
+  const groupIds = categoryGroups.map(g => `${g.id}:${g.categories.length}`)
   return csvParts.join('|') + '||' + groupIds.join('|')
 }
 
@@ -143,21 +141,34 @@ export const resetTransactionCache = (): void => {
   cachedResult = null
 }
 
-const loadTransactionsAndGroups = async (fileStore: FileStore): Promise<LoadResult & { store: BudgetStore }> => {
-  const store = await loadBudgetStore(fileStore)
-  const fingerprint = computeFingerprint(store)
+/** Every month's CSV text; a month or a listing that cannot be read leaves months out, as the old loader did. */
+const loadMonthCsvs = async (api: DomainApi): Promise<Record<string, string>> => {
+  const listed = await api.transactions.listMonths()
+  if (!listed.ok) return {}
+  const loaded = await Promise.all(listed.value.map(month => api.transactions.getMonth(month)))
+  const csvs: Record<string, string> = {}
+  listed.value.forEach((month, i) => {
+    const result = loaded[i]
+    if (result.ok && result.value.value) csvs[month] = result.value.value.csv
+  })
+  return csvs
+}
+
+const loadTransactionsAndGroups = async (api: DomainApi): Promise<LoadResult> => {
+  const [csvs, config] = await Promise.all([loadMonthCsvs(api), api.budget.getConfig()])
+  const groups = config.ok ? config.value.value.categoryGroups : []
+  const fingerprint = computeFingerprint(csvs, groups)
 
   if (cachedResult && fingerprint === cachedFingerprint) {
     return cachedResult
   }
 
-  const groups = store.categoryGroups || []
   const removedCategories = new Set(groups.find(g => g.id === 'removed')?.categories || [])
   const allTransactions: LoadedTransaction[] = []
 
-  Object.entries(store.csvs).forEach(([monthKey, csv]) => {
+  Object.entries(csvs).forEach(([monthKey, csv]) => {
     try {
-      const transactions = parseCSV(csv.csv)
+      const transactions = parseCSV(csv)
       transactions.forEach(transaction => {
         allTransactions.push({
           ...transaction,
@@ -171,11 +182,11 @@ const loadTransactionsAndGroups = async (fileStore: FileStore): Promise<LoadResu
   const budgetGroups: BudgetGroupData[] = groups.map(group => ({
     id: group.id,
     name: group.name,
-    categories: group.categories,
+    categories: [...group.categories],
     type: group.type,
   }))
 
-  const result = { transactions: allTransactions, budgetGroups, store }
+  const result = { transactions: allTransactions, budgetGroups }
   cachedFingerprint = fingerprint
   cachedResult = result
   return result
@@ -301,10 +312,9 @@ const Transactions: FC = () => {
   const [searchParams] = useSearchParams()
   const paramFrom = searchParams.get('from') ?? ''
   const paramTo = searchParams.get('to') ?? ''
-  const { fileStore } = useFileStore()
+  const api = useApi()
   const [ruleSource, setRuleSource] = useState<RuleSource | null>(null)
   const ruleOpenerRef = useRef<HTMLElement | null>(null)
-  const budgetStoreRef = useRef<BudgetStore>({ csvs: {}, configs: {}, years: [], categoryGroups: [] })
 
   const [allTransactions, setAllTransactions] = useState<LoadedTransaction[]>([])
   const [budgetGroups, setBudgetGroups] = useState<BudgetGroupData[]>([])
@@ -359,9 +369,8 @@ const Transactions: FC = () => {
     let cancelled = false
 
     const refresh = async () => {
-      const result = await loadTransactionsAndGroups(fileStore)
+      const result = await loadTransactionsAndGroups(api)
       if (cancelled) return
-      budgetStoreRef.current = result.store
       setAllTransactions(result.transactions)
       setBudgetGroups(result.budgetGroups)
       setEditingCategory(null)
@@ -391,20 +400,17 @@ const Transactions: FC = () => {
 
     // Defer heavy load to next frame so navigation isn't blocked
     const frameId = requestAnimationFrame(handleRefresh)
-    const unsubscribe = fileStore.subscribe('budget/categories.json', handleRefresh)
-    window.addEventListener('budget-changed', handleRefresh)
-    window.addEventListener('storage', handleRefresh)
+    // The budget config and the months, whoever wrote them (this page, the import tools, another tab's folder).
+    const unsubscribe = api.subscribe(handleRefresh, { modules: ['budget', 'transactions'] })
 
     return () => {
       cancelled = true
       cancelAnimationFrame(frameId)
       unsubscribe()
-      window.removeEventListener('budget-changed', handleRefresh)
-      window.removeEventListener('storage', handleRefresh)
     }
     // searchParams is intentionally read only on initial mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fileStore])
+  }, [api])
 
   useEffect(() => {
     if (!searchOpen) return
@@ -890,10 +896,10 @@ const Transactions: FC = () => {
       return
     }
 
-    const store = budgetStoreRef.current
-    const monthCsv = store.csvs[transaction.monthKey]
+    const snapshot = await api.transactions.getMonth(transaction.monthKey)
+    const monthCsv = snapshot.ok ? snapshot.value.value : null
 
-    if (!monthCsv) {
+    if (!snapshot.ok || !monthCsv) {
       setEditingCategory(null)
       setCategoryEditSearch('')
       return
@@ -918,7 +924,15 @@ const Transactions: FC = () => {
     const updatedTransactions = parsedTransactions.map((parsedTransaction, index) =>
       index === targetIndex ? { ...parsedTransaction, category: nextCategory } : parsedTransaction,
     )
-    const nextStore = await saveCSVForMonth(fileStore, store, transaction.monthKey, buildCsv(updatedTransactions))
+    const saved = await api.transactions.saveMonth(transaction.monthKey, buildCsv(updatedTransactions), {
+      expectedRevision: snapshot.value.revision,
+    })
+    if (!saved.ok) {
+      console.error(saved.error)
+      setEditingCategory(null)
+      setCategoryEditSearch('')
+      return
+    }
 
     setAllTransactions(currentTransactions =>
       currentTransactions.map(currentTransaction =>
@@ -933,8 +947,6 @@ const Transactions: FC = () => {
     )
     setEditingCategory(null)
     setCategoryEditSearch('')
-    budgetStoreRef.current = nextStore
-    saveBudgetStore(fileStore, nextStore).catch(console.error)
   }
 
   async function reassignTransactionDate(transaction: LoadedTransaction, nextDate: string) {
@@ -943,9 +955,9 @@ const Transactions: FC = () => {
       return
     }
 
-    const store = budgetStoreRef.current
-    const monthCsv = store.csvs[transaction.monthKey]
-    if (!monthCsv) {
+    const snapshot = await api.transactions.getMonth(transaction.monthKey)
+    const monthCsv = snapshot.ok ? snapshot.value.value : null
+    if (!snapshot.ok || !monthCsv) {
       setEditingDate(null)
       return
     }
@@ -966,26 +978,20 @@ const Transactions: FC = () => {
     }
 
     const nextMonthKey = nextDate.slice(0, 7)
-    let updatedStore = store
+    let saved: Result<void>
 
     if (nextMonthKey === transaction.monthKey) {
       // Same month — just update the date in place
       const updatedTransactions = parsedTransactions.map((parsedTransaction, index) =>
         index === targetIndex ? { ...parsedTransaction, date: nextDate } : parsedTransaction,
       )
-      updatedStore = await saveCSVForMonth(fileStore, updatedStore, transaction.monthKey, buildCsv(updatedTransactions))
+      saved = await api.transactions.saveMonth(transaction.monthKey, buildCsv(updatedTransactions), {
+        expectedRevision: snapshot.value.revision,
+      })
     } else {
-      // Different month — remove from old CSV, add to new CSV
-      const updatedOldTransactions = parsedTransactions.filter((_, index) => index !== targetIndex)
-      updatedStore = await saveCSVForMonth(
-        fileStore,
-        updatedStore,
-        transaction.monthKey,
-        buildCsv(updatedOldTransactions),
-      )
-
-      const newMonthCsv = updatedStore.csvs[nextMonthKey]
-      const newMonthTransactions = newMonthCsv ? parseCSV(newMonthCsv.csv) : []
+      // Different month — add to the new CSV first, so a failure between the two writes leaves a copy, not a loss
+      const newMonth = await api.transactions.getMonth(nextMonthKey)
+      const newMonthTransactions = newMonth.ok && newMonth.value.value ? parseCSV(newMonth.value.value.csv) : []
       const movedTransaction: Transaction = {
         date: nextDate,
         category: transaction.category,
@@ -993,7 +999,22 @@ const Transactions: FC = () => {
         description: transaction.description,
       }
       newMonthTransactions.push(movedTransaction)
-      updatedStore = await saveCSVForMonth(fileStore, updatedStore, nextMonthKey, buildCsv(newMonthTransactions))
+      saved = await api.transactions.saveMonth(nextMonthKey, buildCsv(newMonthTransactions), {
+        expectedRevision: newMonth.ok ? newMonth.value.revision : undefined,
+      })
+
+      if (saved.ok) {
+        const updatedOldTransactions = parsedTransactions.filter((_, index) => index !== targetIndex)
+        saved = await api.transactions.saveMonth(transaction.monthKey, buildCsv(updatedOldTransactions), {
+          expectedRevision: snapshot.value.revision,
+        })
+      }
+    }
+
+    if (!saved.ok) {
+      console.error(saved.error)
+      setEditingDate(null)
+      return
     }
 
     setAllTransactions(currentTransactions =>
@@ -1004,8 +1025,6 @@ const Transactions: FC = () => {
       ),
     )
     setEditingDate(null)
-    budgetStoreRef.current = updatedStore
-    saveBudgetStore(fileStore, updatedStore).catch(console.error)
   }
 
   if (loading) {
