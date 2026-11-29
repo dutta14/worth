@@ -1,16 +1,7 @@
 import { useState, useCallback, useMemo, useEffect } from 'react'
+import type { GrowthSettings } from '../api/modules/tools'
 
-export interface GrowthSettings {
-  preBoundaryGrowth: number
-  postBoundaryGrowth: number
-  ageBoundary: number
-  gwGrowth: number
-  inflation: number
-  retirementCap: number
-  nonRetirementBase: number
-  primaryRetirementAccessAge: number
-  partnerRetirementAccessAge: number
-}
+export type { GrowthSettings }
 
 export interface FiGrowthOverride {
   preBoundaryGrowth?: number

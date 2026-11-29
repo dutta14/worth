@@ -2,40 +2,15 @@ import { resolveMapping, type MappingDraft } from './mapping'
 import { parseAmountToCents } from './parseAmount'
 import { DATE_FORMATS, looksLikeDate } from './parseDate'
 import { headerSignature, parseFileText, type ParsedFile, type ParseSettings } from './parseFile'
-import type { AmountMode, ColumnMapping, DateFormat, Delimiter, DecimalSeparator, SignConvention } from './types'
+import type { ColumnMapping, DateFormat, Delimiter } from './types'
+import type { ColumnRef, SavedFormat, SavedFormatColumns } from '../../../api/modules/budget'
+
+export type { ColumnRef, SavedFormat, SavedFormatColumns }
 
 export const FORMATS_SCHEMA_VERSION = 1
 export const MAX_SAVED_FORMATS = 50
 export const MAX_FORMAT_NAME = 60
 export const DEFAULT_FORMAT_NAME = 'Saved format'
-
-/** Column references are header names, or "#n" (1-based position) when the file has no usable name for the column. */
-export type ColumnRef = string | null
-
-export interface SavedFormatColumns {
-  date: ColumnRef
-  description: ColumnRef
-  amount: ColumnRef
-  debit: ColumnRef
-  credit: ColumnRef
-  category: ColumnRef
-}
-
-export interface SavedFormat {
-  id: string
-  name: string
-  /** Lowercased, trimmed, pipe-joined header names; "#1|#2|..." when the file has no header row. */
-  headerSignature: string
-  delimiter: Delimiter
-  hasHeader: boolean
-  columns: SavedFormatColumns
-  amountMode: AmountMode
-  signConvention: SignConvention
-  dateFormat: DateFormat | null
-  decimalSeparator: DecimalSeparator
-  /** YYYY-MM-DD */
-  lastUsed: string
-}
 
 export interface FormatsFile {
   schemaVersion: typeof FORMATS_SCHEMA_VERSION

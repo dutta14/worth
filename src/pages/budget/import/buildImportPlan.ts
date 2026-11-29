@@ -1,37 +1,12 @@
-import type { CategoryGroup } from '../types'
 import { discoverCategories } from '../utils/categoryDiscovery'
 import { UNCATEGORIZED_EXPENSE, UNCATEGORIZED_INCOME } from './constants'
 import { applyDedupe, dedupeKey } from './dedupe'
 import { readExistingRows } from './mergeCsv'
-import { categoryResolver, compileRules, matchRules, type CategoryRule } from './rules'
-import type {
-  ImportOptions,
-  ImportPlan,
-  MonthPlan,
-  NormalizedRow,
-  PlanFileSummary,
-  PlannedRow,
-  PlanSkippedRow,
-  SkippedRow,
-} from './types'
+import { categoryResolver, compileRules, matchRules } from './rules'
+import type { ImportPlan, MonthPlan, NormalizedRow, PlanFileSummary, PlannedRow, PlanSkippedRow } from './types'
+import type { PlanFileInput, PlanInput } from '../../../api/modules/budget'
 
-export interface PlanFileInput {
-  name: string
-  rows: NormalizedRow[]
-  skipped: SkippedRow[]
-  /** Tokenizer messages for this file, such as an unterminated quote. */
-  notices?: string[]
-}
-
-export interface PlanInput {
-  files: PlanFileInput[]
-  /** Existing month files by 'YYYY-MM'. */
-  existingCsvs: Record<string, string>
-  categoryGroups: CategoryGroup[]
-  options: ImportOptions
-  /** Applied, in order, to rows that arrive without a category. Defaults to none. */
-  rules?: CategoryRule[]
-}
+export type { PlanFileInput, PlanInput }
 
 export const monthOf = (date: string): string => date.slice(0, 7)
 

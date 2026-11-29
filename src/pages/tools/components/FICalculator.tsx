@@ -7,6 +7,7 @@ import { useFileStore } from '../../../contexts/FileStoreContext'
 import { useProfile } from '../../../hooks/useProfile'
 import { calculateFI, type FICalcProjectionRow } from '../utils/fiCalculations'
 import { useGrowthSettings } from '../../../hooks/useGrowthSettings'
+import type { FISim } from '../../../api/modules/tools'
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -207,22 +208,6 @@ const ProjectionTooltip: FC<ProjectionTooltipProps> = ({ active, payload, label,
       </div>
     </div>
   )
-}
-
-interface FISim {
-  name: string
-  annualExpense: number
-  inflationRate: number
-  growthRate: number
-  postBoundaryGrowth: number
-  boundaryYear: number
-  lastYear: number
-  retireYear: number
-  primary401kYear: number
-  partner401kYear: number
-  includeGwLiquid: boolean
-  corpusNeeded?: number
-  gap?: number
 }
 
 const SIMS_PATH = 'fi-simulations.json'

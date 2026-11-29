@@ -6,20 +6,9 @@ import { getFiTarget, projectFIDate, projectFIDateWithDrawdown } from '../utils/
 import { calcMonthlySaving, getRetirementMonth, monthsBetween } from '../utils/goalMath'
 import { getBudgetSaveRate } from '../../budget/utils/budgetStorage'
 import { useFileStore } from '../../../contexts/FileStoreContext'
+import type { GoalMetrics } from '../../../api/modules/calculations'
 
-export interface GoalMetrics {
-  fiTarget: number
-  fiProgress: number
-  fiMonthly: number
-  gwTotal: number
-  gwProgress: number
-  gwMonthly: number
-  retirementYear: number
-  retirementMonth: number
-  projectedFIDate: Date | null
-  projectedFILabel: string | null
-  projectedState: 'reached' | 'projected' | 'not-reachable' | 'no-budget' | 'no-goal'
-}
+export type { GoalMetrics }
 
 interface GrowthSettings {
   preBoundaryGrowth: number

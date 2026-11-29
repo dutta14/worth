@@ -9,18 +9,7 @@ import { useDateFilter } from '../../../hooks/useDateFilter'
 import { DateFilterBarFromHook } from '../../../components/DateFilterBar'
 import MonthPicker from '../../../components/MonthPicker'
 import '../../../styles/PayDown.css'
-
-interface PaydownLoan {
-  id: number
-  type: 'loan' | 'credit-card'
-  name: string
-  principal: number
-  annualRate: number
-  termMonths: number
-  startDate: string
-  linkedAccountId: number
-  monthlyPayment?: number
-}
+import type { PaydownLoan } from '../../../api/modules/tools'
 
 interface LoanFormState {
   type: 'loan' | 'credit-card'

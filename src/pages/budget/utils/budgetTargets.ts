@@ -3,22 +3,10 @@
  * No React, no I/O. "Now" is always injected as a month key so results are deterministic.
  */
 
+import type { BudgetTargetsFile, GroupTargetRecord, TargetEntry } from '../../../api/modules/budget'
+
+export type { BudgetTargetsFile, GroupTargetRecord, TargetEntry }
 export type MonthKey = string // 'YYYY-MM'
-
-export interface TargetEntry {
-  from: MonthKey | null
-  monthly: number | null
-}
-
-export interface GroupTargetRecord {
-  label?: string
-  history: TargetEntry[]
-}
-
-export interface BudgetTargetsFile {
-  version: 1
-  groups: Record<string, GroupTargetRecord>
-}
 
 export type TargetStatus = 'over' | 'under' | 'on-target'
 

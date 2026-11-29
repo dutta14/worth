@@ -16,6 +16,9 @@ import {
   type CompiledRule,
   type RuleDraft,
 } from './rules'
+import type { MonthRecategorization, RecategorizePlan } from '../../../api/modules/budget'
+
+export type { MonthRecategorization, RecategorizePlan }
 
 const FALLBACKS = new Set([UNCATEGORIZED_EXPENSE.toLowerCase(), UNCATEGORIZED_INCOME.toLowerCase()])
 
@@ -23,20 +26,6 @@ const FALLBACKS = new Set([UNCATEGORIZED_EXPENSE.toLowerCase(), UNCATEGORIZED_IN
 export const isFallbackCategory = (category: string): boolean => FALLBACKS.has(category.trim().toLowerCase())
 
 const headerOf = (row: string[]): string[] => row.map(cell => cell.trim().toLowerCase())
-
-export interface MonthRecategorization {
-  before: string
-  after: string
-  changed: number
-}
-
-export interface RecategorizePlan {
-  /** Only months with at least one change, keyed by 'YYYY-MM'. */
-  months: Record<string, MonthRecategorization>
-  changed: number
-  /** Rules that matched a row but were passed over because their category no longer exists. */
-  skippedRules: number
-}
 
 /**
  * Works out which uncategorized rows the rules would move, without writing anything. Edits are made on the

@@ -1,14 +1,9 @@
 import type { FileStore } from '../../../utils/fileStoreTypes'
+import type { ManualYearLog } from '../../../api/modules/tools'
+
+export type { ManualYearLog }
 
 export const OVERRIDES_PATH = 'savings-tracker-overrides.json'
-
-/** The manual yearly log kept by the Growth tab. */
-export interface ManualYearLog {
-  grossIncome?: number
-  taxes?: number
-  netIncome?: number
-  savings?: number
-}
 
 const FIELDS: (keyof ManualYearLog)[] = ['grossIncome', 'taxes', 'netIncome', 'savings']
 

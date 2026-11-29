@@ -1,32 +1,15 @@
 import type { FileStore } from '../../utils/fileStoreTypes'
+import type {
+  ChecklistCategory,
+  TaxChecklistItem,
+  TaxDocFile,
+  TaxDocOwner,
+  TaxTemplate,
+  TaxTemplateItem,
+  TaxYear,
+} from '../../api/modules/taxes'
 
-export type TaxDocOwner = 'primary' | 'partner' | 'joint'
-
-export type ChecklistCategory = 'paystub' | 'account' | 'tax-return' | 'custom'
-
-export interface TaxDocFile {
-  id: string
-  name: string
-  /** base64 data URL — undefined once the bytes live in `taxes/{year}/files/` */
-  content: string | undefined
-  /** File name inside `taxes/{year}/files/`, unique within the year */
-  storedName?: string
-  ext: string
-  uploadedAt: string
-}
-
-export interface TaxChecklistItem {
-  id: string
-  label: string
-  owner: TaxDocOwner
-  category: ChecklistCategory
-  accountIds: number[] // linked Data-page account IDs
-  files: TaxDocFile[]
-}
-
-export interface TaxYear {
-  items: TaxChecklistItem[]
-}
+export type { ChecklistCategory, TaxChecklistItem, TaxDocFile, TaxDocOwner, TaxTemplate, TaxTemplateItem, TaxYear }
 
 export interface TaxStore {
   years: Record<number, TaxYear>
@@ -35,19 +18,6 @@ export interface TaxStore {
 export const EMPTY_STORE: TaxStore = { years: {} }
 
 export const getEmptyYear = (): TaxYear => ({ items: [] })
-
-/* ── Templates ──────────────────────────────────────────────── */
-export interface TaxTemplateItem {
-  label: string
-  owner: TaxDocOwner
-  category: ChecklistCategory
-}
-
-export interface TaxTemplate {
-  id: string
-  name: string
-  items: TaxTemplateItem[]
-}
 
 /* ── Storage paths ──────────────────────────────────────────── */
 

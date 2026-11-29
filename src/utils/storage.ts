@@ -33,7 +33,7 @@ export function initStorageSchema(): void {
 
 // ── Storage schema (non-sensitive keys only) ──────────────────
 
-interface StorageSchema {
+export interface StorageSchema {
   darkMode: string // '0' | '1'
   accentTheme: string
   fiTheme: string // legacy, migrates to accentTheme

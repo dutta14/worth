@@ -1,12 +1,9 @@
 import type { CategoryGroup } from '../budget/types'
 import { evaluatePeriod, isExpenseCategory, sumByCategory, summarizeGroups } from '../budget/utils/budgetTargets'
 import type { BudgetTargetsFile, MonthKey, TargetResult } from '../budget/utils/budgetTargets'
+import type { SpendingTargetsLine } from '../../api/modules/calculations'
 
-export interface SpendingTargetsLine {
-  text: string
-  /** Drives the icon shape: up-triangle when any group is over, check otherwise. */
-  anyOver: boolean
-}
+export type { SpendingTargetsLine }
 
 const monthNameFormat = new Intl.DateTimeFormat('en-US', { month: 'long' })
 
