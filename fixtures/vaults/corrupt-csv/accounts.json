@@ -1,0 +1,62 @@
+[
+  {
+    "id": 1,
+    "name": "401(k)",
+    "type": "retirement",
+    "owner": "primary",
+    "status": "active",
+    "goalType": "fi",
+    "nature": "asset",
+    "allocation": "us-stock",
+    "institution": "Fidelity",
+    "group": "Retirement"
+  },
+  {
+    "id": 2,
+    "name": "Roth IRA",
+    "type": "retirement",
+    "owner": "primary",
+    "status": "active",
+    "goalType": "fi",
+    "nature": "asset",
+    "allocation": "intl-stock",
+    "institution": "Vanguard",
+    "group": "Retirement"
+  },
+  {
+    "id": 3,
+    "name": "Brokerage",
+    "type": "non-retirement",
+    "owner": "joint",
+    "status": "active",
+    "goalType": "fi",
+    "nature": "asset",
+    "allocation": "us-stock",
+    "institution": "Schwab",
+    "group": "Taxable"
+  },
+  {
+    "id": 4,
+    "name": "High-Yield Savings",
+    "type": "liquid",
+    "owner": "joint",
+    "status": "active",
+    "goalType": "gw",
+    "nature": "asset",
+    "allocation": "cash",
+    "institution": "Marcus",
+    "group": "Cash"
+  },
+  {
+    "id": 5,
+    "name": "Partner 401(k)",
+    "type": "retirement",
+    "owner": "partner",
+    "status": "active",
+    "goalType": "fi",
+    "nature": "asset",
+    "allocation": "bonds",
+    "institution": "T. Rowe Price",
+    "group": "Retirement"
+  }
+]

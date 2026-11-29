@@ -1,0 +1,10 @@
+{
+  "name": "Alex",
+  "avatarDataUrl": "",
+  "birthday": "1992-03-15",
+  "partner": {
+    "name": "Sam",
+    "avatarDataUrl": "",
+    "birthday": "1994-07-22"
+  }
+}

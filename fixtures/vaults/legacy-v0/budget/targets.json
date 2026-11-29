@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "groups": {
+    "housing": {
+      "label": "Housing",
+      "history": [
+        {
+          "from": null,
+          "monthly": 2150
+        }
+      ]
+    },
+    "food": {
+      "label": "Food",
+      "history": [
+        {
+          "from": null,
+          "monthly": 600
+        }
+      ]
+    },
+    "transport": {
+      "label": "Transport",
+      "history": [
+        {
+          "from": null,
+          "monthly": 250
+        }
+      ]
+    },
+    "personal": {
+      "label": "Personal",
+      "history": [
+        {
+          "from": null,
+          "monthly": 200
+        }
+      ]
+    }
+  }
+}

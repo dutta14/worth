@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest'
+import type { FileStore } from '../../utils/fileStoreTypes'
+import { loadBalances, saveBalances } from '../../utils/balanceStorage'
+import { loadBudgetStoreStrict, saveBudgetStore } from '../../pages/budget/utils/budgetStorage'
+import { loadBudgetTargets, saveBudgetTargets } from '../../pages/budget/utils/budgetTargetsStorage'
+import { loadFormats, saveFormatUpdates, loadRules, saveRules } from '../../pages/budget/import/importStorage'
+import { loadGoalsFile, saveGoalsFile } from '../../pages/goal/utils/localStorageService'
+import { loadCustomRatios, saveCustomRatios } from '../../pages/allocation/utils'
+import { loadTaxStore, loadTemplates, saveTaxYear, saveTemplates } from '../../pages/taxes/types'
+import { diffFiles, openVault, readVaultFiles, snapshotFiles } from './vault'
+
+/** Files that are read and written whole, with no loader of their own beyond readJSON/writeJSON. */
+const PLAIN_JSON = [
+  'profile.json',
+  'accounts.json',
+  'paydown-loans.json',
+  'leverage.json',
+  'fi-simulations.json',
+  'savings-tracker-overrides.json',
+]
+
+/** Loads every module with today's loader and saves it back unedited. */
+async function roundTrip(store: FileStore): Promise<void> {
+  for (const file of PLAIN_JSON) {
+    const data = await store.readJSON<unknown>(file, null)
+    if (data !== null) await store.writeJSON(file, data)
+  }
+
+  const goals = await loadGoalsFile(store)
+  await saveGoalsFile(store, goals.financialGoals, goals.gwGoals)
+
+  await saveBalances(store, await loadBalances(store))
+
+  await saveBudgetStore(store, await loadBudgetStoreStrict(store))
+
+  const targets = await loadBudgetTargets(store)
+  if (targets.state === 'ready') await saveBudgetTargets(store, targets.targets)
+
+  const formats = await loadFormats(store)
+  if (formats.state === 'ready') await saveFormatUpdates(store, [], '2026-01-15')
+  const rules = await loadRules(store)
+  if (rules.state === 'ready') await saveRules(store, rules.file.rules)
+
+  const taxes = await loadTaxStore(store)
+  for (const [year, data] of Object.entries(taxes.years)) await saveTaxYear(store, Number(year), data)
+  await saveTemplates(store, await loadTemplates(store))
+
+  await saveCustomRatios(store, await loadCustomRatios(store))
+}
+
+describe('golden vaults', () => {
+  describe('legacy-v0', () => {
+    it('contains every kind of file the app writes, plus files the app must not touch', () => {
+      const files = [...readVaultFiles('legacy-v0').keys()]
+      const expected = [
+        'accounts.json',
+        'profile.json',
+        'goals.json',
+        'allocation.json',
+        'fi-simulations.json',
+        'savings-tracker-overrides.json',
+        'paydown-loans.json',
+        'leverage.json',
+        'budget/categories.json',
+        'budget/targets.json',
+        'budget/import-formats.json',
+        'budget/category-rules.json',
+        'budget/summary-cache.json',
+        'taxes/templates.json',
+        'taxes/2024/files/w2-primary.pdf',
+        'notes-from-me.txt',
+      ]
+      for (const file of expected) expect(files).toContain(file)
+      expect(files.some(f => /^balances\/\d{4}\.csv$/.test(f))).toBe(true)
+      expect(files.some(f => /^transactions\/\d{4}\/\d{4}-\d{2}\.csv$/.test(f))).toBe(true)
+      expect(files.some(f => /^taxes\/\d{4}\.json$/.test(f))).toBe(true)
+      expect(files.some(f => f.startsWith('_backups/'))).toBe(true)
+    })
+
+    it('loads and saves every module without changing a byte of any file', async () => {
+      const store = openVault('legacy-v0')
+      const before = snapshotFiles(store)
+
+      await roundTrip(store)
+
+      expect(diffFiles(before, snapshotFiles(store))).toEqual([])
+    })
+
+    it('leaves the documents, backups and the user’s own files alone', async () => {
+      const store = openVault('legacy-v0')
+      await roundTrip(store)
+      const after = snapshotFiles(store)
+      for (const file of ['taxes/2024/files/w2-primary.pdf', 'notes-from-me.txt']) {
+        expect(after.has(file)).toBe(true)
+      }
+      expect([...after.keys()].some(f => f.startsWith('_backups/'))).toBe(true)
+    })
+  })
+
+  describe('legacy-v0-unknown-fields', () => {
+    // Passes against today's loaders (whole-record passthrough). It guards M3 to M6: a typed codec must not drop fields.
+    it('keeps fields and columns this version does not know about', async () => {
+      const store = openVault('legacy-v0-unknown-fields')
+      const before = snapshotFiles(store)
+
+      await roundTrip(store)
+
+      expect(diffFiles(before, snapshotFiles(store))).toEqual([])
+    })
+  })
+
+  describe('future-major', () => {
+    // Needs the M7 manifest check: once writes to a newer major are refused, no file may change.
+    it.skip('M7: refuse newer major', async () => {
+      const store = openVault('future-major')
+      const before = snapshotFiles(store)
+
+      await roundTrip(store)
+
+      expect(diffFiles(before, snapshotFiles(store))).toEqual([])
+    })
+  })
+
+  describe('corrupt fixtures (today’s behavior)', () => {
+    it('corrupt-accounts: readJSON hands back the fallback and does not throw', async () => {
+      const store = openVault('corrupt-accounts')
+      await expect(store.readJSON('accounts.json', [])).resolves.toEqual([])
+    })
+
+    it('corrupt-budget: the strict loader does not throw on an unparseable categories.json', async () => {
+      const store = openVault('corrupt-budget')
+      await expect(loadBudgetStoreStrict(store)).resolves.toBeDefined()
+    })
+
+    it('corrupt-csv: garbage rows in a balances file are skipped, the good rows still load', async () => {
+      const good = await loadBalances(openVault('legacy-v0'))
+      const withGarbage = await loadBalances(openVault('corrupt-csv'))
+      expect(withGarbage).toEqual(good)
+    })
+  })
+})

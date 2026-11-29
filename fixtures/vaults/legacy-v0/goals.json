@@ -1,0 +1,109 @@
+{
+  "financialGoals": [
+    {
+      "id": 1,
+      "goalName": "Early Retirement",
+      "createdAt": "2020-01-15T00:00:00.000Z",
+      "birthday": "1992-03-15",
+      "goalCreatedIn": "2020-01",
+      "goalEndYear": "2050",
+      "resetExpenseMonth": false,
+      "retirementAge": 50,
+      "expenseMonth": 1,
+      "expenseValue": 60000,
+      "monthlyExpenseValue": 5000,
+      "expenseValueMar2026": 68000,
+      "expenseValue2047": 120000,
+      "monthlyExpenseRetirement": 10000,
+      "safeWithdrawalRate": 3.5,
+      "growth": 8,
+      "retirement": "2042-03",
+      "fiGoal": 3428571,
+      "progress": 42
+    },
+    {
+      "id": 2,
+      "goalName": "Coast FI",
+      "createdAt": "2021-06-01T00:00:00.000Z",
+      "birthday": "1992-03-15",
+      "goalCreatedIn": "2021-06",
+      "goalEndYear": "2055",
+      "resetExpenseMonth": false,
+      "retirementAge": 55,
+      "expenseMonth": 6,
+      "expenseValue": 48000,
+      "monthlyExpenseValue": 4000,
+      "expenseValueMar2026": 53000,
+      "expenseValue2047": 95000,
+      "monthlyExpenseRetirement": 7917,
+      "safeWithdrawalRate": 4,
+      "growth": 7,
+      "retirement": "2047-03",
+      "fiGoal": 2375000,
+      "progress": 35
+    },
+    {
+      "id": 3,
+      "goalName": "Partner's Plan",
+      "createdAt": "2022-01-10T00:00:00.000Z",
+      "birthday": "1994-07-22",
+      "goalCreatedIn": "2022-01",
+      "goalEndYear": "2054",
+      "resetExpenseMonth": false,
+      "retirementAge": 52,
+      "expenseMonth": 1,
+      "expenseValue": 45000,
+      "monthlyExpenseValue": 3750,
+      "expenseValueMar2026": 50000,
+      "expenseValue2047": 85000,
+      "monthlyExpenseRetirement": 7083,
+      "safeWithdrawalRate": 4,
+      "growth": 7,
+      "retirement": "2046-07",
+      "fiGoal": 2125000,
+      "progress": 28
+    }
+  ],
+  "gwGoals": [
+    {
+      "id": 101,
+      "fiGoalId": 1,
+      "label": "House Down Payment",
+      "createdAt": "2021-03-01",
+      "disburseAge": 35,
+      "disburseAmount": 80000,
+      "growthRate": 5,
+      "currentSavings": 45000
+    },
+    {
+      "id": 102,
+      "fiGoalId": 1,
+      "label": "Kids College Fund",
+      "createdAt": "2022-01-01",
+      "disburseAge": 48,
+      "disburseAmount": 120000,
+      "growthRate": 6,
+      "currentSavings": 18000
+    },
+    {
+      "id": 103,
+      "fiGoalId": 2,
+      "label": "Sabbatical Fund",
+      "createdAt": "2023-01-01",
+      "disburseAge": 40,
+      "disburseAmount": 30000,
+      "growthRate": 4,
+      "currentSavings": 12000
+    },
+    {
+      "id": 104,
+      "fiGoalId": 3,
+      "label": "New Car",
+      "createdAt": "2023-06-01",
+      "disburseAge": 36,
+      "disburseAmount": 35000,
+      "growthRate": 3,
+      "currentSavings": 22000
+    }
+  ]
+}

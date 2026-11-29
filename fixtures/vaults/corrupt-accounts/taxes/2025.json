@@ -1,0 +1,56 @@
+{
+  "items": [
+    {
+      "id": "1",
+      "label": "W-2 (Alex)",
+      "owner": "primary",
+      "category": "paystub",
+      "accountIds": [],
+      "files": []
+    },
+    {
+      "id": "2",
+      "label": "W-2 (Sam)",
+      "owner": "partner",
+      "category": "paystub",
+      "accountIds": [],
+      "files": []
+    },
+    {
+      "id": "3",
+      "label": "1099-INT",
+      "owner": "joint",
+      "category": "account",
+      "accountIds": [
+        4
+      ],
+      "files": []
+    },
+    {
+      "id": "4",
+      "label": "1099-DIV",
+      "owner": "primary",
+      "category": "account",
+      "accountIds": [
+        3
+      ],
+      "files": []
+    },
+    {
+      "id": "5",
+      "label": "Tax Return (Federal)",
+      "owner": "joint",
+      "category": "tax-return",
+      "accountIds": [],
+      "files": []
+    },
+    {
+      "id": "6",
+      "label": "Tax Return (State)",
+      "owner": "joint",
+      "category": "tax-return",
+      "accountIds": [],
+      "files": []
+    }
+  ]
+}

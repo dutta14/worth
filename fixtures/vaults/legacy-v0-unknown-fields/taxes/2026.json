@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "id": "7",
+      "label": "W-2 (Alex)",
+      "owner": "primary",
+      "category": "paystub",
+      "accountIds": [],
+      "files": []
+    },
+    {
+      "id": "8",
+      "label": "W-2 (Sam)",
+      "owner": "partner",
+      "category": "paystub",
+      "accountIds": [],
+      "files": []
+    },
+    {
+      "id": "9",
+      "label": "1099-INT",
+      "owner": "joint",
+      "category": "account",
+      "accountIds": [
+        4
+      ],
+      "files": []
+    },
+    {
+      "id": "10",
+      "label": "1099-DIV",
+      "owner": "primary",
+      "category": "account",
+      "accountIds": [
+        3
+      ],
+      "files": []
+    }
+  ]
+}
