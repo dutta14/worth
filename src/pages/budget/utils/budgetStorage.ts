@@ -197,6 +197,21 @@ export async function saveBudgetConfig(fileStore: FileStore, config: BudgetConfi
   window.dispatchEvent(new Event('budget-changed'))
 }
 
+/**
+ * The category groups as the whole-store loader hands them out (migrated and normalized), without reading a single
+ * month. A missing or unreadable-as-empty config gives the default groups, as it does there.
+ */
+export async function loadBudgetCategoryConfig(fileStore: FileStore): Promise<BudgetConfigData> {
+  const config = await loadBudgetConfig(fileStore)
+  const migrated = migrateToGlobalGroups({
+    csvs: {},
+    configs: {},
+    years: config.years,
+    categoryGroups: config.categoryGroups,
+  })
+  return { ...config, categoryGroups: normalizeGroups(migrated.categoryGroups || []) }
+}
+
 /** Reads the whole budget store; any read failure propagates instead of becoming an empty store. */
 export async function loadBudgetStoreStrict(fileStore: FileStore): Promise<BudgetStore> {
   const config = await loadBudgetConfig(fileStore)
