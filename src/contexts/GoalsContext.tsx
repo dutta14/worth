@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useMemo, useCallback, FC, ReactNod
 import { FinancialGoal, GwGoal } from '../types'
 import { useFinancialGoals } from '../pages/goal/hooks/useFinancialGoals'
 import { useGwGoals } from '../pages/goal/hooks/useGwGoals'
+import { copyGwGoalTemplates } from '../app/goalRules'
 import { useProfile } from '../hooks/useProfile'
 import type { Profile } from '../hooks/useProfile'
 
@@ -85,18 +86,7 @@ export const GoalsProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
   const handleCopyGwGoals = useCallback(
     (sourcePlanId: number, newPlanId: number): void => {
-      gwGoals
-        .filter(g => g.fiGoalId === sourcePlanId)
-        .forEach(g =>
-          createGwGoal({
-            fiGoalId: newPlanId,
-            label: g.label,
-            disburseAge: g.disburseAge,
-            disburseAmount: g.disburseAmount,
-            growthRate: g.growthRate,
-            currentSavings: 0,
-          }),
-        )
+      copyGwGoalTemplates(gwGoals, sourcePlanId, newPlanId).forEach(template => createGwGoal(template))
     },
     [gwGoals, createGwGoal],
   )

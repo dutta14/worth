@@ -1,0 +1,19 @@
+{
+  "name": "goals.importAll replaces both halves and migrates legacy field names on the next read",
+  "vault": "legacy-v0",
+  "steps": [
+    {
+      "call": "goals.importAll",
+      "args": [
+        {
+          "financialGoals": [{ "id": 9, "planName": "Old name", "fiGoal": 10 }],
+          "gwGoals": [{ "id": 8, "fiPlanId": 9, "label": "House" }]
+        }
+      ]
+    },
+    { "expect": { "ok": true } },
+    { "call": "goals.get" },
+    { "expect": { "at": "value.value.financialGoals.0.goalName", "equals": "Old name" } },
+    { "expect": { "at": "value.value.gwGoals.0.fiGoalId", "equals": 9 } }
+  ]
+}

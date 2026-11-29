@@ -398,7 +398,7 @@ const must = <T>(result: Result<T>): T => {
 export async function seedDemoData(store: FileStore): Promise<void> {
   const api = seedApi(store)
   must(await api.profile.update(demoProfile()))
-  await store.writeJSON('goals.json', demoGoals())
+  must(await api.goals.importAll(demoGoals()))
   must(await api.accounts.replace(demoAccounts()))
   must(await api.balances.replace(demoBalances()))
 

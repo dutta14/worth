@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { GwGoal } from '../../../types'
-import { GOALS_PATH, loadGoalsFile, migrateGwFields, saveGoalsPart } from '../utils/localStorageService'
-import { useFileStore } from '../../../contexts/FileStoreContext'
+import { useApi } from '../../../app/ApiContext'
+import * as rules from '../../../app/goalRules'
 
 export const useGwGoals = () => {
-  const { fileStore } = useFileStore()
+  const api = useApi()
   const [gwGoals, setGwGoals] = useState<GwGoal[]>([])
 
   const loadedRef = useRef(false)
@@ -14,27 +14,26 @@ export const useGwGoals = () => {
     let cancelled = false
 
     const refresh = () => {
-      loadGoalsFile(fileStore)
-        .then(file => {
-          if (cancelled) return
-          fromSyncRef.current = true
-          setGwGoals(migrateGwFields(file.gwGoals as unknown as Record<string, unknown>[]))
-          loadedRef.current = true
-        })
-        .catch(err => {
-          console.error('Failed to initialize general wealth goals:', err)
-          fromSyncRef.current = true
-          loadedRef.current = true
-        })
+      api.goals.get().then(result => {
+        if (cancelled) return
+        fromSyncRef.current = true
+        if (result.ok) {
+          setGwGoals(result.value.value.gwGoals)
+        } else {
+          console.error('Failed to initialize general wealth goals:', result.error)
+          setGwGoals([])
+        }
+        loadedRef.current = true
+      })
     }
 
     refresh()
-    const unsubscribe = fileStore.subscribe(GOALS_PATH, refresh)
+    const unsubscribe = api.subscribe(refresh, { modules: ['goals'] })
     return () => {
       cancelled = true
       unsubscribe()
     }
-  }, [fileStore])
+  }, [api])
 
   useEffect(() => {
     if (!loadedRef.current) return
@@ -42,24 +41,26 @@ export const useGwGoals = () => {
       fromSyncRef.current = false
       return
     }
-    saveGoalsPart(fileStore, { gwGoals })
-  }, [gwGoals, fileStore])
+    api.goals.replacePart('gw', gwGoals).then(result => {
+      if (!result.ok) console.error('Failed to save goals:', result.error)
+    })
+  }, [gwGoals, api])
 
   const createGwGoal = (goal: Omit<GwGoal, 'id' | 'createdAt'>): void => {
-    const next: GwGoal = { ...goal, id: Date.now(), createdAt: new Date().toISOString() }
-    setGwGoals(prev => [...prev, next])
+    const next = api.goals.newGwGoal(goal)
+    setGwGoals(prev => rules.createGwGoal(prev, next))
   }
 
   const deleteGwGoal = (id: number): void => {
-    setGwGoals(prev => prev.filter(p => p.id !== id))
+    setGwGoals(prev => rules.deleteGwGoal(prev, id))
   }
 
   const deleteGwGoalsForFiGoal = (fiGoalId: number): void => {
-    setGwGoals(prev => prev.filter(p => p.fiGoalId !== fiGoalId))
+    setGwGoals(prev => rules.deleteGwGoalsForFiGoal(prev, fiGoalId))
   }
 
-  const updateGwGoal = (id: number, updates: Partial<Omit<GwGoal, 'id' | 'createdAt' | 'fiGoalId'>>): void => {
-    setGwGoals(prev => prev.map(p => (p.id === id ? { ...p, ...updates } : p)))
+  const updateGwGoal = (id: number, updates: rules.GwGoalUpdates): void => {
+    setGwGoals(prev => rules.updateGwGoal(prev, id, updates))
   }
 
   const importGwGoals = (incoming: GwGoal[]): void => {
