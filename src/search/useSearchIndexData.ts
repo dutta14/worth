@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useGoals } from '../contexts/GoalsContext'
 import { useData } from '../contexts/DataContext'
 import { useFileStore } from '../contexts/FileStoreContext'
-import { loadTaxStore, TEMPLATES_PATH } from '../pages/taxes/types'
+import type { DomainApi } from '../api'
+import { useApi } from '../app/ApiContext'
 import { ALLOCATION_PATH } from '../pages/allocation/constants'
 import type { CategoryGroup } from '../pages/budget/types'
 import type { AllocationRatioIndex, SearchIndexData, TaxTemplateIndex, TaxYearIndex } from './searchIndex'
@@ -13,6 +14,18 @@ type FileBackedData = Pick<SearchIndexData, 'categoryGroups' | 'taxYears' | 'tax
 
 const EMPTY: FileBackedData = { categoryGroups: [], taxYears: {}, taxTemplates: [], allocationRatios: [] }
 
+/** Every tax year, keyed by year; a year that cannot be read is left out of the index. */
+async function loadTaxYears(api: DomainApi): Promise<TaxYearIndex> {
+  const listed = await api.taxes.listYears()
+  const years: Record<number, unknown> = {}
+  if (!listed.ok) return years as TaxYearIndex
+  for (const year of listed.value) {
+    const loaded = await api.taxes.getYear(year)
+    if (loaded.ok) years[year] = loaded.value.value
+  }
+  return years as unknown as TaxYearIndex
+}
+
 /**
  * Collects everything the universal search index can surface. Only reloads the
  * file-backed slices while `enabled` is true so opening the palette is cheap.
@@ -21,6 +34,7 @@ export function useSearchIndexData(enabled: boolean): SearchIndexData {
   const { goals, gwGoals } = useGoals()
   const { accounts } = useData()
   const { fileStore } = useFileStore()
+  const api = useApi()
   const [fileData, setFileData] = useState<FileBackedData>(EMPTY)
 
   useEffect(() => {
@@ -29,17 +43,17 @@ export function useSearchIndexData(enabled: boolean): SearchIndexData {
 
     Promise.all([
       fileStore.readJSON<{ categoryGroups?: CategoryGroup[] }>(BUDGET_CATEGORIES_PATH, {}),
-      fileStore.readJSON<TaxTemplateIndex[]>(TEMPLATES_PATH, []),
+      api.taxes.getTemplates(),
       fileStore.readJSON<AllocationRatioIndex[]>(ALLOCATION_PATH, []),
-      loadTaxStore(fileStore),
+      loadTaxYears(api),
     ])
-      .then(([config, taxTemplates, allocationRatios, taxStore]) => {
+      .then(([config, templates, allocationRatios, taxYears]) => {
         if (cancelled) return
         setFileData({
           categoryGroups: config?.categoryGroups ?? [],
-          taxTemplates,
+          taxTemplates: (templates.ok ? templates.value.value : []) as unknown as TaxTemplateIndex[],
           allocationRatios,
-          taxYears: taxStore.years as unknown as TaxYearIndex,
+          taxYears,
         })
       })
       .catch(console.error)
@@ -47,7 +61,7 @@ export function useSearchIndexData(enabled: boolean): SearchIndexData {
     return () => {
       cancelled = true
     }
-  }, [enabled, fileStore])
+  }, [enabled, fileStore, api])
 
   return useMemo(() => ({ goals, gwGoals, accounts, ...fileData }), [goals, gwGoals, accounts, fileData])
 }

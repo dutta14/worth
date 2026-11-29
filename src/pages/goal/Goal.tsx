@@ -15,6 +15,7 @@ import GrowthSettingsPanel from '../../components/GrowthSettingsPanel'
 import MonthPicker from '../../components/MonthPicker'
 import { useLeverageSettings } from '../../hooks/useLeverage'
 import { useData } from '../../contexts/DataContext'
+import { renameGoal } from '../../app/goalRules'
 
 import FICalculator from '../tools/components/FICalculator'
 import '../../styles/Goal.css'
@@ -94,7 +95,8 @@ const Goal: FC = () => {
 
   const handleRenameGoal = (goalId: number, name: string): void => {
     const goal = goals.find(p => p.id === goalId)
-    if (goal) updateGoal(goalId, { ...goal, goalName: name })
+    const renamed = goal && renameGoal(goal, name)
+    if (renamed) updateGoal(goalId, renamed)
   }
 
   const handleCancelEdit = (): void => {

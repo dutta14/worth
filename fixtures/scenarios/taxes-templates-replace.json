@@ -1,0 +1,19 @@
+{
+  "name": "taxes.saveTemplates replaces the template list and getTemplates reads it back",
+  "vault": "legacy-v0",
+  "steps": [
+    { "call": "taxes.getTemplates" },
+    { "expect": { "ok": true } },
+    { "expect": { "at": "value.value", "minLength": 1 } },
+    {
+      "call": "taxes.saveTemplates",
+      "args": [[{ "id": "t1", "name": "Mine", "items": [{ "label": "W-2", "owner": "primary", "category": "paystub" }] }]]
+    },
+    { "expect": { "ok": true } },
+    { "call": "taxes.getTemplates" },
+    { "expect": { "at": "value.value.0.name", "equals": "Mine" } },
+    { "call": "taxes.saveTemplates", "args": [[]] },
+    { "call": "taxes.getTemplates" },
+    { "expect": { "at": "value.value", "equals": [] } }
+  ]
+}

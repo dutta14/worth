@@ -7,10 +7,27 @@ const loadLegacy = vi.fn(async () => ({
   configs: {},
   years: [2025],
 }))
+const loadSummary = vi.fn(async () => ({ annualSavings: 1200, saveRate: 20, monthsOfData: 6 }))
 
-const { budget, transactions } = createLegacyBudgetBridge(loadLegacy)
+const { budget, transactions, loadStore } = createLegacyBudgetBridge(loadLegacy, loadSummary)
 
 describe('legacy budget bridge', () => {
+  it('answers the saved summary from the old reader', async () => {
+    const result = await budget.loadSummary()
+    expect(result.ok && result.value).toEqual({ annualSavings: 1200, saveRate: 20, monthsOfData: 6 })
+  })
+
+  it('reports an unreadable summary as Unavailable', async () => {
+    const failing = createLegacyBudgetBridge(loadLegacy, () => Promise.reject(new Error('gone')))
+    const result = await failing.budget.loadSummary()
+    expect(!result.ok && result.error.code).toBe('Unavailable')
+  })
+
+  it('answers the whole store from the old loader', async () => {
+    const result = await loadStore()
+    expect(result.ok && Object.keys(result.value.value.csvs)).toEqual(['2025-01'])
+  })
+
   it('answers the category config from the old loader', async () => {
     const result = await budget.loadConfig()
     expect(result.ok && result.value.value).toEqual({

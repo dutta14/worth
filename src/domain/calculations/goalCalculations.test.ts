@@ -8,7 +8,7 @@ import {
   projectFIDateWithDrawdown,
   DEFAULT_PRE_FI_GROWTH_RATE,
 } from './goalCalculations'
-import { parseDate, getMonthsBetween } from './dateHelpers'
+import { parseDate, getMonthsBetween } from './goalDates'
 
 describe('calculateFV', () => {
   it('returns presentValue when months is 0', () => {
@@ -204,6 +204,18 @@ describe('getFiTarget', () => {
 })
 
 describe('projectFIDate', () => {
+  it('counts the projected date from the injected now', () => {
+    const now = new Date('2030-03-10T00:00:00Z')
+    const result = projectFIDate(100_000, 500_000, 50_000, 8, now)
+    expect(result!.months).toBe(67)
+    expect(result!.date).toEqual(new Date(now.getFullYear(), now.getMonth() + 67, 1))
+  })
+
+  it('returns the injected now when the goal is already reached', () => {
+    const now = new Date('2030-03-10T00:00:00Z')
+    expect(projectFIDate(1_000_000, 500_000, 50_000, 8, now)!.date).toEqual(now)
+  })
+
   it('returns projected date and months when savings can reach fiGoal', () => {
     const result = projectFIDate(100_000, 500_000, 50_000, 8)
     expect(result).not.toBeNull()

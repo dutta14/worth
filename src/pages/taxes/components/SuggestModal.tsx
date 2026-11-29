@@ -1,4 +1,5 @@
 import { FC, useState } from 'react'
+import { suggestAccounts } from '../../../app/taxRules'
 import type { TaxDocOwner } from '../types'
 import type { Account } from '../../data/types'
 
@@ -13,8 +14,7 @@ export interface SuggestModalProps {
 const SuggestModal: FC<SuggestModalProps> = ({ accounts, alreadyLinked, owner, onAdd, onClose }) => {
   const [selected, setSelected] = useState<Set<number>>(new Set())
 
-  const ownerFilter = owner === 'joint' ? 'joint' : owner
-  const suggestions = accounts.filter(a => a.owner === ownerFilter && !alreadyLinked.has(a.id))
+  const suggestions = suggestAccounts(accounts, alreadyLinked, owner)
 
   const toggle = (id: number) => {
     setSelected(prev => {

@@ -12,6 +12,9 @@ const toBytes = (buffer: ArrayBuffer): Uint8Array => new Uint8Array(buffer)
 const toBuffer = (bytes: Uint8Array): ArrayBuffer =>
   bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
 
+/** Uploaded documents keep their bytes whatever their extension: a .csv or .json upload is not parsed. */
+const DOCUMENT_PATH = /^taxes\/\d{4}\/files\//
+
 const BASE_CAPABILITIES: StorageCapabilities = {
   atomicReplace: false,
   modifiedTime: false,
@@ -40,6 +43,10 @@ export class FileStoreAdapter implements StoragePort {
    */
   async read(path: string): Promise<Uint8Array | null> {
     try {
+      if (DOCUMENT_PATH.test(path)) {
+        const binary = await this.fileStore.readBinary(path)
+        return binary ? toBytes(binary) : null
+      }
       if (path.endsWith('.json')) {
         const value = await this.fileStore.readJSON<unknown>(path, MISSING)
         if (value !== MISSING) return encoder.encode(JSON.stringify(value, null, 2))
@@ -60,6 +67,7 @@ export class FileStoreAdapter implements StoragePort {
 
   async write(path: string, bytes: Uint8Array): Promise<void> {
     try {
+      if (DOCUMENT_PATH.test(path)) return await this.fileStore.writeBinary(path, toBuffer(bytes))
       if (path.endsWith('.json')) return await this.fileStore.writeJSON(path, JSON.parse(decoder.decode(bytes)))
       if (path.endsWith('.csv')) return await this.fileStore.writeCSV(path, parseCSV(decoder.decode(bytes)))
       return await this.fileStore.writeBinary(path, toBuffer(bytes))

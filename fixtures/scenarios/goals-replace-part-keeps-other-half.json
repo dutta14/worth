@@ -1,0 +1,19 @@
+{
+  "name": "goals.get reads the legacy file and replacePart of one half keeps the other",
+  "vault": "legacy-v0",
+  "steps": [
+    { "call": "goals.get" },
+    { "expect": { "ok": true } },
+    { "expect": { "at": "value.value.financialGoals", "minLength": 3 } },
+    { "expect": { "at": "value.value.gwGoals", "minLength": 4 } },
+    { "call": "goals.replacePart", "args": ["financial", []] },
+    { "expect": { "ok": true } },
+    { "call": "goals.get" },
+    { "expect": { "at": "value.value.financialGoals", "equals": [] } },
+    { "expect": { "at": "value.value.gwGoals", "minLength": 4 } },
+    { "call": "goals.replacePart", "args": ["gw", []] },
+    { "expect": { "ok": true } },
+    { "call": "goals.get" },
+    { "expect": { "at": "value.value", "equals": { "financialGoals": [], "gwGoals": [] } } }
+  ]
+}

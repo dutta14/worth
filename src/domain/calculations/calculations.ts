@@ -13,6 +13,7 @@ import { createBudgetCalculations } from './budgetCalculations'
 import { formatBalanceCsv, parseBalanceCsv } from './balanceCsv'
 import { calculateFI } from './fiCalculations'
 import { goalTotals } from './goalTotals'
+import { goalLifecycle, goalMetrics, requiredMonthlySaving } from './goalMetrics'
 import { computeAcquisition, leverageRatio } from './leverage'
 import { getCheckInState, getMonthStatus } from './monthStatus'
 import { buildMonthTotals } from './netWorth'
@@ -48,6 +49,9 @@ export const createCalculations = (
   | 'allocationClassHistory'
   | 'ageOn'
   | 'goalPercentages'
+  | 'goalMetrics'
+  | 'lifecycle'
+  | 'requiredMonthlySaving'
 > => ({
   netWorth: buildMonthTotals,
   goalTotals,
@@ -65,5 +69,8 @@ export const createCalculations = (
   allocationClassHistory,
   ageOn,
   goalPercentages,
+  goalMetrics,
+  lifecycle: goalLifecycle,
+  requiredMonthlySaving,
   ...createBudgetCalculations(deps),
 })

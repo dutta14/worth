@@ -4,12 +4,10 @@ import type { DomainApi } from '../../api'
 import { loadBudgetStoreStrict, saveBudgetStore } from '../../pages/budget/utils/budgetStorage'
 import { loadBudgetTargets, saveBudgetTargets } from '../../pages/budget/utils/budgetTargetsStorage'
 import { loadFormats, saveFormatUpdates, loadRules, saveRules } from '../../pages/budget/import/importStorage'
-import { loadGoalsFile, saveGoalsFile } from '../../pages/goal/utils/localStorageService'
 import { compose } from '../../app/compose'
 import { systemClock } from '../../platform/clock'
 import { createIdGenerator } from '../../platform/idGenerator'
 import { createPreferenceStore } from '../../platform/preferenceStore'
-import { loadTaxStore, loadTemplates, saveTaxYear, saveTemplates } from '../../pages/taxes/types'
 import { diffFiles, openVault, readVaultFiles, snapshotFiles } from './vault'
 
 /** Files that are read and written whole, with no loader of their own beyond readJSON/writeJSON. */
@@ -43,8 +41,12 @@ async function roundTrip(store: FileStore): Promise<void> {
   const balances = await api.balances.list()
   if (balances.ok) expect((await api.balances.replace(balances.value.value)).ok).toBe(true)
 
-  const goals = await loadGoalsFile(store)
-  await saveGoalsFile(store, goals.financialGoals, goals.gwGoals)
+  // Goals go back through the Domain API, one part at a time, as the hooks write them.
+  const goals = await api.goals.get()
+  if (goals.ok) {
+    expect((await api.goals.replacePart('financial', goals.value.value.financialGoals)).ok).toBe(true)
+    expect((await api.goals.replacePart('gw', goals.value.value.gwGoals)).ok).toBe(true)
+  }
 
   await saveBudgetStore(store, await loadBudgetStoreStrict(store))
 
@@ -56,9 +58,14 @@ async function roundTrip(store: FileStore): Promise<void> {
   const rules = await loadRules(store)
   if (rules.state === 'ready') await saveRules(store, rules.file.rules)
 
-  const taxes = await loadTaxStore(store)
-  for (const [year, data] of Object.entries(taxes.years)) await saveTaxYear(store, Number(year), data)
-  await saveTemplates(store, await loadTemplates(store))
+  // Taxes go back through the Domain API: every year, the templates, and the documents are left as they are.
+  const taxYears = await api.taxes.listYears()
+  for (const year of taxYears.ok ? taxYears.value : []) {
+    const loaded = await api.taxes.getYear(year)
+    if (loaded.ok) expect((await api.taxes.saveYear(year, loaded.value.value)).ok).toBe(true)
+  }
+  const templates = await api.taxes.getTemplates()
+  if (templates.ok) expect((await api.taxes.saveTemplates(templates.value.value)).ok).toBe(true)
 
   // The tools files go back through the Domain API as well, which is the path the app now writes them by.
   const { tools } = api

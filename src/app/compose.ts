@@ -1,14 +1,17 @@
 import type { DomainApi } from '../api'
 import type { ChangeEvent } from '../api/events'
+import type { BudgetApi } from '../api/modules/budget'
 import type { CalculationsApi } from '../api/modules/calculations'
 import { err } from '../api/result'
 import { InMemoryChangeFeed } from '../data/changeFeed'
 import { createLegacyBudgetBridge } from '../data/legacy/budgetBridge'
-import { loadBudgetStore } from '../pages/budget/utils/budgetStorage'
+import { getBudgetSaveRate, loadBudgetStore } from '../pages/budget/utils/budgetStorage'
 import { parseCSV } from '../pages/budget/utils/csvParser'
 import { createAccountsRepository } from '../data/repositories/accounts'
 import { createBalancesRepository } from '../data/repositories/balances'
+import { createGoalsRepository } from '../data/repositories/goals'
 import { createProfileRepository } from '../data/repositories/profile'
+import { createTaxesRepository } from '../data/repositories/taxes'
 import {
   createFiSimulationsRepository,
   createLeverageRepository,
@@ -20,7 +23,9 @@ import { FileStoreAdapter } from '../data/storage/adapters/fileStoreAdapter'
 import { createCalculations } from '../domain/calculations/calculations'
 import { createAccountsApi } from '../domain/modules/accounts/accounts'
 import { createBalancesApi } from '../domain/modules/balances/balances'
+import { createGoalsApi } from '../domain/modules/goals/goals'
 import { createProfileApi } from '../domain/modules/profile/profile'
+import { createTaxesApi } from '../domain/modules/taxes/taxes'
 import type { Clock } from '../domain/ports/clock'
 import type { IdGenerator } from '../domain/ports/idGenerator'
 import type { GrowthPreferences } from '../domain/ports/preferences'
@@ -71,25 +76,31 @@ const growthPreferences = (prefs: PreferenceStore): GrowthPreferences => ({
 })
 
 /** The only place that knows every implementation. */
-export const compose = ({ fileStore, prefs, ids }: ComposeDeps): DomainApi => {
+export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainApi => {
   const feed = new InMemoryChangeFeed()
   const storage = new FileStoreAdapter(fileStore)
   const emit = (event: ChangeEvent): void => feed.emit(event)
   const profileStore = createProfileRepository({ storage, emit })
   const accountsStore = createAccountsRepository({ storage, emit })
   const balancesStore = createBalancesRepository({ storage, emit })
+  const goalsStore = createGoalsRepository({ storage, emit })
+  const taxesStore = createTaxesRepository({ storage, emit })
   const fiSimulationsStore = createFiSimulationsRepository({ storage, emit })
   const savingsOverridesStore = createSavingsOverridesRepository({ storage, emit })
   const leverageStore = createLeverageRepository({ storage, emit })
   const paydownLoansStore = createPaydownLoansRepository({ storage, emit })
   const allocationRatiosStore = createAllocationRatiosRepository({ storage, emit })
-  const legacyBudget = createLegacyBudgetBridge(() => loadBudgetStore(fileStore))
+  const legacyBudget = createLegacyBudgetBridge(
+    () => loadBudgetStore(fileStore),
+    () => getBudgetSaveRate(fileStore),
+  )
 
   // Files are watched only while someone listens, so an idle API holds no store subscriptions.
   const watchers = [
     profileStore.watch,
     accountsStore.watch,
     balancesStore.watch,
+    goalsStore.watch,
     fiSimulationsStore.watch,
     savingsOverridesStore.watch,
     leverageStore.watch,
@@ -115,9 +126,12 @@ export const compose = ({ fileStore, prefs, ids }: ComposeDeps): DomainApi => {
     accounts: createAccountsApi(accountsStore),
     balances: createBalancesApi(balancesStore),
     transactions: notMigrated('transactions'),
-    budget: notMigrated('budget'),
-    goals: notMigrated('goals'),
-    taxes: notMigrated('taxes'),
+    budget: partlyMigrated<BudgetApi>('budget', {
+      getSummary: () => legacyBudget.budget.loadSummary(),
+      getStore: () => legacyBudget.loadStore(),
+    }),
+    goals: createGoalsApi({ store: goalsStore, ids, clock }),
+    taxes: createTaxesApi({ store: taxesStore, ids, clock }),
     tools: {
       growthSettings,
       fiSimulations: createValueApi(fiSimulationsStore, 'tools', validateFiSimulations),

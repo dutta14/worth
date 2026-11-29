@@ -65,4 +65,8 @@ export interface GoalsApi {
   ): Promise<Result<Snapshot<GoalsData>>>
   replacePart(part: 'gw', goals: readonly GwGoal[], opts?: SaveOptions): Promise<Result<Snapshot<GoalsData>>>
   importAll(data: GoalsData): Promise<Result<Snapshot<GoalsData>>>
+  /** A fresh id for a new financial goal (integer on disk, milliseconds since the epoch). */
+  nextFinancialId(): number
+  /** Gives a new GW goal its id and creation time. */
+  newGwGoal(goal: Omit<GwGoal, 'id' | 'createdAt'>): GwGoal
 }

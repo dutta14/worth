@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { FinancialGoal } from '../../../types'
-import { GOALS_PATH, loadGoalsFile, migrateGoals, saveGoalsPart } from '../utils/localStorageService'
-import { useFileStore } from '../../../contexts/FileStoreContext'
+import { useApi } from '../../../app/ApiContext'
+import * as rules from '../../../app/goalRules'
 
 export const useFinancialGoals = () => {
-  const { fileStore } = useFileStore()
+  const api = useApi()
   const [goals, setGoals] = useState<FinancialGoal[]>([])
 
   const loadedRef = useRef(false)
@@ -14,27 +14,26 @@ export const useFinancialGoals = () => {
     let cancelled = false
 
     const refresh = () => {
-      loadGoalsFile(fileStore)
-        .then(file => {
-          if (cancelled) return
-          fromSyncRef.current = true
-          setGoals(migrateGoals(file.financialGoals))
-          loadedRef.current = true
-        })
-        .catch(err => {
-          console.error('Failed to initialize goals:', err)
-          fromSyncRef.current = true
-          loadedRef.current = true
-        })
+      api.goals.get().then(result => {
+        if (cancelled) return
+        fromSyncRef.current = true
+        if (result.ok) {
+          setGoals(result.value.value.financialGoals)
+        } else {
+          console.error('Failed to initialize goals:', result.error)
+          setGoals([])
+        }
+        loadedRef.current = true
+      })
     }
 
     refresh()
-    const unsubscribe = fileStore.subscribe(GOALS_PATH, refresh)
+    const unsubscribe = api.subscribe(refresh, { modules: ['goals'] })
     return () => {
       cancelled = true
       unsubscribe()
     }
-  }, [fileStore])
+  }, [api])
 
   useEffect(() => {
     if (!loadedRef.current) return
@@ -42,30 +41,30 @@ export const useFinancialGoals = () => {
       fromSyncRef.current = false
       return
     }
-    saveGoalsPart(fileStore, { financialGoals: goals })
-  }, [goals, fileStore])
+    api.goals.replacePart('financial', goals).then(result => {
+      if (!result.ok) console.error('Failed to save goals:', result.error)
+    })
+  }, [goals, api])
 
   const createGoal = (goal: FinancialGoal): void => {
-    setGoals(prev => [goal, ...prev])
+    setGoals(prev => rules.createGoal(prev, goal))
   }
 
   const updateGoal = (goalId: number, updatedGoal: FinancialGoal): void => {
-    setGoals(prev => prev.map(goal => (goal.id === goalId ? updatedGoal : goal)))
+    setGoals(prev => rules.updateGoal(prev, goalId, updatedGoal))
   }
 
   const deleteGoal = (goalId: number): void => {
-    setGoals(prev => prev.filter(goal => goal.id !== goalId))
+    setGoals(prev => rules.deleteGoal(prev, goalId))
   }
 
+  // The repository migrates legacy field names when it saves, and the change it announces reloads the list.
   const importGoals = (incoming: FinancialGoal[]): void => {
-    setGoals(migrateGoals(incoming))
+    setGoals(incoming)
   }
 
   const reorderGoals = (orderedIds: number[]): void => {
-    setGoals(prev => {
-      const map = new Map(prev.map(p => [p.id, p]))
-      return orderedIds.map(id => map.get(id)).filter((p): p is FinancialGoal => p !== undefined)
-    })
+    setGoals(prev => rules.reorderGoals(prev, orderedIds))
   }
 
   return {

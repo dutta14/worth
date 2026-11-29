@@ -41,6 +41,19 @@ describe('FileStoreAdapter', () => {
     expect(await adapter.stat('taxes/2024/files/a.pdf')).toEqual({ size: 3 })
   })
 
+  it('keeps uploaded tax documents as bytes even when their extension is csv or json', async () => {
+    const store = new MemoryFileStore()
+    const adapter = new FileStoreAdapter(store)
+    // Bytes built in the test realm: MemoryFileStore only keeps ArrayBuffers of its own realm as binary.
+    const asBytes = (s: string) => new Uint8Array(Array.from(s, c => c.charCodeAt(0)))
+    const raw = asBytes('a,b\n"1",2\n\n')
+    await adapter.write('taxes/2024/files/statement.csv', raw)
+    await adapter.write('taxes/2024/files/notes.json', asBytes('not json'))
+    expect(text(await adapter.read('taxes/2024/files/statement.csv'))).toBe('a,b\n"1",2\n\n')
+    expect(text(await adapter.read('taxes/2024/files/notes.json'))).toBe('not json')
+    expect(await store.readCSV('taxes/2024/files/statement.csv')).toEqual([])
+  })
+
   it('lists, deletes and watches by delegating', async () => {
     const store = new MemoryFileStore()
     const adapter = new FileStoreAdapter(store)
