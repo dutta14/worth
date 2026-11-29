@@ -529,7 +529,7 @@ export type BalancesStore = ValueStore<readonly Balance[]>
 
 | File                  | Shape                                           | Codec rules                                                                                                                             |
 | --------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `accounts.json`       | bare `Account[]` (ids are numbers on disk)      | decode: array or `[]`; encode: array. Today, unknown fields are dropped on write; from M7 they are kept in a per-element `extra` bag. |
+| `accounts.json`       | bare `Account[]` (ids are numbers on disk)      | decode: array or `[]`; encode: array. Today the whole-file loaders pass unknown fields through (golden test, M1); typed codecs would drop them, so from M3 each element keeps an `extra` bag. |
 | `balances/{year}.csv` | header `month,accountId,balance`; one file per year | decode: list `balances/`, sort filenames ascending, skip header and short rows, skip non-finite accountId or balance, **assign nothing** (no ids). encode: group by year, write every year file, then delete year files that no longer have rows, **only after all writes succeeded**. From M7, unparseable rows are retained and re-emitted. |
 
 **Rules and invariants to preserve (all verified in code)**
@@ -1244,7 +1244,7 @@ Source of truth for this table: the stores above plus `CONTRIBUTING.md` "File la
 
 ### 10.2 Compatibility rules (every client, from the parent spec 5.3)
 
-1. **Preserve unknown fields.** Decode keeps what it does not understand and encode writes it back. (Today unknown fields are dropped; M7 fixes it.)
+1. **Preserve unknown fields.** Decode keeps what it does not understand and encode writes it back. (Today the raw whole-file loaders pass unknown fields through, as the M1 golden test shows; a typed codec would drop them, so every codec keeps an `extra` bag from the milestone that introduces it. Whether any current UI edit path rebuilds a record field by field and drops them is unverified.)
 2. **Keep unparseable rows.** A CSV row that cannot be parsed is retained and re-emitted, not dropped.
 3. **Refuse newer majors.** `formatVersion.major` higher than the client supports gives `UnsupportedVersion` and the client is read-only.
 4. **Accept newer minors.** Additive changes only.
@@ -1368,7 +1368,7 @@ Browser events stay (they are not data events): `storage`, `focus`, `visibilityc
 | `tools-changed` semantics unified (pay-down and profile now notify)                          | 3         | One feed; fixes stale views.                                                                 |
 | Tax document: write bytes, then metadata, both awaited                                       | 5         | Removes orphan binaries and metadata without bytes.                                          |
 | Demo data deterministic                                                                      | 3 to 6    | Seeded `random` port.                                                                        |
-| Unknown fields and unparseable CSV rows are preserved                                        | 7         | Compatibility rules 1 and 2.                                                                 |
+| Unparseable CSV rows are preserved; unknown fields stay preserved (guarded by the M1 test)   | 3 to 7    | Compatibility rules 1 and 2.                                                                 |
 | `worth.json` appears in the folder                                                           | 7         | Format versioning.                                                                           |
 
 Anything not on this list that changes behavior is a bug in the PR.

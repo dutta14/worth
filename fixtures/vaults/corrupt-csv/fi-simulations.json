@@ -1,0 +1,12 @@
+[
+  {
+    "name": "Base Case",
+    "annualExpense": 60000,
+    "growthRate": 8,
+    "lastYear": 2025,
+    "retireYear": 2042,
+    "primary401kYear": 2052,
+    "partner401kYear": 2054,
+    "includeGwLiquid": false
+  }
+]

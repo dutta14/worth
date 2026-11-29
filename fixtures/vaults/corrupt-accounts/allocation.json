@@ -1,0 +1,41 @@
+[
+  {
+    "id": "demo-1",
+    "name": "Stock vs Bond",
+    "scope": "fi",
+    "groups": [
+      {
+        "label": "Stocks",
+        "classes": [
+          "us-stock",
+          "intl-stock"
+        ]
+      },
+      {
+        "label": "Bonds",
+        "classes": [
+          "bonds"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "demo-2",
+    "name": "US vs International",
+    "scope": "total",
+    "groups": [
+      {
+        "label": "US Stock",
+        "classes": [
+          "us-stock"
+        ]
+      },
+      {
+        "label": "Intl Stock",
+        "classes": [
+          "intl-stock"
+        ]
+      }
+    ]
+  }
+]

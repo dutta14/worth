@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "years": [
+    2024,
+    2025,
+    2026
+  ],
+  "categoryGroups": [
+    {
+      "id": "housing",
+      "name": "Housing",
+      "categories": [
+        "Rent",
+        "Utilities",
+        "Internet"
+      ]
+    },
+    {
+      "id": "food",
+      "name": "Food",
+      "categories": [
+        "Groceries",
+        "Restaurants",
+        "Coffee"
+      ]
+    },
+    {
+      "id": "transport",
+      "name": "Transport",
+      "categories": [
+        "Gas",
+        "Car Insurance",
+        "Maintenance"
+      ]
+    },
+    {
+      "id": "personal",
+      "name": "Personal",
+      "categories": [
+        "Shopping",
+        "Subscriptions",
+        "Gym"
+      ]
+    },
+    {
+      "id": "others",
+      "name": "Others",
+      "categories": []
+    },
+    {
+      "id": "removed",
+      "name": "Remove from Budget",
+      "categories": []
+    },
+    {
+      "id": "income",
+      "name": "Income",
+      "categories": [
+        "Salary",
+        "Side Income",
+        "Interest"
+      ],
+      "type": "income"
+    },
+    {
+      "id": "income-others",
+      "name": "Others",
+      "categories": [],
+      "type": "income"
+    }
+  ]
+}

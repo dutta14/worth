@@ -125,7 +125,7 @@ Also in scope but not callers of the hook: `src/pages/settings/demoMode.ts` (see
 
 ### Tasks
 
-1. **1.1 Generator.** Add `scripts/generate-golden-vaults.ts`. It runs the existing `seedDemoData` from `src/pages/settings/demoMode.ts` against a `MemoryFileStore` with `Math.random` replaced by a fixed-seed generator (a 10-line mulberry32 is enough) and `Date` frozen to `2026-01-15T12:00:00Z`, then writes every file in the store to `fixtures/vaults/legacy-v0/` using `node:fs`. Run it once and commit the output. Do not run it in CI.
+1. **1.1 Generator.** Add `scripts/generate-golden-vaults.ts`. It runs the existing `seedDemoData` from `src/pages/settings/demoMode.ts` against a `MemoryFileStore` with `Math.random` replaced by a fixed-seed generator (a 10-line mulberry32 is enough) and `Date` frozen to `2026-01-15T12:00:00Z`, then writes every file in the store to `fixtures/vaults/legacy-v0/` using `node:fs`. Run it once and commit the output (`npm run golden:generate`). Do not run it in CI. As built, the same script also derives the variants of 1.2, and applies one budget save to the seeded vault first because the demo seed writes `budget/categories.json` un-normalized (the app normalizes it on its first save).
 2. **1.2 Variants.** Copy `legacy-v0` and edit by hand:
    - `legacy-v0-unknown-fields`: add `"futureField": "x"` to one account, one goal, one paydown loan, one tax item; add an extra column to one transaction CSV.
    - `future-major`: add `worth.json` with `{"formatVersion":{"major":99,"minor":0}}`.
@@ -134,7 +134,7 @@ Also in scope but not callers of the hook: `src/pages/settings/demoMode.ts` (see
    - loads each module with the **current** loader (`loadBalances`, `loadBudgetStoreStrict`, `loadGoalsFile`, `loadTaxStore`, `loadCustomRatios`, `readJSON` for the rest),
    - saves it back with the current saver and no edits,
    - asserts the bytes of each non-derived file are identical to the fixture.
-   Mark the unknown-fields test `it.skip('M7: unknown fields preserved')` and the `future-major` test `it.skip('M7: refuse newer major')`. Corrupt fixtures assert today's behavior (fallback value returned, safety net holds writes in the browser store; for the memory store assert only that load does not throw).
+   The `future-major` test is `it.skip('M7: refuse newer major')`. The unknown-fields test is **not** skipped: it passes against today's loaders (they pass whole records through), and it must keep passing through M3 to M6 so a typed codec cannot silently drop a field. Corrupt fixtures assert today's behavior (fallback value returned, safety net holds writes in the browser store; for the memory store assert only that load does not throw).
 4. **1.4 Format document.** Write `docs/specs/data-format.md`: per file, a table of fields with type, required, default, and who writes it. Derive it from the fixtures and the types in section 10.1 of the design document; where the two disagree, the code wins and you note it.
 5. **1.5 Fix the obvious gaps you find** in the format document as questions, not code changes.
 6. **1.6 Counters script.** Add `scripts/arch-progress.sh` that prints the counters in section 3 of this document. Record today's output in the PR description.

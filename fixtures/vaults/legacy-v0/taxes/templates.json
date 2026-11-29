@@ -1,0 +1,38 @@
+[
+  {
+    "id": "tpl-1",
+    "name": "Standard Filing",
+    "items": [
+      {
+        "label": "W-2 (Primary)",
+        "owner": "primary",
+        "category": "paystub"
+      },
+      {
+        "label": "W-2 (Partner)",
+        "owner": "partner",
+        "category": "paystub"
+      },
+      {
+        "label": "1099-INT",
+        "owner": "joint",
+        "category": "account"
+      },
+      {
+        "label": "1099-DIV",
+        "owner": "primary",
+        "category": "account"
+      },
+      {
+        "label": "Tax Return (Federal)",
+        "owner": "joint",
+        "category": "tax-return"
+      },
+      {
+        "label": "Tax Return (State)",
+        "owner": "joint",
+        "category": "tax-return"
+      }
+    ]
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "id": 1,
+    "type": "loan",
+    "name": "Car loan",
+    "principal": 18000,
+    "annualRate": 5.9,
+    "termMonths": 60,
+    "startDate": "2024-03-01",
+    "linkedAccountId": 1,
+    "monthlyPayment": 347,
+    "futureField": "x"
+  }
+]
