@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>worth: Data and API Layers</title>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --text: #1a1a2e;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --code-bg: #f3f4f6;
+      --l5: #7c3aed; --l5-bg: #f3e8ff;
+      --l4: #2563eb; --l4-bg: #dbeafe;
+      --l3: #059669; --l3-bg: #d1fae5;
+      --l2: #d97706; --l2-bg: #fef3c7;
+      --l1: #475569; --l1-bg: #e2e8f0;
+      --red: #dc2626;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115; --surface: #171a21; --text: #e6e8ee; --muted: #9aa3b2;
+        --border: #2a2f3a; --code-bg: #1e222b;
+        --l5: #c4b5fd; --l5-bg: #2e2150;
+        --l4: #93c5fd; --l4-bg: #172a4d;
+        --l3: #6ee7b7; --l3-bg: #0f3a2c;
+        --l2: #fcd34d; --l2-bg: #4a3410;
+        --l1: #cbd5e1; --l1-bg: #2a3140;
+        --red: #f87171;
+      }
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.6;
+      padding: 2rem 1.25rem 4rem; max-width: 1000px; margin: 0 auto;
+    }
+    h1 { font-size: 2rem; font-weight: 700; margin-bottom: .4rem; }
+    .subtitle { color: var(--muted); margin-bottom: 1.5rem; }
+    h2 { font-size: 1.3rem; font-weight: 600; margin: 2.75rem 0 1rem; padding-bottom: .5rem; border-bottom: 1px solid var(--border); }
+    h3 { font-size: 1.02rem; font-weight: 600; margin: 1.5rem 0 .5rem; }
+    p { margin-bottom: .75rem; }
+    ul, ol { margin: .5rem 0 1rem 1.5rem; }
+    li { margin-bottom: .3rem; }
+    code { background: var(--code-bg); padding: .12rem .38rem; border-radius: 4px; font-size: .85em; font-family: 'SF Mono','Fira Code',monospace; }
+    pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem; overflow-x: auto; font-size: .8rem; line-height: 1.5; margin: 1rem 0; font-family: 'SF Mono','Fira Code',monospace; }
+    table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: .86rem; }
+    th, td { text-align: left; padding: .55rem .7rem; border: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--code-bg); font-weight: 600; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; margin: 1rem 0; }
+    .callout { background: var(--l4-bg); border-left: 3px solid var(--l4); padding: .75rem 1rem; border-radius: 0 8px 8px 0; margin: 1rem 0; font-size: .92rem; }
+    .warn { background: var(--l2-bg); border-left-color: var(--l2); }
+    .chip { display: inline-block; padding: .12rem .5rem; border-radius: 999px; font-size: .72rem; font-weight: 600; letter-spacing: .02em; }
+    .toc { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+    .toc a { text-decoration: none; color: var(--text); background: var(--surface); border: 1px solid var(--border); padding: .25rem .7rem; border-radius: 999px; font-size: .82rem; }
+    .toc a:hover { border-color: var(--l4); }
+
+    /* layer diagram */
+    .stack { display: grid; grid-template-columns: 1fr 190px; gap: 1rem; margin: 1.25rem 0; }
+    .layers { display: flex; flex-direction: column; }
+    .layer { border: 2px solid; border-radius: 12px; padding: .85rem 1.1rem; display: grid; grid-template-columns: 2.2rem 1fr; gap: .2rem .8rem; align-items: start; }
+    .layer .num { grid-row: span 2; font-size: 1.6rem; font-weight: 800; line-height: 1; opacity: .85; }
+    .layer h3 { margin: 0; font-size: 1rem; }
+    .layer p { margin: 0; font-size: .85rem; color: var(--text); opacity: .85; }
+    .layer.l5 { border-color: var(--l5); background: var(--l5-bg); } .l5 .num, .l5 h3 { color: var(--l5); }
+    .layer.l3 { border-color: var(--l3); background: var(--l3-bg); } .l3 .num, .l3 h3 { color: var(--l3); }
+    .layer.l1 { border-color: var(--l1); background: var(--l1-bg); } .l1 .num, .l1 h3 { color: var(--l1); }
+    .api { border: 2px dashed; border-radius: 12px; padding: .6rem 1.1rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    .api strong { font-size: .95rem; }
+    .api span { font-size: .8rem; opacity: .9; }
+    .api.l4 { border-color: var(--l4); background: var(--l4-bg); color: var(--l4); }
+    .api.l2 { border-color: var(--l2); background: var(--l2-bg); color: var(--l2); }
+    .api small { color: var(--text); opacity: .75; font-size: .78rem; }
+    .arrow { text-align: center; color: var(--muted); font-size: .78rem; padding: .2rem 0; line-height: 1.2; }
+    .arrow b { font-size: 1rem; display: block; }
+    .platform { border: 2px dotted var(--border); border-radius: 12px; padding: .9rem; background: var(--surface); font-size: .82rem; align-self: stretch; }
+    .platform h3 { margin: 0 0 .4rem; font-size: .9rem; }
+    .platform li { margin-left: 1rem; }
+    @media (max-width: 760px) { .stack { grid-template-columns: 1fr; } }
+
+    /* flow */
+    .flow { display: grid; grid-template-columns: repeat(6, 1fr); gap: .5rem; margin: 1rem 0; }
+    .step { border: 1px solid var(--border); border-radius: 10px; padding: .6rem .6rem .7rem; background: var(--surface); font-size: .78rem; position: relative; }
+    .step b { display: block; font-size: .72rem; margin-bottom: .25rem; letter-spacing: .03em; }
+    .step.s5 { border-top: 4px solid var(--l5); } .step.s4 { border-top: 4px solid var(--l4); }
+    .step.s3 { border-top: 4px solid var(--l3); } .step.s2 { border-top: 4px solid var(--l2); }
+    .step.s1 { border-top: 4px solid var(--l1); }
+    @media (max-width: 860px) { .flow { grid-template-columns: repeat(2, 1fr); } }
+
+    /* internals */
+    .internals { display: flex; flex-direction: column; gap: .4rem; margin: 1rem 0; }
+    .internals > div { border: 1px solid var(--border); border-radius: 8px; padding: .6rem .9rem; background: var(--surface); font-size: .86rem; }
+    .internals > div b { display: block; }
+    .adapters { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
+    .adapters span { background: var(--l1-bg); color: var(--l1); border-radius: 6px; padding: .15rem .55rem; font-size: .78rem; font-weight: 600; }
+    .adapters span.planned { opacity: .7; border: 1px dashed var(--l1); background: transparent; }
+
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 760px) { .compare { grid-template-columns: 1fr; } }
+    .bad li { color: var(--red); } .bad li span { color: var(--text); }
+    .nowrap { white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+<h1>Data and API layers</h1>
+<p class="subtitle">Proposed architecture for worth, independent of tech stack. Spec: <code>docs/specs/data-api-layers.md</code>. Status: <span class="chip" style="background:var(--l2-bg);color:var(--l2)">Proposed</span> &middot; 2026-11-28</p>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#why">Why</a><a href="#layers">The five layers</a><a href="#flow">One request</a><a href="#data">Data layer</a><a href="#apis">The two APIs</a><a href="#errors">Errors</a><a href="#rules">Compatibility</a><a href="#unlocks">What it unlocks</a><a href="#plan">Plan</a><a href="#open">Open questions</a>
+</nav>
+
+<h2 id="why">Why</h2>
+<p>worth is moving to a desktop app, a mobile app, shared households and holdings. Each needs the same data read and written by more than one client, possibly on a different stack. Today the UI reaches into storage directly, so a second client would have to re-learn the file layout from component code.</p>
+
+<div class="compare">
+  <div class="card">
+    <h3 style="margin-top:0">Today (verified in code)</h3>
+    <ul class="bad">
+      <li><span><b>12</b> UI files call <code>useFileStore()</code></span></li>
+      <li><span><b>67</b> direct store calls in <b>25</b> non-test files</span></li>
+      <li><span>~<b>21</b> file name literals scattered</span></li>
+      <li><span><b>20</b> <code>window</code> event sites as the change bus</span></li>
+      <li><span>Browser <code>FileSystemDirectoryHandle</code> inside the store interface</span></li>
+      <li><span>Integer ids, no folder format version, unknown fields dropped on write</span></li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Target</h3>
+    <ul>
+      <li>UI talks only to the <b>Domain API</b></li>
+      <li>Domain talks only to the <b>Data Access API</b></li>
+      <li>File names, formats and safety live in one layer</li>
+      <li>One typed change feed, one closed error set</li>
+      <li>A documented, versioned on-disk format other clients can follow</li>
+      <li>Any adapter (browser, native, Android, memory) plugs in underneath</li>
+    </ul>
+  </div>
+</div>
+
+<h2 id="layers">The five layers</h2>
+<p>Two layers of contract sit between three layers of code. Dependencies point downward; the Data layer implements the Data Access API rather than being called directly.</p>
+
+<div class="stack">
+  <div class="layers">
+    <div class="layer l5">
+      <div class="num">5</div><h3>UI layer</h3>
+      <p>Screens, components, view-models, local UI state, device preferences.</p>
+    </div>
+    <div class="arrow"><b>&darr;</b>calls</div>
+    <div class="api l4">
+      <div><strong>4 &middot; Domain API</strong><br><small>queries &middot; commands &middot; events &middot; errors. Plain data, no exceptions, no paths.</small></div>
+      <span>CONTRACT<br>UI-facing</span>
+    </div>
+    <div class="arrow"><b>&darr;</b>implemented by</div>
+    <div class="layer l3">
+      <div class="num">3</div><h3>Domain layer</h3>
+      <p>Entities, rules, calculations, use cases. No I/O of its own. Owns the Data Access API interface.</p>
+    </div>
+    <div class="arrow"><b>&darr;</b>calls</div>
+    <div class="api l2">
+      <div><strong>2 &middot; Data Access API</strong><br><small>load / save collections, revisions, external-change feed, health. Domain terms, not files.</small></div>
+      <span>CONTRACT<br>domain-facing</span>
+    </div>
+    <div class="arrow"><b>&uarr;</b>implemented by</div>
+    <div class="layer l1">
+      <div class="num">1</div><h3>Data layer</h3>
+      <p>On-disk format, codecs, migration, safety middleware, storage port and adapters.</p>
+    </div>
+  </div>
+  <aside class="platform" aria-label="Platform ports">
+    <h3>Platform ports</h3>
+    <p style="font-size:.78rem;color:var(--muted)">Injected at the composition root; used by layers 1 and 5.</p>
+    <ul>
+      <li><code>VaultLocator</code> pick, restore, permission</li>
+      <li><code>Lifecycle</code> foreground, background, closing</li>
+      <li><code>PreferenceStore</code> device-local only</li>
+      <li><code>Clock</code>, <code>IdGenerator</code></li>
+    </ul>
+  </aside>
+</div>
+
+<table>
+  <thead><tr><th>#</th><th>Layer</th><th>Owns</th><th>Must not</th></tr></thead>
+  <tbody>
+    <tr><td>5</td><td>UI</td><td>Screens, view-models, preferences</td><td>Import layers 1 to 3; know a file name or format; dispatch data events</td></tr>
+    <tr><td>4</td><td>Domain API</td><td>UI-facing contract and its serializable types</td><td>Expose storage concepts</td></tr>
+    <tr><td>3</td><td>Domain</td><td>Business rules, defaults, calculations, use cases</td><td>Do I/O except through the Data Access API; import UI or an adapter</td></tr>
+    <tr><td>2</td><td>Data Access API</td><td>Persistence contract in domain terms</td><td>Expose a path, file, byte or handle</td></tr>
+    <tr><td>1</td><td>Data</td><td>Layout, codecs, format versions, safety, storage port, adapters</td><td>Import Domain or UI</td></tr>
+  </tbody>
+</table>
+
+<div class="callout"><b>Why two APIs and not one service layer.</b> One boundary is what lets paths and formats leak upward. With two, UI cannot reach storage, and the Domain cannot depend on any storage technology. The layout can change (say, per-account balance files for households) without touching a screen or a business rule.</div>
+
+<h2 id="flow">One request through the layers</h2>
+<p>The user edits a balance.</p>
+<div class="flow">
+  <div class="step s5"><b style="color:var(--l5)">5 &middot; UI</b>calls <code>balances.replace(entries)</code></div>
+  <div class="step s4"><b style="color:var(--l4)">4 &middot; Domain API</b>routes to the use case</div>
+  <div class="step s3"><b style="color:var(--l3)">3 &middot; Domain</b>validates: account exists, month format</div>
+  <div class="step s2"><b style="color:var(--l2)">2 &middot; Data Access API</b><code>BalancesStore.save(entries)</code></div>
+  <div class="step s1"><b style="color:var(--l1)">1 &middot; Data</b>encodes per-year CSV, debounces, backs up, writes through the adapter</div>
+  <div class="step s5"><b style="color:var(--l5)">5 &middot; UI</b>re-renders from the <code>ChangeEvent</code>; <code>health</code> shows if disk write is pending</div>
+</div>
+<p>An <b>external change</b> (another machine, a sync tool) goes the other way: adapter or focus check &rarr; safety middleware sees a different version &rarr; Data Access API change feed &rarr; Domain drops its cache &rarr; Domain API <code>ChangeEvent { cause: "external" }</code> &rarr; UI re-queries.</p>
+
+<h2 id="data">Inside the Data layer</h2>
+<div class="internals">
+  <div><b>Repositories</b>One per module. Private file names, codecs, legacy-shape reading, migration, compatibility rules. Nobody else knows the layout.</div>
+  <div><b>Safety middleware</b>Debounce and coalesce, baselines and stale detection, JSON parse guard with quarantine, backup-before-overwrite, retry and flush. Same behavior as the shipped safety net, now written once for every adapter.</div>
+  <div><b>Storage port</b>Bytes in a folder plus capability flags. <code>read</code>, <code>write</code> (optional <code>ifMatch</code>), <code>delete</code>, <code>list</code>, <code>stat</code>, optional <code>watch</code>.
+    <div class="adapters"><span>Browser folder (today's FileStore)</span><span>Memory (tests, demo)</span><span class="planned">Native folder (desktop)</span><span class="planned">Android document tree</span></div>
+  </div>
+</div>
+
+<h3>Capabilities, not assumptions</h3>
+<table>
+  <thead><tr><th>Adapter says it lacks&hellip;</th><th>Data layer does this</th></tr></thead>
+  <tbody>
+    <tr><td><code>atomicReplace</code></td><td>Temp file and rename if offered; otherwise rely on backup-before-write</td></tr>
+    <tr><td><code>modifiedTime</code></td><td>Stale detection falls back to a content hash</td></tr>
+    <tr><td><code>conditionalWrite</code>, <code>contentVersion</code></td><td>Read-compare-write in the per-path queue (best effort)</td></tr>
+    <tr><td><code>watch</code></td><td>Check on foreground and at a throttled interval</td></tr>
+    <tr><td><code>locking</code></td><td>Single in-process queue per path; stale detection covers other processes</td></tr>
+  </tbody>
+</table>
+
+<h2 id="apis">The two APIs</h2>
+<div class="compare">
+  <div class="card">
+    <h3 style="margin-top:0;color:var(--l2)">2 &middot; Data Access API</h3>
+    <p>Used by the Domain. One uniform shape per module:</p>
+<pre>load(scope?)  -&gt; Result&lt;Snapshot&lt;T&gt;&gt;
+save(value, { expectedRevision? })
+                -&gt; Result&lt;Snapshot&lt;T&gt;&gt;
+ChangeFeed.subscribe(filter?, handler)
+HealthStore.status()  retryFailed()
+  reloadFromDisk()  keepLocal()
+  restoreBackup(ref)  resolveCorrupt(ref, action)</pre>
+    <p style="font-size:.85rem">Owned by the Domain, implemented by the Data layer. <code>scope</code> (year, month) lets the Data layer touch only the files needed. References to files are logical <code>FileRef</code>s, never client-built paths.</p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0;color:var(--l4)">4 &middot; Domain API</h3>
+    <p>Used by every UI. Use cases as plain data:</p>
+<pre>accounts.list()   accounts.replace(...)
+balances.forYear(y)  balances.replace(...)
+transactions.forMonth(m)  ...
+budget.* goals.* taxes.* tools.*
+calculations.netWorthSeries(range)
+           .fiProjection(input)
+backups.*  health.*  search.index()
+subscribe(filter?, handler)</pre>
+    <p style="font-size:.85rem">Every call returns <code>Result&lt;T, DataError&gt;</code>. Ids are opaque strings. Payloads are JSON-serializable so a native bridge needs no glue.</p>
+  </div>
+</div>
+
+<h3>Change events replace <code>window</code> events</h3>
+<pre>ChangeEvent {
+  module:   "accounts" | "balances" | ...
+  scope?:   { year?, month?, id? }
+  cause:    "local" | "external" | "restore" | "migration"
+  revision: opaque
+}</pre>
+
+<h3>Phase A and Phase B</h3>
+<p><b>Phase A</b> keeps today's whole-collection granularity (<code>replace</code>) so migration is mechanical. <b>Phase B</b> narrows to entity commands (<code>balances.set(accountId, month, amount)</code>). Commands carry intent, so on an external change the Data layer can re-read the newer file, re-apply pending commands on top, and ask the user only when two commands touch the same entity. That is the key to shared folders and ships with the household work.</p>
+
+<h2 id="errors">One closed error set</h2>
+<table>
+  <thead><tr><th>Code</th><th>Origin</th><th>Client does</th></tr></thead>
+  <tbody>
+    <tr><td><code>Validation</code></td><td>Domain</td><td>Show field message, no state change</td></tr>
+    <tr><td><code>NotFound</code></td><td>Domain</td><td>Refresh</td></tr>
+    <tr><td><code>Conflict</code></td><td>Data</td><td><code>expectedRevision</code> mismatch: re-query, retry or ask</td></tr>
+    <tr><td><code>Stale</code></td><td>Data</td><td>File changed outside this client; offer reload or keep mine</td></tr>
+    <tr><td><code>Corrupt</code></td><td>Data</td><td>Original quarantined; offer restore or start fresh</td></tr>
+    <tr><td><code>UnsupportedVersion</code></td><td>Data</td><td>Folder format newer than client; read-only, prompt to update</td></tr>
+    <tr><td><code>PermissionLost</code></td><td>Data</td><td>Prompt to reconnect</td></tr>
+    <tr><td><code>StorageFull</code>, <code>Unavailable</code></td><td>Data</td><td>Keep the edit in memory; offer retry</td></tr>
+    <tr><td><code>Internal</code></td><td>Any</td><td>Generic failure; keep the edit</td></tr>
+  </tbody>
+</table>
+<p>The first four existing safety-net codes (<code>corrupt-blocked</code>, <code>stale-blocked</code>, <code>unseen-file</code>, <code>write-failed</code>) map onto these one for one.</p>
+
+<h2 id="rules">Rules for any client of the format</h2>
+<ol>
+  <li><b>Preserve unknown data.</b> Fields, files and folders you do not understand are written back untouched.</li>
+  <li><b>Do not drop what you cannot parse.</b> Keep unparseable rows verbatim and warn through <code>health</code>.</li>
+  <li><b>Refuse newer majors.</b> Open read-only on <code>UnsupportedVersion</code>.</li>
+  <li><b>Accept any minor</b> within the major you know. Minors only add optional things.</li>
+  <li><b>Migrate forward once, deliberately,</b> after a backup of every file that will change.</li>
+  <li><b>Layout is not API.</b> Follow the format document, not the UI code.</li>
+</ol>
+<p>A manifest <code>worth.json</code> (<code>formatVersion {major, minor}</code> and per-module schema versions) is added at the vault root. A folder without it is format 0, exactly what the app writes today, so older app versions are unaffected.</p>
+
+<h2 id="unlocks">What this unlocks</h2>
+<table>
+  <thead><tr><th>Future work</th><th>How the layers help</th><th>Change needed</th></tr></thead>
+  <tbody>
+    <tr><td>Desktop app</td><td>Native storage adapter, native <code>VaultLocator</code> and <code>Lifecycle</code>; UI unchanged</td><td>None to the contracts</td></tr>
+    <tr><td>Android app</td><td>Document-tree adapter with capability flags; companion scope through capability negotiation</td><td>None to the format</td></tr>
+    <tr><td>Shared household</td><td>Phase B commands enable merge instead of "reload or keep"; id and file-layout changes live inside repositories</td><td>Format major bump, ULID ids, finer files</td></tr>
+    <tr><td>Investment holdings</td><td>New module end to end; nothing else changes</td><td>New module in manifest, minor bump</td></tr>
+    <tr><td>A client in another language</td><td>Two spec'd contracts plus fixtures and suites define "correct"</td><td>None</td></tr>
+  </tbody>
+</table>
+
+<div class="callout warn"><b>Sharing code vs sharing contracts.</b> Layers 1 to 4 can be one library compiled per platform (A), independent implementations checked by conformance suites (B), or one TypeScript implementation reused in web-view shells (C). The spec makes all three possible and does not pick; the choice depends on whether the mobile app is a web-view shell or native (open question 1).</div>
+
+<h2 id="plan">Delivery plan: nine slices</h2>
+<p>Each slice is behavior-preserving and CI-green. From slice 3 on, a slice moves one module vertically through all five layers, so the app works after every PR.</p>
+<table>
+  <thead><tr><th>#</th><th>Slice</th><th>Exit check</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Golden vaults, round-trip test against current app, field-level format document</td><td>Test passes on <code>main</code>; no production change</td></tr>
+    <tr><td>2</td><td>Skeleton: layer folders, <code>Result</code>/<code>DataError</code>, base API types, change feed, existing <code>FileStore</code> wrapped as an adapter, composition root, lint as warn</td><td>Golden test passes; app unchanged</td></tr>
+    <tr><td>3</td><td>Leaf modules: tools and profile (the direct UI writers)</td><td>No component imports the store for these</td></tr>
+    <tr><td>4</td><td>Accounts, balances, calculations (<code>DataContext</code> internals)</td><td>Same e2e; <code>data-changed</code> gone for these</td></tr>
+    <tr><td>5</td><td>Goals and taxes</td><td>As above</td></tr>
+    <tr><td>6</td><td>Budget, transactions, import; <code>budgetStorage</code> splits into Domain and Data</td><td>No data file literals outside layer 1</td></tr>
+    <tr><td>7</td><td>Manifest and compatibility rules</td><td>Unknown-field and future-major fixtures pass</td></tr>
+    <tr><td>8</td><td>Safety net moves onto the storage port as middleware; browser type leaves shared code</td><td>All safety-net tests pass unmodified</td></tr>
+    <tr><td>9</td><td>Enforcement: lint and dependency tests become errors; remove shims; update docs and wiki</td><td>All success metrics verified</td></tr>
+  </tbody>
+</table>
+
+<h3>Enforcement</h3>
+<ul>
+  <li>Lint: <code>no-restricted-imports</code> keeps UI out of layers 1 to 3 and layer 1 out of layer 3.</li>
+  <li>A dependency test asserts the layer table on every CI run.</li>
+  <li>Tests fail on data file literals outside layer 1 and on the old <code>window</code> data events.</li>
+  <li>Each new module ships a Domain API section, a Data Access shape, a repository, a fixture and a conformance case.</li>
+</ul>
+
+<h3>Testing</h3>
+<p>Pure Domain tests; use cases over the memory Data Access API; storage-port conformance for every adapter; Data Access API and Domain API conformance driven by data-file scenarios any implementation can run; golden vaults (<code>legacy-v0</code>, unknown fields, future major, corrupt files); a fault-injecting adapter for disk-full, permission loss and external changes.</p>
+
+<h2 id="open">Open questions and risks</h2>
+<table>
+  <thead><tr><th>#</th><th>Question</th><th>Default</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Share one implementation of layers 1 to 4, or implement per platform?</td><td>Option C for desktop; revisit before mobile</td></tr>
+    <tr><td>2</td><td>Phase B commands with this work or the household work?</td><td>Household work</td></tr>
+    <tr><td>3</td><td>Manifest as <code>worth.json</code> or hidden <code>.worth/</code>?</td><td><code>worth.json</code></td></tr>
+    <tr><td>4</td><td><code>Money</code> as decimal or integer minor units?</td><td>Keep decimal; revisit with holdings</td></tr>
+    <tr><td>5</td><td>Calculations inside the Domain API?</td><td>Yes, so every client agrees on the numbers</td></tr>
+    <tr><td>6</td><td>Phone app: most desktop features, or a few focused screens?</td><td>Companion</td></tr>
+  </tbody>
+</table>
+<div class="callout warn"><b>Biggest risk:</b> moving the shipped safety net (slice 8). Silent data loss is the worst failure for this app. It lands late, reuses the existing logic, keeps the existing test suites unmodified, and waits for the manual real-folder protocol tracked in issue #298.</div>
+
+</body>
+</html>
