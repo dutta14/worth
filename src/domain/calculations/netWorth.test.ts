@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { balancesFor, makeAccounts } from '../../../test/reviewFixtures'
+import { balancesFor, makeAccounts } from '../../test/reviewFixtures'
 import {
   buildMonthTotals,
   buildNetWorthReview,
