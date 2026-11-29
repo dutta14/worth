@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { renderHook } from '@testing-library/react'
+import { renderHook } from '../../../test/apiTestUtils'
 import { useGoals } from './useGoals'
 import type { RatioGoal } from '../types'
 

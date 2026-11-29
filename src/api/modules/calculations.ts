@@ -4,7 +4,7 @@ import type { Account, AssetAllocation } from './accounts'
 import type { Balance } from './balances'
 import type { BudgetStore, BudgetTargetsFile, CategoryGroup } from './budget'
 import type { FinancialGoal, GwGoal } from './goals'
-import type { GrowthSettings, PaydownLoan } from './tools'
+import type { GrowthSettings, PaydownLoan, RatioGoal, Scope } from './tools'
 import type { Transaction } from './transactions'
 
 export type MonthKey = string // 'YYYY-MM', validated by isMonthKey
@@ -287,6 +287,28 @@ export interface SpendingTargetsArgs {
 /** Balance per asset class for the latest month. Finalized when the calculation moves (M4). */
 export type AllocationBreakdown = Partial<Record<AssetAllocation, number>>
 
+/** Latest-month value per asset class for the whole portfolio and for each goal type; empty without balances. */
+export type AllocationByScope = ReadonlyMap<Scope, ReadonlyMap<AssetAllocation, number>>
+
+export interface AllocationOwnerNames {
+  primary: string
+  partner: string
+}
+
+export interface AllocationAccountRow {
+  id: number
+  name: string
+  value: number
+  isDebt: boolean
+  owner: string
+  ownerName: string
+}
+
+export interface AllocationHistoryPoint {
+  month: Month
+  value: number
+}
+
 /** Finalized when the calculation moves (M6). */
 export interface Cashflow {
   income: number
@@ -348,6 +370,26 @@ export interface CalculationsApi {
   leverageAcquisition(totals: LeverageTotals, targetRatio: number, downPaymentPct: number): AcquisitionResult | null
   spendingTargetsLine(args: SpendingTargetsArgs): SpendingTargetsLine | null
   allocationBreakdown(accounts: readonly Account[], balances: readonly Balance[]): AllocationBreakdown
+  allocationByScope(accounts: readonly Account[], balances: readonly Balance[]): AllocationByScope
+  /** The active accounts behind one asset class in the latest month, largest first. */
+  allocationAccountsForClass(
+    accounts: readonly Account[],
+    balances: readonly Balance[],
+    scope: Scope,
+    cls: AssetAllocation,
+    names: AllocationOwnerNames,
+  ): AllocationAccountRow[]
+  /** One asset class's value in every month; liabilities subtract. */
+  allocationClassHistory(
+    accounts: readonly Account[],
+    balances: readonly Balance[],
+    scope: Scope,
+    cls: AssetAllocation,
+  ): AllocationHistoryPoint[]
+  /** Whole years old on `now`; null for a missing or unparseable birthday. */
+  ageOn(birthday: string | undefined, now: Date): number | null
+  /** Target percentage per group on a ratio goal; gradual goals interpolate by age. Null when it does not fit. */
+  goalPercentages(goal: RatioGoal, numGroups: number, age: number | null): number[] | null
   cashflow(store: BudgetStore, period: CashflowPeriod): Cashflow
   // read use cases
   annualReview(year: number): Promise<Result<AnnualReview>>
