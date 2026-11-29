@@ -1,0 +1,15 @@
+{
+  "name": "taxes.listYears lists the year files newest first and getYear of a year with no file reads as empty",
+  "vault": "legacy-v0",
+  "steps": [
+    { "call": "taxes.listYears" },
+    { "expect": { "ok": true } },
+    { "expect": { "at": "value", "equals": [2026, 2025] } },
+    { "call": "taxes.getYear", "args": [2026] },
+    { "expect": { "ok": true } },
+    { "expect": { "at": "value.value.items", "minLength": 1 } },
+    { "call": "taxes.getYear", "args": [2020] },
+    { "expect": { "ok": true } },
+    { "expect": { "at": "value.value", "equals": { "items": [] } } }
+  ]
+}

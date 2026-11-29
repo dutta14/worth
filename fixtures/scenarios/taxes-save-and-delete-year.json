@@ -1,0 +1,22 @@
+{
+  "name": "taxes.saveYear writes the year file and deleteYear removes it again",
+  "vault": "legacy-v0",
+  "steps": [
+    {
+      "call": "taxes.saveYear",
+      "args": [
+        2030,
+        { "items": [{ "id": "1", "label": "W-2", "owner": "primary", "category": "paystub", "accountIds": [], "files": [] }] }
+      ]
+    },
+    { "expect": { "ok": true } },
+    { "expectFiles": { "present": ["taxes/2030.json"] } },
+    { "call": "taxes.listYears" },
+    { "expect": { "at": "value", "equals": [2030, 2026, 2025] } },
+    { "call": "taxes.deleteYear", "args": [2030] },
+    { "expect": { "ok": true } },
+    { "expectFiles": { "absent": ["taxes/2030.json"] } },
+    { "call": "taxes.listYears" },
+    { "expect": { "at": "value", "equals": [2026, 2025] } }
+  ]
+}
