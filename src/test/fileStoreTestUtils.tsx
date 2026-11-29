@@ -1,5 +1,6 @@
-import { FC, ReactNode } from 'react'
+import { FC, ReactNode, useState } from 'react'
 import { FileStoreContext, FileStoreContextValue } from '../contexts/FileStoreContext'
+import { DomainApiProvider } from '../app/ApiContext'
 import { MemoryFileStore } from '../utils/memoryFileStore'
 import type { FileStore } from '../utils/fileStoreTypes'
 
@@ -19,9 +20,13 @@ interface Props {
   store?: FileStore
 }
 
-/** Wraps children in a ready FileStoreContext backed by an in-memory store. */
-export const FileStoreTestProvider: FC<Props> = ({ children, store }) => (
-  <FileStoreContext.Provider value={makeFileStoreValue(store ?? new MemoryFileStore())}>
-    {children}
-  </FileStoreContext.Provider>
-)
+/** Wraps children in a ready FileStoreContext backed by an in-memory store, with the Domain API composed over it. */
+export const FileStoreTestProvider: FC<Props> = ({ children, store }) => {
+  const [own] = useState<FileStore>(() => store ?? new MemoryFileStore())
+  const fileStore = store ?? own
+  return (
+    <FileStoreContext.Provider value={makeFileStoreValue(fileStore)}>
+      <DomainApiProvider fileStore={fileStore}>{children}</DomainApiProvider>
+    </FileStoreContext.Provider>
+  )
+}

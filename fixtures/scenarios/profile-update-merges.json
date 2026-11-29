@@ -1,0 +1,17 @@
+{
+  "name": "profile.update merges the patch and keeps the other fields",
+  "vault": "legacy-v0",
+  "steps": [
+    { "call": "profile.get" },
+    { "expect": { "ok": true } },
+    { "expect": { "at": "value.value.name", "equals": "Alex" } },
+    { "call": "profile.update", "args": [{ "name": "Jordan" }] },
+    { "expect": { "ok": true } },
+    { "expect": { "at": "value.value.name", "equals": "Jordan" } },
+    { "expect": { "at": "value.value.birthday", "equals": "1992-03-15" } },
+    { "expect": { "at": "value.value.partner.name", "equals": "Sam" } },
+    { "call": "profile.get" },
+    { "expect": { "at": "value.value.name", "equals": "Jordan" } },
+    { "expect": { "at": "value.value.partner.birthday", "equals": "1994-07-22" } }
+  ]
+}

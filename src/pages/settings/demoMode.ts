@@ -10,6 +10,12 @@ import type { Account, BalanceEntry } from '../data/types'
 import type { CategoryGroup } from '../budget/types'
 import type { BudgetTargetsFile } from '../budget/utils/budgetTargets'
 import type { FileStore } from '../../utils/fileStoreTypes'
+import type { DomainApi } from '../../api'
+import type { Result } from '../../api/result'
+import { compose } from '../../app/compose'
+import { systemClock } from '../../platform/clock'
+import { createIdGenerator } from '../../platform/idGenerator'
+import { createPreferenceStore } from '../../platform/preferenceStore'
 
 function demoProfile() {
   return {
@@ -380,9 +386,19 @@ function demoAllocationRatios() {
   ]
 }
 
+/** A throwaway Domain API over the store being seeded, for the modules that are already behind the API. */
+const seedApi = (store: FileStore): DomainApi =>
+  compose({ fileStore: store, clock: systemClock, ids: createIdGenerator(systemClock), prefs: createPreferenceStore() })
+
+const must = <T>(result: Result<T>): T => {
+  if (!result.ok) throw new Error(`Demo seeding failed: ${result.error.message}`)
+  return result.value
+}
+
 /** Writes the full demo dataset into the given (in-memory) store. */
 export async function seedDemoData(store: FileStore): Promise<void> {
-  await store.writeJSON('profile.json', demoProfile())
+  const api = seedApi(store)
+  must(await api.profile.update(demoProfile()))
   await store.writeJSON('goals.json', demoGoals())
   await store.writeJSON('accounts.json', demoAccounts())
 

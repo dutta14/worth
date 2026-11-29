@@ -1,4 +1,4 @@
-import { FC, ReactElement, ReactNode, useState } from 'react'
+import { FC, ReactElement, ReactNode } from 'react'
 import {
   render as rtlRender,
   renderHook as rtlRenderHook,
@@ -7,22 +7,22 @@ import {
 } from '@testing-library/react'
 import type { DomainApi } from '../api'
 import { DomainApiProvider } from '../app/ApiContext'
-import { MemoryFileStore } from '../utils/memoryFileStore'
-import type { FileStore } from '../utils/fileStoreTypes'
+import { useFileStore } from '../contexts/FileStoreContext'
 
 interface Props {
   children: ReactNode
-  /** Defaults to a fresh in-memory vault per mount. */
-  store?: FileStore
   /** Replaces the composed API entirely. */
   api?: DomainApi
 }
 
-/** Mounts the real composed Domain API over an in-memory vault, for hooks and components under test. */
-export const ApiTestProvider: FC<Props> = ({ children, store, api }) => {
-  const [own] = useState<FileStore>(() => store ?? new MemoryFileStore())
+/**
+ * Mounts the real composed Domain API over the FileStore of the surrounding FileStoreContext (its in-memory default
+ * when there is none). A FileStoreTestProvider inside mounts its own API over its own store, which then wins.
+ */
+export const ApiTestProvider: FC<Props> = ({ children, api }) => {
+  const { fileStore } = useFileStore()
   return (
-    <DomainApiProvider fileStore={store ?? own} api={api}>
+    <DomainApiProvider fileStore={fileStore} api={api}>
       {children}
     </DomainApiProvider>
   )
@@ -38,11 +38,11 @@ const withApi = (inner?: Wrapper): FC<{ children: ReactNode }> => {
   return Wrapped
 }
 
-/** `render` with the Domain API mounted around the tree (outside any wrapper the caller passes). */
+/** `render` with the Domain API mounted around the tree. */
 export const render = (ui: ReactElement, options: Omit<RenderOptions, 'queries'> = {}) =>
   rtlRender(ui, { ...options, wrapper: withApi(options.wrapper) })
 
-/** `renderHook` with the Domain API mounted around the tree (outside any wrapper the caller passes). */
+/** `renderHook` with the Domain API mounted around the tree. */
 export const renderHook = <Result, Props>(
   callback: (props: Props) => Result,
   options: Omit<RenderHookOptions<Props>, 'queries'> = {},

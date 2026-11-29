@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, act } from '@testing-library/react'
-import { renderHook } from '@testing-library/react'
+import { screen, act } from '@testing-library/react'
+import { render, renderHook } from '../test/apiTestUtils'
 import { GoalsProvider, useGoals } from './GoalsContext'
 import type { ReactNode } from 'react'
 import type { FinancialGoal } from '../types'

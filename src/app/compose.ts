@@ -1,7 +1,11 @@
 import type { DomainApi } from '../api'
+import type { ChangeEvent } from '../api/events'
 import type { ToolsApi } from '../api/modules/tools'
 import { err } from '../api/result'
 import { InMemoryChangeFeed } from '../data/changeFeed'
+import { createProfileRepository } from '../data/repositories/profile'
+import { FileStoreAdapter } from '../data/storage/adapters/fileStoreAdapter'
+import { createProfileApi } from '../domain/modules/profile/profile'
 import type { Clock } from '../domain/ports/clock'
 import type { IdGenerator } from '../domain/ports/idGenerator'
 import type { GrowthPreferences } from '../domain/ports/preferences'
@@ -50,11 +54,29 @@ const growthPreferences = (prefs: PreferenceStore): GrowthPreferences => ({
 })
 
 /** The only place that knows every implementation. */
-export const compose = ({ prefs }: ComposeDeps): DomainApi => {
+export const compose = ({ fileStore, prefs }: ComposeDeps): DomainApi => {
   const feed = new InMemoryChangeFeed()
+  const storage = new FileStoreAdapter(fileStore)
+  const emit = (event: ChangeEvent): void => feed.emit(event)
+  const profileStore = createProfileRepository({ storage, emit })
+
+  // Files are watched only while someone listens, so an idle API holds no store subscriptions.
+  const watchers = [profileStore.watch]
+  let listeners = 0
+  let stopWatching: (() => void)[] = []
+  const retain = (): (() => void) => {
+    if (listeners++ === 0) stopWatching = watchers.map(watch => watch())
+    let released = false
+    return () => {
+      if (released) return
+      released = true
+      if (--listeners === 0) stopWatching.forEach(stop => stop())
+    }
+  }
+
   const growthSettings = createGrowthSettings(growthPreferences(prefs))
   return {
-    profile: notMigrated('profile'),
+    profile: createProfileApi(profileStore),
     accounts: notMigrated('accounts'),
     balances: notMigrated('balances'),
     transactions: notMigrated('transactions'),
@@ -68,8 +90,14 @@ export const compose = ({ prefs }: ComposeDeps): DomainApi => {
     backups: notMigrated('backups'),
     health: notMigrated('health'),
     subscribe: (handler, filter) => {
+      const release = retain()
       const unsubscribeFeed = feed.subscribe(handler, filter)
-      if (filter?.modules) return unsubscribeFeed
+      if (filter?.modules) {
+        return () => {
+          unsubscribeFeed()
+          release()
+        }
+      }
       // Growth settings are device-local, so their changes arrive from the PreferenceStore, not the feed.
       const unsubscribePrefs = prefs.subscribe(GROWTH_SETTINGS_KEY, () =>
         handler({ module: 'preferences', scope: GROWTH_SETTINGS_KEY, cause: 'local', revision: String(Date.now()) }),
@@ -77,6 +105,7 @@ export const compose = ({ prefs }: ComposeDeps): DomainApi => {
       return () => {
         unsubscribeFeed()
         unsubscribePrefs()
+        release()
       }
     },
   }

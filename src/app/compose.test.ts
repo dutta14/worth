@@ -59,6 +59,36 @@ describe('compose', () => {
     expect(all).toHaveBeenCalledTimes(1)
     localStorage.clear()
   })
+
+  it('reports a profile change made behind its back to subscribers, only while someone listens', async () => {
+    const fileStore = new MemoryFileStore()
+    const api = compose({
+      fileStore,
+      clock: systemClock,
+      ids: createIdGenerator(systemClock),
+      prefs: createPreferenceStore(),
+    })
+    const handler = vi.fn()
+    const off = api.subscribe(handler, { modules: ['profile'] })
+    await fileStore.writeJSON('profile.json', { name: 'Remote', avatarDataUrl: '', birthday: '' })
+    await vi.waitFor(() =>
+      expect(handler).toHaveBeenCalledWith(expect.objectContaining({ module: 'profile', cause: 'external' })),
+    )
+    off()
+    handler.mockClear()
+    await fileStore.writeJSON('profile.json', { name: 'Later', avatarDataUrl: '', birthday: '' })
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('tells subscribers about a profile update made through the API', async () => {
+    const api = build()
+    const handler = vi.fn()
+    const off = api.subscribe(handler, { modules: ['profile'] })
+    await api.profile.update({ name: 'Jordan' })
+    expect(handler).toHaveBeenCalledWith(expect.objectContaining({ module: 'profile', cause: 'local' }))
+    off()
+  })
 })
 
 describe('notMigrated', () => {
