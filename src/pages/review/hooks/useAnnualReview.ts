@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { DomainApi } from '../../../api'
+import { useApi } from '../../../app/ApiContext'
 import { useData } from '../../../contexts/DataContext'
 import { useFileStore } from '../../../contexts/FileStoreContext'
 import { useGoals } from '../../../contexts/GoalsContext'
 import { useGrowthSettings } from '../../../hooks/useGrowthSettings'
 import type { CategoryGroup, MonthCSV } from '../../budget/types'
 import { loadBudgetStoreStrict } from '../../budget/utils/budgetStorage'
-import { loadSavingsOverrides } from '../../tools/utils/savingsOverrides'
 import type { AnnualReview, ManualYearLog } from '../types'
 import { getAvailableYears } from '../utils/availableYears'
 import { monthKeysOnly, parseReviewMonths } from '../utils/reviewSource'
@@ -28,8 +29,15 @@ interface ReviewSource {
   manual: Record<number, ManualYearLog>
 }
 
+/** A manual log that cannot be read fails the whole review, as before. */
+const loadManualLog = async (api: DomainApi): Promise<Record<number, ManualYearLog>> => {
+  const result = await api.tools.savingsOverrides.get()
+  if (!result.ok) throw new Error(result.error.message)
+  return result.value.value
+}
+
 const FALLBACK_BIRTHDAY = '1990-01'
-const RELOAD_EVENTS = ['budget-changed', 'tools-changed', 'data-changed'] as const
+const RELOAD_EVENTS = ['budget-changed', 'data-changed'] as const
 
 /**
  * Wires the pure review selectors to app data. Reads are read-only: balances and goals come from context,
@@ -41,6 +49,7 @@ export function useAnnualReview(year: number | null): UseAnnualReviewResult {
   const { goals, gwGoals, profile } = useGoals()
   const { settings: growth } = useGrowthSettings()
   const { fileStore } = useFileStore()
+  const api = useApi()
   const [today] = useState(() => new Date())
   const [source, setSource] = useState<ReviewSource | null>(null)
   const [failed, setFailed] = useState(false)
@@ -51,7 +60,7 @@ export function useAnnualReview(year: number | null): UseAnnualReviewResult {
     let cancelled = false
     const load = () => {
       const id = ++latestLoad.current
-      Promise.all([loadBudgetStoreStrict(fileStore), loadSavingsOverrides(fileStore)])
+      Promise.all([loadBudgetStoreStrict(fileStore), loadManualLog(api)])
         .then(([store, manual]) => {
           if (cancelled || id !== latestLoad.current) return
           setSource({ csvs: store.csvs, categoryGroups: store.categoryGroups ?? [], manual })
@@ -66,13 +75,15 @@ export function useAnnualReview(year: number | null): UseAnnualReviewResult {
 
     load()
     const unsubscribe = fileStore.subscribe('budget/categories.json', load)
+    const unsubscribeTools = api.subscribe(load, { modules: ['tools'] })
     for (const name of RELOAD_EVENTS) window.addEventListener(name, load)
     return () => {
       cancelled = true
       unsubscribe()
+      unsubscribeTools()
       for (const name of RELOAD_EVENTS) window.removeEventListener(name, load)
     }
-  }, [fileStore, attempt])
+  }, [fileStore, api, attempt])
 
   const retry = useCallback(() => {
     setFailed(false)

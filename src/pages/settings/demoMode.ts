@@ -11,6 +11,7 @@ import type { CategoryGroup } from '../budget/types'
 import type { BudgetTargetsFile } from '../budget/utils/budgetTargets'
 import type { FileStore } from '../../utils/fileStoreTypes'
 import type { DomainApi } from '../../api'
+import type { FISim } from '../../api/modules/tools'
 import type { Result } from '../../api/result'
 import { compose } from '../../app/compose'
 import { systemClock } from '../../platform/clock'
@@ -437,17 +438,20 @@ export async function seedDemoData(store: FileStore): Promise<void> {
   await store.writeJSON('taxes/templates.json', demoTaxTemplates())
 
   await store.writeJSON('allocation.json', demoAllocationRatios())
-  await store.writeJSON('fi-simulations.json', [
-    {
-      name: 'Base Case',
-      annualExpense: 60000,
-      growthRate: 8,
-      lastYear: new Date().getFullYear() - 1,
-      retireYear: 2042,
-      primary401kYear: 2052,
-      partner401kYear: 2054,
-      includeGwLiquid: false,
-    },
-  ])
-  await store.writeJSON('savings-tracker-overrides.json', {})
+  // The demo simulation has never carried the inflation and boundary fields; the calculator supplies them on load.
+  must(
+    await api.tools.fiSimulations.replace([
+      {
+        name: 'Base Case',
+        annualExpense: 60000,
+        growthRate: 8,
+        lastYear: new Date().getFullYear() - 1,
+        retireYear: 2042,
+        primary401kYear: 2052,
+        partner401kYear: 2054,
+        includeGwLiquid: false,
+      } as FISim,
+    ]),
+  )
+  must(await api.tools.savingsOverrides.replace({}))
 }

@@ -1,0 +1,10 @@
+{
+  "name": "tools.fiSimulations.replace refuses a blank simulation name",
+  "vault": "legacy-v0",
+  "steps": [
+    { "call": "tools.fiSimulations.replace", "args": [[{ "name": "  " }]] },
+    { "expect": { "ok": false, "code": "Validation" } },
+    { "call": "tools.fiSimulations.get" },
+    { "expect": { "at": "value.value.0.name", "equals": "Base Case" } }
+  ]
+}

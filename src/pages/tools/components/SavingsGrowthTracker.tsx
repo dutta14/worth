@@ -1,15 +1,10 @@
-import { FC, useMemo, useState, useEffect, useCallback } from 'react'
+import { FC, useMemo, useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { loadBudgetStore, getIncomeGroups } from '../../budget/utils/budgetStorage'
-import { parseCSV } from '../../budget/utils/csvParser'
 import { useData } from '../../../contexts/DataContext'
 import type { Account, BalanceEntry } from '../../data/types'
-import { useFileStore } from '../../../contexts/FileStoreContext'
 import { useApi } from '../../../app/ApiContext'
-import { OVERRIDES_PATH, type ManualYearLog } from '../utils/savingsOverrides'
+import { useSavingsOverrides } from '../hooks/useSavingsOverrides'
 import '../../../styles/SavingsGrowthTracker.css'
-
-const REMOVED_GROUP_ID = 'removed'
 
 const fmt = (n: number) =>
   n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 0 })
@@ -50,70 +45,6 @@ interface BudgetYearData {
   hasData: boolean
 }
 
-async function getBudgetYearlyData(
-  fileStore: import('../../../utils/fileStoreTypes').FileStore,
-): Promise<Map<number, BudgetYearData>> {
-  const result = new Map<number, BudgetYearData>()
-  try {
-    const store = await loadBudgetStore(fileStore)
-    const groups = store.categoryGroups || []
-    const removedCats = new Set(groups.find(g => g.id === REMOVED_GROUP_ID)?.categories || [])
-
-    // Use income group membership as source of truth (same as Budget page)
-    const incomeGroups = getIncomeGroups(groups)
-    const incomeCatSet = new Set(incomeGroups.flatMap(g => (g.id !== REMOVED_GROUP_ID ? g.categories : [])))
-
-    const yearSet = new Set<number>()
-    for (const key of Object.keys(store.csvs)) {
-      yearSet.add(parseInt(key.split('-')[0], 10))
-    }
-
-    for (const year of yearSet) {
-      const txns: { category: string; amount: number; monthKey: string }[] = []
-      for (let m = 1; m <= 12; m++) {
-        const key = `${year}-${String(m).padStart(2, '0')}`
-        const csvData = store.csvs[key]
-        if (!csvData) continue
-        try {
-          const parsed = parseCSV(csvData.csv)
-          txns.push(...parsed.map(t => ({ category: t.category, amount: t.amount, monthKey: key })))
-        } catch {
-          /* skip */
-        }
-      }
-      if (txns.length === 0) continue
-
-      const catMonthSums: Record<string, Record<string, number>> = {}
-      txns.forEach(t => {
-        if (removedCats.has(t.category)) return
-        if (!catMonthSums[t.category]) catMonthSums[t.category] = {}
-        catMonthSums[t.category][t.monthKey] = (catMonthSums[t.category][t.monthKey] || 0) + t.amount
-      })
-
-      let totalIncome = 0
-      let totalExpense = 0
-      Object.entries(catMonthSums).forEach(([cat, months]) => {
-        const sum = Object.values(months).reduce((s, v) => s + v, 0)
-        if (incomeCatSet.has(cat)) {
-          totalIncome += sum
-        } else {
-          totalExpense += Math.abs(sum)
-        }
-      })
-
-      result.set(year, {
-        totalIncome,
-        totalExpense,
-        netIncome: totalIncome,
-        hasData: true,
-      })
-    }
-  } catch {
-    /* empty */
-  }
-  return result
-}
-
 interface YearRow {
   year: number
   netWorth: number | null
@@ -132,13 +63,12 @@ type TabMode = 'savings' | 'income'
 
 const SavingsGrowthTracker: FC = () => {
   const [showPct, setShowPct] = useState(false)
-  const [overrides, setOverrides] = useState<Record<number, ManualYearLog>>({})
   const [editCell, setEditCell] = useState<{ year: number; field: string } | null>(null)
   const [editValue, setEditValue] = useState('')
   const location = useLocation()
   const tab: TabMode = location.pathname.endsWith('/income') ? 'income' : 'savings'
-  const { fileStore } = useFileStore()
   const { calculations } = useApi()
+  const { overrides, saveOverrides, loadFailed } = useSavingsOverrides()
 
   const { accounts, balances } = useData()
   const nwByYear = useMemo(() => getYearEndNetWorths(accounts, balances), [accounts, balances])
@@ -146,25 +76,21 @@ const SavingsGrowthTracker: FC = () => {
   const [budgetData, setBudgetData] = useState<Map<number, BudgetYearData>>(new Map())
 
   useEffect(() => {
-    fileStore
-      .readJSON<Record<number, ManualYearLog>>(OVERRIDES_PATH, {})
-      .then(setOverrides)
-      .catch(() => setOverrides({}))
-  }, [fileStore])
-
-  useEffect(() => {
-    getBudgetYearlyData(fileStore)
-      .then(setBudgetData)
-      .catch(() => setBudgetData(new Map()))
-  }, [fileStore])
-
-  const persistOverrides = useCallback(
-    (o: Record<number, ManualYearLog>) => {
-      fileStore.writeJSON(OVERRIDES_PATH, o).catch(console.error)
-      window.dispatchEvent(new Event('tools-changed'))
-    },
-    [fileStore],
-  )
+    let cancelled = false
+    calculations.budgetYearTotals().then(result => {
+      if (cancelled) return
+      const next = new Map<number, BudgetYearData>()
+      if (result.ok) {
+        for (const [year, totals] of result.value) {
+          next.set(year, { ...totals, netIncome: totals.totalIncome, hasData: true })
+        }
+      }
+      setBudgetData(next)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [calculations])
 
   const rows: YearRow[] = useMemo(() => {
     const allYears = new Set<number>()
@@ -208,6 +134,7 @@ const SavingsGrowthTracker: FC = () => {
   }, [nwByYear, budgetData, overrides])
 
   const canEdit = (row: YearRow, field: string) => {
+    if (loadFailed) return false
     if (field === 'grossIncome' || field === 'taxes') return true
     if (field === 'netIncome' || field === 'savings') return !row.hasBudgetData
     return false
@@ -223,11 +150,12 @@ const SavingsGrowthTracker: FC = () => {
     const { year, field } = editCell
     const val = editValue.trim() === '' ? undefined : parseFloat(editValue.replace(/[,$]/g, ''))
     const updated = { ...overrides }
-    if (!updated[year]) updated[year] = {}
-    ;(updated[year] as Record<string, number | undefined>)[field] = val !== undefined && !isNaN(val) ? val : undefined
-    if (Object.values(updated[year]).every(v => v === undefined)) delete updated[year]
-    setOverrides(updated)
-    persistOverrides(updated)
+    const log: Record<string, number | undefined> = { ...updated[year] }
+    log[field] = val !== undefined && !isNaN(val) ? val : undefined
+    if (log[field] === undefined) delete log[field]
+    if (Object.keys(log).length === 0) delete updated[year]
+    else updated[year] = log
+    saveOverrides(updated)
     setEditCell(null)
     setEditValue('')
   }
@@ -347,9 +275,16 @@ const SavingsGrowthTracker: FC = () => {
     )
   }
 
+  const loadNote = loadFailed ? (
+    <p className="sgt-note" role="status">
+      Your saved yearly figures could not be read, so editing is turned off to keep them safe.
+    </p>
+  ) : null
+
   if (rows.length === 0) {
     return (
       <div className="sgt">
+        {loadNote}
         <p className="sgt-empty">
           No data available. Add account balances in the Accounts tab and/or upload budget CSVs to get started.
         </p>
@@ -361,6 +296,7 @@ const SavingsGrowthTracker: FC = () => {
 
   return (
     <div className="sgt">
+      {loadNote}
       <div className="sgt-toolbar">
         <div className="sgt-toggle-row">
           <span className="sgt-toggle-label">YoY change</span>
@@ -461,7 +397,7 @@ const SavingsGrowthTracker: FC = () => {
                     <div className="sgt-metric-card">
                       <span className="sgt-metric-label">Gross Income</span>
                       <div className="sgt-metric-value" data-sgt-field="grossIncome">
-                        {renderCell(row, 'grossIncome', row.grossIncome, true)}
+                        {renderCell(row, 'grossIncome', row.grossIncome, canEdit(row, 'grossIncome'))}
                       </div>
                       <div className="sgt-metric-delta">
                         {renderDeltaValue(row.grossIncome, prevRow?.grossIncome ?? null)}
@@ -470,7 +406,7 @@ const SavingsGrowthTracker: FC = () => {
                     <div className="sgt-metric-card">
                       <span className="sgt-metric-label">Taxes</span>
                       <div className="sgt-metric-value" data-sgt-field="taxes">
-                        {renderCell(row, 'taxes', row.taxes, true)}
+                        {renderCell(row, 'taxes', row.taxes, canEdit(row, 'taxes'))}
                       </div>
                       <div className="sgt-metric-delta">
                         {renderDeltaValue(row.taxes, prevRow?.taxes ?? null, true)}

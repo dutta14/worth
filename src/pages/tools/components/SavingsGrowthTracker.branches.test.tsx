@@ -13,7 +13,12 @@ const { mockReadJSON, mockWriteJSON, stableFileStore } = vi.hoisted(() => {
   return {
     mockReadJSON: r,
     mockWriteJSON: w,
-    stableFileStore: { readJSON: r, writeJSON: w, subscribe: vi.fn(() => () => {}) },
+    stableFileStore: {
+      readJSON: r,
+      writeJSON: w,
+      exists: vi.fn(() => Promise.resolve(false)),
+      subscribe: vi.fn(() => () => {}),
+    },
   }
 })
 

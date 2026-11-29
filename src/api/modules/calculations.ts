@@ -294,6 +294,12 @@ export interface Cashflow {
   savings: number
 }
 
+export interface BudgetYearTotals {
+  totalIncome: number
+  /** Each expense category's net spend counts as a positive number, then they are added. */
+  totalExpense: number
+}
+
 export type CashflowPeriod = 'month' | 'quarter' | 'half'
 
 export interface CalculationsApi {
@@ -325,4 +331,6 @@ export interface CalculationsApi {
   // read use cases
   annualReview(year: number): Promise<Result<AnnualReview>>
   lastYearExpense(year: number): Promise<Result<number>>
+  /** Income and expense totals per calendar year that has readable transactions. */
+  budgetYearTotals(): Promise<Result<ReadonlyMap<number, BudgetYearTotals>>>
 }

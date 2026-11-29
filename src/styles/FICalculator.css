@@ -936,6 +936,13 @@ body.dark .fi-sim-chip--active {
   background: var(--color-surface-hover);
 }
 
+.fi-sim-panel-note {
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+  margin: 0 0 0.5rem;
+  line-height: 1.5;
+}
+
 .fi-sim-panel-empty {
   font-size: var(--fs-sm);
   color: var(--color-text-muted);
