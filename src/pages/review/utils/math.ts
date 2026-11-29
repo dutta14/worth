@@ -1,2 +1,2 @@
-/** Rounds to whole cents so sums of decimal amounts compare and display without float noise. */
-export const roundCents = (n: number): number => Math.round(n * 100) / 100
+// Moved to src/domain/calculations/math.ts (M4). Old path kept until M9.
+export { roundCents } from '../../../app/calculations'

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseCSV, serializeCSV } from './csvUtils'
+import { parseCSV, serializeCSV } from './csv'
 
 describe('parseCSV', () => {
   it('returns an empty matrix for empty input', () => {

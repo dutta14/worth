@@ -11,7 +11,8 @@ import {
   monthLabel,
   toDayKey,
 } from './monthStatus'
-import type { Account, BalanceEntry } from './types'
+import type { Account } from '../../api/modules/accounts'
+import type { BalanceEntry } from '../../api/modules/balances'
 
 const makeAccount = (id: number, status: Account['status'] = 'active'): Account => ({
   id,

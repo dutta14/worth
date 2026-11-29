@@ -85,10 +85,13 @@ export const createFileValueRepository = <T>(options: FileValueRepositoryOptions
 
   const save = async (value: T, opts?: SaveOptions): Promise<Result<Snapshot<T>>> => {
     const current = await load()
-    if (!current.ok) {
+    // A store that holds writes it cannot make (the browser folder with its safety net) must still be handed the
+    // write: that is how an edit to a corrupt file is kept and offered back, instead of being lost here.
+    const storeHolds = storage.capabilities.holdsFailedWrites === true && opts?.expectedRevision === undefined
+    if (!current.ok && !storeHolds) {
       return err('Unavailable', `${path} could not be read (${current.error.code}); not overwritten`, module)
     }
-    if (opts?.expectedRevision !== undefined && opts.expectedRevision !== current.value.revision) {
+    if (current.ok && opts?.expectedRevision !== undefined && opts.expectedRevision !== current.value.revision) {
       return err('Stale', `${path} changed since it was read`, module)
     }
     let text: string | undefined
@@ -106,7 +109,7 @@ export const createFileValueRepository = <T>(options: FileValueRepositoryOptions
     try {
       await storage.write(path, encoder.encode(text))
     } catch (cause) {
-      known = current.value.revision
+      known = seen(current)
       return err(storageErrorCode(cause), `${path}: ${messageOf(cause)}`, module)
     }
     emit({ module, scope, cause: 'local', revision })

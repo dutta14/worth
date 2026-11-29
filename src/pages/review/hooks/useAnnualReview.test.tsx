@@ -201,16 +201,21 @@ describe('useAnnualReview', () => {
     })
 
     it('reports an error while DataContext failed to load accounts or balances, and asks it to reload on retry', async () => {
-      mockUseData.mockReturnValue({ accounts: [], balances: [], allMonths: [], isLoaded: true, loadFailed: true })
+      const reload = vi.fn()
+      mockUseData.mockReturnValue({
+        accounts: [],
+        balances: [],
+        allMonths: [],
+        isLoaded: true,
+        loadFailed: true,
+        reload,
+      })
       const { result, rerender } = renderHook(() => useAnnualReview(2025), { wrapper })
       await waitFor(() => expect(result.current.status).toBe('error'))
       expect(result.current.review).toBeNull()
 
-      const listener = vi.fn()
-      window.addEventListener('data-changed', listener)
       act(() => result.current.retry())
-      window.removeEventListener('data-changed', listener)
-      expect(listener).toHaveBeenCalledTimes(1)
+      expect(reload).toHaveBeenCalledTimes(1)
 
       mockUseData.mockReturnValue({ accounts, balances, allMonths: [], isLoaded: true, loadFailed: false })
       rerender()

@@ -1,5 +1,5 @@
-import { parseCSV, serializeCSV } from '../../../utils/csvUtils'
-import type { FileStore } from '../../../utils/fileStoreTypes'
+import { parseCSV, serializeCSV } from '../../codecs/csv'
+import { isSafetyNetStore, type FileStore } from '../../../utils/fileStoreTypes'
 import { StorageError, storageErrorCode } from '../errors'
 import type { StorageCapabilities, StoragePort } from '../port'
 
@@ -12,23 +12,27 @@ const toBytes = (buffer: ArrayBuffer): Uint8Array => new Uint8Array(buffer)
 const toBuffer = (bytes: Uint8Array): ArrayBuffer =>
   bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
 
+const BASE_CAPABILITIES: StorageCapabilities = {
+  atomicReplace: false,
+  modifiedTime: false,
+  contentVersion: false,
+  conditionalWrite: false,
+  watch: true,
+  locking: false,
+  caseSensitive: true,
+}
+
 /*
  * Adapts today's FileStore to StoragePort by delegating to its existing methods, so nothing behaves differently.
  * JSON and CSV files go through readJSON/writeJSON and readCSV/writeCSV because that is where the stores apply
  * their safety handling; everything else is binary. Capabilities are the conservative truth about FileStore.
  */
 export class FileStoreAdapter implements StoragePort {
-  readonly capabilities: StorageCapabilities = {
-    atomicReplace: false,
-    modifiedTime: false,
-    contentVersion: false,
-    conditionalWrite: false,
-    watch: true,
-    locking: false,
-    caseSensitive: true,
-  }
+  readonly capabilities: StorageCapabilities
 
-  constructor(private readonly fileStore: FileStore) {}
+  constructor(private readonly fileStore: FileStore) {
+    this.capabilities = { ...BASE_CAPABILITIES, holdsFailedWrites: isSafetyNetStore(fileStore) }
+  }
 
   /**
    * A JSON file that exists but cannot be parsed throws StorageError('Corrupt'); a missing file reads as null.

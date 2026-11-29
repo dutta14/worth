@@ -1,0 +1,27 @@
+{
+  "name": "a failed load of accounts.json disables save and leaves the file alone",
+  "vault": "corrupt-accounts",
+  "steps": [
+    { "call": "accounts.list" },
+    { "expect": { "ok": false, "code": "Corrupt" } },
+    {
+      "call": "accounts.replace",
+      "args": [
+        [
+          {
+            "id": 1,
+            "name": "Checking",
+            "type": "liquid",
+            "owner": "primary",
+            "status": "active",
+            "goalType": "gw",
+            "nature": "asset",
+            "allocation": "cash"
+          }
+        ]
+      ]
+    },
+    { "expect": { "ok": false, "code": "Unavailable" } },
+    { "expectFiles": { "present": ["accounts.json"] } }
+  ]
+}

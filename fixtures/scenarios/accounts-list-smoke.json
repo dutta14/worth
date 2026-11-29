@@ -1,7 +1,6 @@
 {
   "name": "accounts.list returns every account of the legacy-v0 vault",
   "vault": "legacy-v0",
-  "skip": "M4: the accounts module is not implemented before M4",
   "steps": [
     { "call": "accounts.list" },
     { "expect": { "ok": true } },

@@ -67,6 +67,25 @@ describe('createFileValueRepository', () => {
     expect(snapshotFiles(store).get('leverage.json')).toBe(before)
   })
 
+  it('hands the write to a store that holds failed writes, even when the file cannot be read', async () => {
+    const store = openVault('corrupt-tools')
+    const storage = new FileStoreAdapter(store)
+    const write = vi.spyOn(storage, 'write').mockResolvedValue()
+    Object.assign(storage.capabilities, { holdsFailedWrites: true })
+    const repo = createFileValueRepository<Doc>({
+      module: 'tools',
+      path: 'leverage.json',
+      storage,
+      emit: vi.fn(),
+      codec,
+    })
+
+    const saved = await repo.save({ items: ['x'] })
+
+    expect(saved.ok).toBe(true)
+    expect(write).toHaveBeenCalledTimes(1)
+  })
+
   it('answers Corrupt when the JSON parses but the codec rejects it', async () => {
     const store = new MemoryFileStore()
     await store.writeJSON('doc.json', { nope: true })
