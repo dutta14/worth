@@ -1,0 +1,27 @@
+{
+  "name": "transactions.saveMonth writes the month file and deleteMonth removes it again",
+  "vault": "legacy-v0",
+  "steps": [
+    { "call": "transactions.listMonths" },
+    { "expect": { "ok": true } },
+    { "expect": { "at": "value", "minLength": 25 } },
+    {
+      "call": "transactions.saveMonth",
+      "args": ["2027-02", "Date,Category,Amount,Description\n2027-02-01,Rent,-1500,Landlord"]
+    },
+    { "expect": { "ok": true } },
+    { "expectFiles": { "present": ["transactions/2027/2027-02.csv", "transactions/2026/2026-01.csv"] } },
+    { "call": "transactions.getMonth", "args": ["2027-02"] },
+    {
+      "expect": {
+        "at": "value.value.csv",
+        "equals": "Date,Category,Amount,Description\n2027-02-01,Rent,-1500,Landlord"
+      }
+    },
+    { "call": "transactions.deleteMonth", "args": ["2027-02"] },
+    { "expect": { "ok": true } },
+    { "expectFiles": { "absent": ["transactions/2027/2027-02.csv"], "present": ["transactions/2026/2026-01.csv"] } },
+    { "call": "transactions.getMonth", "args": ["2027-02"] },
+    { "expect": { "at": "value.value", "equals": null } }
+  ]
+}

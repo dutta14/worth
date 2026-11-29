@@ -1,9 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within, fireEvent } from '@testing-library/react'
+import { render as rtlRender, screen, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import Drive from './Drive'
 import type { DriveFolder } from './types'
+import type { DomainApi } from '../../api'
+import { err, ok } from '../../api/result'
+import type { Result } from '../../api/result'
+import { ApiTestProvider } from '../../test/apiTestUtils'
 
 /* ─── Mock dependencies ─── */
 
@@ -16,9 +20,12 @@ vi.mock('react-router-dom', async () => {
 })
 
 const mockBuildDriveTree = vi.fn<() => Promise<DriveFolder>>()
-vi.mock('./buildBudgetTree', () => ({
-  buildDriveTree: (...args: Parameters<typeof mockBuildDriveTree>) => mockBuildDriveTree(...args),
-}))
+const mockRenameMonth = vi.fn<(from: string, to: string, opts: { replace: boolean }) => Promise<Result<void>>>()
+const fakeApi = {
+  drive: { tree: async () => ok(await mockBuildDriveTree()) },
+  transactions: { renameMonth: (...args: Parameters<typeof mockRenameMonth>) => mockRenameMonth(...args) },
+  subscribe: () => () => {},
+} as unknown as DomainApi
 
 vi.mock('./CSVViewer', () => ({
   default: ({ label, onBack }: { label: string; onBack: () => void }) => (
@@ -45,22 +52,8 @@ vi.mock('./useDriveUpload', () => ({
   }),
 }))
 
-vi.mock('../budget/utils/budgetStorage', () => ({
-  loadBudgetStore: vi.fn(() => Promise.resolve({ csvs: {} })),
-  saveBudgetStore: vi.fn(() => Promise.resolve()),
-  renameBudgetMonth: vi.fn(),
-}))
-
 vi.mock('../budget/utils/csvParser', () => ({
   formatMonthKey: vi.fn((k: string) => k),
-}))
-
-vi.mock('../../contexts/DataContext', () => ({
-  useData: vi.fn(() => ({ accounts: [], balances: [], allMonths: [], setAccounts: vi.fn(), setBalances: vi.fn() })),
-}))
-
-vi.mock('../../hooks/useProfile', () => ({
-  useProfile: vi.fn(() => ({ profile: {}, updateProfile: vi.fn() })),
 }))
 
 /* ─── Helpers ─── */
@@ -168,13 +161,16 @@ function makeTreeWithMetaFiles(): DriveFolder {
 beforeEach(() => {
   vi.clearAllMocks()
   mockBuildDriveTree.mockResolvedValue(makeTreeWithFiles())
+  mockRenameMonth.mockResolvedValue(ok(undefined))
 })
 
 function renderDrive(initialEntry = '/drive') {
-  return render(
-    <MemoryRouter initialEntries={[initialEntry]}>
-      <Drive />
-    </MemoryRouter>,
+  return rtlRender(
+    <ApiTestProvider api={fakeApi}>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <Drive />
+      </MemoryRouter>
+    </ApiTestProvider>,
   )
 }
 
@@ -399,11 +395,7 @@ describe('Drive — rename flow', () => {
     expect(screen.queryByLabelText('Move to month:')).not.toBeInTheDocument()
   })
 
-  it('calls renameBudgetMonth and refreshes tree on confirm', async () => {
-    const { renameBudgetMonth, saveBudgetStore } = await import('../budget/utils/budgetStorage')
-    const mockedRename = vi.mocked(renameBudgetMonth)
-    mockedRename.mockReturnValue({ csvs: {}, configs: {}, years: [], categoryGroups: [] })
-
+  it('moves the month through the transactions API and refreshes tree on confirm', async () => {
     renderDrive('/drive/budget/2025')
     await userEvent.click(await screen.findByRole('button', { name: /Rename January 2025/i }))
 
@@ -412,18 +404,11 @@ describe('Drive — rename flow', () => {
     await userEvent.type(input, '2025-03')
     await userEvent.click(screen.getByRole('button', { name: 'Move' }))
 
-    expect(mockedRename).toHaveBeenCalled()
-    expect(saveBudgetStore).toHaveBeenCalled()
+    expect(mockRenameMonth).toHaveBeenCalledWith('2025-01', '2025-03', { replace: false })
   })
 
   it('shows warning when target month already has data', async () => {
-    const { loadBudgetStore } = await import('../budget/utils/budgetStorage')
-    vi.mocked(loadBudgetStore).mockResolvedValue({
-      csvs: { '2025-02': { csv: 'existing', month: '2025-02', uploadedAt: '' } },
-      configs: {},
-      years: [],
-      categoryGroups: [],
-    })
+    mockRenameMonth.mockResolvedValue(err('Conflict', 'exists'))
 
     renderDrive('/drive/budget/2025')
     await userEvent.click(await screen.findByRole('button', { name: /Rename January 2025/i }))
@@ -433,7 +418,7 @@ describe('Drive — rename flow', () => {
     await userEvent.type(input, '2025-02')
     await userEvent.click(screen.getByRole('button', { name: 'Move' }))
 
-    expect(screen.getByText(/already has data/)).toBeInTheDocument()
+    expect(await screen.findByText(/already has data/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Replace' })).toBeInTheDocument()
   })
 
@@ -693,10 +678,6 @@ describe('Drive — keyboard navigation', () => {
 
 describe('Drive — rename edge cases', () => {
   it('cancels rename when new value equals original slug', async () => {
-    const { renameBudgetMonth } = await import('../budget/utils/budgetStorage')
-    const mockedRename = vi.mocked(renameBudgetMonth)
-    mockedRename.mockClear()
-
     renderDrive('/drive/budget/2025')
     await userEvent.click(await screen.findByRole('button', { name: /Rename January 2025/i }))
 
@@ -704,19 +685,12 @@ describe('Drive — rename edge cases', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Move' }))
 
     // Should have closed the popover without calling rename
-    expect(mockedRename).not.toHaveBeenCalled()
+    expect(mockRenameMonth).not.toHaveBeenCalled()
     expect(screen.queryByLabelText('Move to month:')).not.toBeInTheDocument()
   })
 
   it('proceeds with replace after warning confirmation', async () => {
-    const { loadBudgetStore, renameBudgetMonth, saveBudgetStore } = await import('../budget/utils/budgetStorage')
-    vi.mocked(loadBudgetStore).mockResolvedValue({
-      csvs: { '2025-03': { csv: 'existing', month: '2025-03', uploadedAt: '' } },
-      configs: {},
-      years: [],
-      categoryGroups: [],
-    })
-    vi.mocked(renameBudgetMonth).mockReturnValue({ csvs: {}, configs: {}, years: [], categoryGroups: [] })
+    mockRenameMonth.mockResolvedValueOnce(err('Conflict', 'exists'))
 
     renderDrive('/drive/budget/2025')
     await userEvent.click(await screen.findByRole('button', { name: /Rename January 2025/i }))
@@ -727,12 +701,11 @@ describe('Drive — rename edge cases', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Move' }))
 
     // First click shows warning
-    expect(screen.getByText(/already has data/)).toBeInTheDocument()
+    expect(await screen.findByText(/already has data/)).toBeInTheDocument()
 
     // Second click (Replace) confirms
     await userEvent.click(screen.getByRole('button', { name: 'Replace' }))
-    expect(vi.mocked(renameBudgetMonth)).toHaveBeenCalled()
-    expect(vi.mocked(saveBudgetStore)).toHaveBeenCalled()
+    expect(mockRenameMonth).toHaveBeenLastCalledWith('2025-01', '2025-03', { replace: true })
   })
 })
 

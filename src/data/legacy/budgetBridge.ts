@@ -1,11 +1,9 @@
-// TODO(M6): delete; replaced by the budget and transactions repositories.
+// TODO(M6.B): delete; replaced by the budget repository.
 import type { BudgetConfigData, BudgetStore as LegacyBudgetData, BudgetSummary } from '../../api/modules/budget'
-import type { MonthCsv } from '../../api/modules/transactions'
 import { err, ok } from '../../api/result'
 import type { Result } from '../../api/result'
-import type { Month, Snapshot } from '../../api/types'
+import type { Snapshot } from '../../api/types'
 import type { BudgetStore } from '../../domain/ports/budgetStore'
-import type { TransactionsStore } from '../../domain/ports/transactionsStore'
 
 const BRIDGE_REVISION = 'legacy-bridge'
 
@@ -14,32 +12,16 @@ const notMigrated = (): Promise<Result<never>> => Promise.resolve(err('Internal'
 const snapshot = <T>(value: T): Result<Snapshot<T>> => ok({ value, revision: BRIDGE_REVISION })
 
 /**
- * The budget and the transactions, read by the old loader, behind the final store interfaces. Only what a
- * migrated module needs today is implemented: the category config, every month's CSV, the whole store and the
- * saved summary. The old readers are passed in by the composition root, so this file reaches into no old code.
+ * The budget config, the saved summary and the whole store, read by the old loaders, behind the final store
+ * interface. Only what a migrated module needs today is implemented. The old readers are passed in by the composition
+ * root, so this file reaches into no old code. The months are no longer served here for the transactions module: its
+ * repository reads them. Only the whole-store loader (api.budget.getStore) still reads them the old way.
  */
 export const createLegacyBudgetBridge = (
-  loadLegacy: () => Promise<LegacyBudgetData>,
+  loadLegacyConfig: () => Promise<BudgetConfigData>,
   loadLegacySummary: () => Promise<BudgetSummary | null>,
-): {
-  budget: BudgetStore
-  transactions: TransactionsStore
-  loadStore: () => Promise<Result<Snapshot<LegacyBudgetData>>>
-} => {
-  // One old load answers the calls that arrive together.
-  let inflight: Promise<LegacyBudgetData> | null = null
-  const loadOnce = (): Promise<LegacyBudgetData> => {
-    if (!inflight) {
-      const run = loadLegacy()
-      inflight = run
-      const clear = (): void => {
-        inflight = null
-      }
-      void run.then(clear, clear)
-    }
-    return inflight
-  }
-
+  loadLegacyStore: () => Promise<LegacyBudgetData>,
+): { budget: BudgetStore; loadStore: () => Promise<Result<Snapshot<LegacyBudgetData>>> } => {
   const guard = async <T>(read: () => Promise<T>): Promise<Result<T>> => {
     try {
       return ok(await read())
@@ -50,11 +32,7 @@ export const createLegacyBudgetBridge = (
 
   const budget: BudgetStore = {
     loadConfig: async () => {
-      // loadBudgetStore already returns the normalized groups.
-      const loaded = await guard(async (): Promise<BudgetConfigData> => {
-        const store = await loadOnce()
-        return { version: 1, years: store.years, categoryGroups: store.categoryGroups ?? [] }
-      })
+      const loaded = await guard(loadLegacyConfig)
       return loaded.ok ? snapshot(loaded.value) : loaded
     },
     saveConfig: notMigrated,
@@ -69,20 +47,9 @@ export const createLegacyBudgetBridge = (
   }
 
   const loadStore = async (): Promise<Result<Snapshot<LegacyBudgetData>>> => {
-    const loaded = await guard(loadOnce)
+    const loaded = await guard(loadLegacyStore)
     return loaded.ok ? snapshot(loaded.value) : loaded
   }
 
-  const transactions: TransactionsStore = {
-    listMonths: notMigrated,
-    loadMonth: notMigrated,
-    loadAll: async () => {
-      const loaded = await guard(async () => (await loadOnce()).csvs as Record<Month, MonthCsv>)
-      return loaded.ok ? snapshot(loaded.value) : loaded
-    },
-    saveMonths: notMigrated,
-    deleteMonth: notMigrated,
-  }
-
-  return { budget, transactions, loadStore }
+  return { budget, loadStore }
 }

@@ -4,6 +4,9 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import Transactions, { resetTransactionCache } from './Transactions'
 import type { CategoryGroup } from '../budget/types'
+import { ApiTestProvider } from '../../test/apiTestUtils'
+import { err } from '../../api/result'
+import { createFakeTransactionsApi } from '../../test/fakeTransactionsApi'
 
 const csvMap: Record<string, string> = {
   august: 'csv-august',
@@ -48,31 +51,7 @@ const transactionFixtures = {
   [csvMap.july]: [...baseJulyTransactions],
 }
 
-vi.mock('../budget/utils/budgetStorage', () => ({
-  loadBudgetStore: vi.fn(() => Promise.resolve(store)),
-  loadBudgetStoreStrict: vi.fn(() => Promise.resolve(store)),
-  saveBudgetStore: vi.fn((_fs: unknown, nextStore: typeof store) => {
-    store.csvs = nextStore.csvs
-    store.configs = nextStore.configs
-    store.years = nextStore.years
-    store.categoryGroups = nextStore.categoryGroups
-    window.dispatchEvent(new Event('budget-changed'))
-    return Promise.resolve()
-  }),
-  saveCSVForMonth: vi.fn((_fs: unknown, nextStore: typeof store, monthKey: string, csv: string) =>
-    Promise.resolve({
-      ...nextStore,
-      csvs: {
-        ...nextStore.csvs,
-        [monthKey]: {
-          month: monthKey,
-          csv,
-          uploadedAt: '2026-08-03T00:00:00.000Z',
-        },
-      },
-    }),
-  ),
-}))
+const { api: fakeApi, saveMonth: saveMonthSpy } = createFakeTransactionsApi(store)
 
 vi.mock('../budget/utils/csvParser', async () => {
   const actual = await vi.importActual<typeof import('../budget/utils/csvParser')>('../budget/utils/csvParser')
@@ -90,9 +69,11 @@ const revokeObjectURL = vi.fn()
 
 const renderTransactions = (initialEntry = '/transactions') =>
   render(
-    <MemoryRouter initialEntries={[initialEntry]}>
-      <Transactions />
-    </MemoryRouter>,
+    <ApiTestProvider api={fakeApi}>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <Transactions />
+      </MemoryRouter>
+    </ApiTestProvider>,
   )
 
 const openSearchPopover = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -392,6 +373,34 @@ describe('Transactions', () => {
     })
     expect(screen.queryByText('Shopping')).not.toBeInTheDocument()
     expect(store.csvs['2026-08'].csv).toContain('"2026-08-02","Dining","-125.55","Book Store"')
+  })
+
+  it('keeps the old category and reports the error when the save fails', async () => {
+    const user = userEvent.setup()
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    saveMonthSpy.mockResolvedValueOnce(err('Unavailable', 'disk full'))
+    renderTransactions()
+
+    await user.click(await screen.findByRole('button', { name: 'Edit category for Book Store' }))
+    await user.click(screen.getByRole('button', { name: 'Dining' }))
+
+    await waitFor(() => expect(logged).toHaveBeenCalled())
+    expect(screen.getByText('Shopping')).toBeInTheDocument()
+    expect(store.csvs['2026-08'].csv).toBe(csvMap.august)
+    logged.mockRestore()
+  })
+
+  it('reloads when the transactions change elsewhere', async () => {
+    renderTransactions()
+    expect(await screen.findByText('Book Store')).toBeInTheDocument()
+
+    transactionFixtures['csv-other'] = [
+      { date: '2026-08-09', category: 'Dining', amount: -9, description: 'Corner Cafe' },
+    ]
+    await saveMonthSpy('2026-08', 'csv-other')
+
+    expect(await screen.findByText('Corner Cafe')).toBeInTheDocument()
+    expect(screen.queryByText('Book Store')).not.toBeInTheDocument()
   })
 
   it('reassigns a transaction date within the same month and updates the existing CSV', async () => {

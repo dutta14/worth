@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import Transactions, { resetTransactionCache } from './Transactions'
 import type { CategoryGroup } from '../budget/types'
+import { ApiTestProvider } from '../../test/apiTestUtils'
+import { createFakeTransactionsApi } from '../../test/fakeTransactionsApi'
 
 const csvMap = {
   august: 'csv-august',
@@ -28,9 +30,6 @@ const baseJulyTransactions = [
   { date: '2026-07-29', category: 'Transport', amount: -19.99, description: 'Train Pass' },
 ]
 
-const saveBudgetStoreSpy = vi.fn()
-const saveCSVForMonthSpy = vi.fn()
-
 const store: {
   csvs: Record<string, { month: string; csv: string; uploadedAt: string }>
   configs: Record<string, never>
@@ -54,12 +53,7 @@ const transactionFixtures: Record<
   [csvMap.july]: [...baseJulyTransactions],
 }
 
-vi.mock('../budget/utils/budgetStorage', () => ({
-  loadBudgetStore: vi.fn(() => Promise.resolve(store)),
-  loadBudgetStoreStrict: vi.fn(() => Promise.resolve(store)),
-  saveBudgetStore: (...args: unknown[]) => saveBudgetStoreSpy(...args),
-  saveCSVForMonth: (...args: unknown[]) => saveCSVForMonthSpy(...args),
-}))
+const { api: fakeApi, saveMonth: saveMonthSpy } = createFakeTransactionsApi(store)
 
 vi.mock('../budget/utils/csvParser', () => ({
   parseCSV: vi.fn((csv: string) => transactionFixtures[csv] ?? []),
@@ -67,35 +61,16 @@ vi.mock('../budget/utils/csvParser', () => ({
 
 const renderTransactions = (initialEntry = '/transactions') =>
   render(
-    <MemoryRouter initialEntries={[initialEntry]}>
-      <Transactions />
-    </MemoryRouter>,
+    <ApiTestProvider api={fakeApi}>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <Transactions />
+      </MemoryRouter>
+    </ApiTestProvider>,
   )
 
 beforeEach(() => {
   resetTransactionCache()
-  saveBudgetStoreSpy.mockReset()
-  saveCSVForMonthSpy.mockReset()
-  saveBudgetStoreSpy.mockImplementation((_fs, nextStore) => {
-    store.csvs = nextStore.csvs
-    store.configs = nextStore.configs
-    store.years = nextStore.years
-    store.categoryGroups = nextStore.categoryGroups
-    return Promise.resolve()
-  })
-  saveCSVForMonthSpy.mockImplementation((_fs, nextStore, monthKey, csv) =>
-    Promise.resolve({
-      ...nextStore,
-      csvs: {
-        ...nextStore.csvs,
-        [monthKey]: {
-          month: monthKey,
-          csv,
-          uploadedAt: '2026-08-03T00:00:00.000Z',
-        },
-      },
-    }),
-  )
+  saveMonthSpy.mockClear()
   store.csvs = {
     '2026-08': { month: '2026-08', csv: csvMap.august, uploadedAt: '2026-08-02T12:00:00.000Z' },
     '2026-07': { month: '2026-07', csv: csvMap.july, uploadedAt: '2026-07-30T12:00:00.000Z' },
@@ -305,8 +280,7 @@ describe('Transactions branch coverage', () => {
     await user.click(await screen.findByRole('button', { name: 'Edit category for Book Store' }))
     await user.click(screen.getByRole('button', { name: 'Shopping' }))
 
-    expect(saveCSVForMonthSpy).not.toHaveBeenCalled()
-    expect(saveBudgetStoreSpy).not.toHaveBeenCalled()
+    expect(saveMonthSpy).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog', { name: 'Edit category for Book Store' })).not.toBeInTheDocument()
   })
 
@@ -318,8 +292,7 @@ describe('Transactions branch coverage', () => {
     delete store.csvs['2026-08']
     await user.click(screen.getByRole('button', { name: 'Dining' }))
 
-    expect(saveCSVForMonthSpy).not.toHaveBeenCalled()
-    expect(saveBudgetStoreSpy).not.toHaveBeenCalled()
+    expect(saveMonthSpy).not.toHaveBeenCalled()
   })
 
   it('does not persist a reassignment when no matching parsed transaction is found', async () => {
@@ -332,8 +305,7 @@ describe('Transactions branch coverage', () => {
     ]
     await user.click(screen.getByRole('button', { name: 'Dining' }))
 
-    expect(saveCSVForMonthSpy).not.toHaveBeenCalled()
-    expect(saveBudgetStoreSpy).not.toHaveBeenCalled()
+    expect(saveMonthSpy).not.toHaveBeenCalled()
   })
 
   it('shows an empty state inside the category editor when its search has no matches', async () => {

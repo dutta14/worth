@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { buildTaxTree } from './buildTaxTree'
-import type { TaxStore, TaxYear } from './types'
-import type { Account } from '../data/types'
+import { buildTaxTree } from './taxTree'
+import type { LoadedTaxYears as TaxStore } from './taxTree'
+import type { TaxYear } from '../../../api/modules/taxes'
+import type { Account } from '../../../api/modules/accounts'
 
 // buildTaxTree is now a pure function: buildTaxTree(store, accounts, profile)
 

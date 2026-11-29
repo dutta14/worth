@@ -1,0 +1,36 @@
+{
+  "name": "transactions.addTransaction creates the canonical header for a new month and keeps a file's own columns",
+  "vault": "legacy-v0",
+  "steps": [
+    {
+      "call": "transactions.addTransaction",
+      "args": { "date": "2027-03-05", "category": "Rent", "amount": -1500, "description": "Landlord" }
+    },
+    { "expect": { "ok": true } },
+    { "call": "transactions.getMonth", "args": ["2027-03"] },
+    {
+      "expect": {
+        "at": "value.value.csv",
+        "equals": "Date,Category,Amount,Description\n2027-03-05,Rent,-1500,Landlord"
+      }
+    },
+    { "call": "transactions.saveMonth", "args": ["2027-04", "Date,Category,Amount\n2027-04-01,Salary,8502"] },
+    {
+      "call": "transactions.addTransaction",
+      "args": { "date": "2027-04-30", "category": "Interest", "amount": 30, "description": "Savings" }
+    },
+    { "expect": { "ok": true } },
+    { "call": "transactions.getMonth", "args": ["2027-04"] },
+    {
+      "expect": {
+        "at": "value.value.csv",
+        "equals": "Date,Category,Amount,Description\n2027-04-01,Salary,8502\n2027-04-30,Interest,30,Savings"
+      }
+    },
+    {
+      "call": "transactions.addTransaction",
+      "args": { "date": "2027-13-01", "category": "Rent", "amount": -1, "description": "" }
+    },
+    { "expect": { "code": "Validation" } }
+  ]
+}

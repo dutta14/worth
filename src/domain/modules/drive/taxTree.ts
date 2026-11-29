@@ -1,6 +1,11 @@
-import type { DriveFolder, DriveFile } from '../drive/types'
-import type { TaxStore, TaxChecklistItem } from './types'
-import type { Account } from '../data/types'
+import type { Account } from '../../../api/modules/accounts'
+import type { DriveFile, DriveFolder } from '../../../api/modules/drive'
+import type { TaxChecklistItem, TaxYear } from '../../../api/modules/taxes'
+
+/** The tax years that were read, by year. */
+export interface LoadedTaxYears {
+  years: Record<number, TaxYear>
+}
 
 interface TaxTreeProfile {
   name?: string
@@ -41,7 +46,7 @@ function itemFiles(item: TaxChecklistItem, accounts: Account[], profile: TaxTree
   }))
 }
 
-export function buildTaxTree(store: TaxStore, accounts: Account[], profile: TaxTreeProfile): DriveFolder {
+export function buildTaxTree(store: LoadedTaxYears, accounts: Account[], profile: TaxTreeProfile): DriveFolder {
   const yearFolders: DriveFolder[] = []
   for (const [yearStr, yearData] of Object.entries(store.years || {})) {
     const files: DriveFile[] = []

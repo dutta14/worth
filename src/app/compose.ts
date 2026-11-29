@@ -1,17 +1,19 @@
 import type { DomainApi } from '../api'
-import type { ChangeEvent } from '../api/events'
+import type { ChangeEvent, ChangeFilter } from '../api/events'
+import type { ModuleName } from '../api/types'
 import type { BudgetApi } from '../api/modules/budget'
 import type { CalculationsApi } from '../api/modules/calculations'
 import { err } from '../api/result'
 import { InMemoryChangeFeed } from '../data/changeFeed'
 import { createLegacyBudgetBridge } from '../data/legacy/budgetBridge'
-import { getBudgetSaveRate, loadBudgetStore } from '../pages/budget/utils/budgetStorage'
+import { getBudgetSaveRate, loadBudgetCategoryConfig, loadBudgetStore } from '../pages/budget/utils/budgetStorage'
 import { parseCSV } from '../pages/budget/utils/csvParser'
 import { createAccountsRepository } from '../data/repositories/accounts'
 import { createBalancesRepository } from '../data/repositories/balances'
 import { createGoalsRepository } from '../data/repositories/goals'
 import { createProfileRepository } from '../data/repositories/profile'
 import { createTaxesRepository } from '../data/repositories/taxes'
+import { createTransactionsRepository } from '../data/repositories/transactions'
 import {
   createFiSimulationsRepository,
   createLeverageRepository,
@@ -23,9 +25,11 @@ import { FileStoreAdapter } from '../data/storage/adapters/fileStoreAdapter'
 import { createCalculations } from '../domain/calculations/calculations'
 import { createAccountsApi } from '../domain/modules/accounts/accounts'
 import { createBalancesApi } from '../domain/modules/balances/balances'
+import { createDriveApi } from '../domain/modules/drive/drive'
 import { createGoalsApi } from '../domain/modules/goals/goals'
 import { createProfileApi } from '../domain/modules/profile/profile'
 import { createTaxesApi } from '../domain/modules/taxes/taxes'
+import { createTransactionsApi } from '../domain/modules/transactions/transactions'
 import type { Clock } from '../domain/ports/clock'
 import type { IdGenerator } from '../domain/ports/idGenerator'
 import type { GrowthPreferences } from '../domain/ports/preferences'
@@ -33,7 +37,13 @@ import { createGrowthSettings, GROWTH_SETTINGS_KEY } from '../domain/modules/too
 import { createValueApi, validateFiSimulations, validateSavingsOverrides } from '../domain/modules/tools/valueApi'
 import type { FileStore } from '../utils/fileStoreTypes'
 import type { PreferenceStore } from '../platform/preferenceStore'
-import { watchLegacyDataChanged } from './legacyEvents'
+import {
+  announceToLegacyBudget,
+  LEGACY_BUDGET_MODULES,
+  watchLegacyBudgetChanged,
+  watchLegacyBudgetConfig,
+  watchLegacyDataChanged,
+} from './legacyEvents'
 
 export interface ComposeDeps {
   fileStore: FileStore
@@ -91,32 +101,61 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
   const paydownLoansStore = createPaydownLoansRepository({ storage, emit })
   const allocationRatiosStore = createAllocationRatiosRepository({ storage, emit })
   const legacyBudget = createLegacyBudgetBridge(
-    () => loadBudgetStore(fileStore),
+    () => loadBudgetCategoryConfig(fileStore),
     () => getBudgetSaveRate(fileStore),
+    () => loadBudgetStore(fileStore),
   )
+  const transactionsStore = createTransactionsRepository({
+    storage,
+    emit,
+    // TODO(M6.B): the in-memory store cannot list year folders, so the config's years say where the months are.
+    extraYears: async () => {
+      const config = await legacyBudget.budget.loadConfig()
+      return config.ok ? config.value.value.years : []
+    },
+  })
+  // TODO(M6.B): the old budget code listens for 'budget-changed' without subscribing to the API.
+  announceToLegacyBudget(feed)
 
   // Files are watched only while someone listens, so an idle API holds no store subscriptions.
-  const watchers = [
-    profileStore.watch,
-    accountsStore.watch,
-    balancesStore.watch,
-    goalsStore.watch,
-    fiSimulationsStore.watch,
-    savingsOverridesStore.watch,
-    leverageStore.watch,
-    paydownLoansStore.watch,
-    allocationRatiosStore.watch,
-    () => watchLegacyDataChanged(emit),
+  interface Watcher {
+    /**
+     * When set, the watcher runs only for subscribers that name one of these modules. An unfiltered subscriber (today
+     * only the preference sync) does not start it.
+     */
+    modules?: readonly ModuleName[]
+    watch: () => () => void
+  }
+  const watchers: Watcher[] = [
+    ...[
+      profileStore.watch,
+      accountsStore.watch,
+      balancesStore.watch,
+      goalsStore.watch,
+      fiSimulationsStore.watch,
+      savingsOverridesStore.watch,
+      leverageStore.watch,
+      paydownLoansStore.watch,
+      allocationRatiosStore.watch,
+      () => watchLegacyDataChanged(emit),
+    ].map((watch): Watcher => ({ watch })),
+    // TODO(M6.B): the legacy budget watchers go with the bridge; they stay out of the way of other modules' subscribers.
+    { modules: LEGACY_BUDGET_MODULES, watch: () => watchLegacyBudgetChanged(emit) },
+    { modules: LEGACY_BUDGET_MODULES, watch: () => watchLegacyBudgetConfig(storage, emit) },
   ]
-  let listeners = 0
-  let stopWatching: (() => void)[] = []
-  const retain = (): (() => void) => {
-    if (listeners++ === 0) stopWatching = watchers.map(watch => watch())
+  const running = watchers.map(() => ({ count: 0, stop: () => {} }))
+  const retain = (filter?: ChangeFilter): (() => void) => {
+    const wanted = watchers.flatMap((watcher, index) =>
+      !watcher.modules || watcher.modules.some(module => filter?.modules?.includes(module)) ? [index] : [],
+    )
+    for (const index of wanted) {
+      if (running[index].count++ === 0) running[index].stop = watchers[index].watch()
+    }
     let released = false
     return () => {
       if (released) return
       released = true
-      if (--listeners === 0) stopWatching.forEach(stop => stop())
+      for (const index of wanted) if (--running[index].count === 0) running[index].stop()
     }
   }
 
@@ -125,10 +164,11 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
     profile: createProfileApi(profileStore),
     accounts: createAccountsApi(accountsStore),
     balances: createBalancesApi(balancesStore),
-    transactions: notMigrated('transactions'),
+    transactions: createTransactionsApi(transactionsStore),
     budget: partlyMigrated<BudgetApi>('budget', {
       getSummary: () => legacyBudget.budget.loadSummary(),
       getStore: () => legacyBudget.loadStore(),
+      getConfig: () => legacyBudget.budget.loadConfig(),
     }),
     goals: createGoalsApi({ store: goalsStore, ids, clock }),
     taxes: createTaxesApi({ store: taxesStore, ids, clock }),
@@ -142,14 +182,19 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
     },
     calculations: partlyMigrated<CalculationsApi>(
       'calculations',
-      createCalculations({ ...legacyBudget, parse: csv => parseCSV(csv) }),
+      createCalculations({ ...legacyBudget, transactions: transactionsStore, parse: csv => parseCSV(csv) }),
     ),
     search: notMigrated('search'),
-    drive: notMigrated('drive'),
+    drive: createDriveApi({
+      transactions: transactionsStore,
+      taxes: taxesStore,
+      accounts: accountsStore,
+      profile: profileStore,
+    }),
     backups: notMigrated('backups'),
     health: notMigrated('health'),
     subscribe: (handler, filter) => {
-      const release = retain()
+      const release = retain(filter)
       const unsubscribeFeed = feed.subscribe(handler, filter)
       if (filter?.modules) {
         return () => {
