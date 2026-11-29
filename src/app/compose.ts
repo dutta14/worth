@@ -1,7 +1,6 @@
 import type { DomainApi } from '../api'
 import type { ChangeEvent } from '../api/events'
 import type { CalculationsApi } from '../api/modules/calculations'
-import type { ToolsApi } from '../api/modules/tools'
 import { err } from '../api/result'
 import { InMemoryChangeFeed } from '../data/changeFeed'
 import { createLegacyBudgetBridge } from '../data/legacy/budgetBridge'
@@ -11,6 +10,7 @@ import { createProfileRepository } from '../data/repositories/profile'
 import {
   createFiSimulationsRepository,
   createLeverageRepository,
+  createAllocationRatiosRepository,
   createPaydownLoansRepository,
   createSavingsOverridesRepository,
 } from '../data/repositories/tools'
@@ -75,6 +75,7 @@ export const compose = ({ fileStore, prefs, ids }: ComposeDeps): DomainApi => {
   const savingsOverridesStore = createSavingsOverridesRepository({ storage, emit })
   const leverageStore = createLeverageRepository({ storage, emit })
   const paydownLoansStore = createPaydownLoansRepository({ storage, emit })
+  const allocationRatiosStore = createAllocationRatiosRepository({ storage, emit })
   const legacyBudget = createLegacyBudgetBridge(() => loadBudgetStore(fileStore))
 
   // Files are watched only while someone listens, so an idle API holds no store subscriptions.
@@ -84,6 +85,7 @@ export const compose = ({ fileStore, prefs, ids }: ComposeDeps): DomainApi => {
     savingsOverridesStore.watch,
     leverageStore.watch,
     paydownLoansStore.watch,
+    allocationRatiosStore.watch,
   ]
   let listeners = 0
   let stopWatching: (() => void)[] = []
@@ -106,13 +108,14 @@ export const compose = ({ fileStore, prefs, ids }: ComposeDeps): DomainApi => {
     budget: notMigrated('budget'),
     goals: notMigrated('goals'),
     taxes: notMigrated('taxes'),
-    tools: partlyMigrated<ToolsApi>('tools', {
+    tools: {
       growthSettings,
       fiSimulations: createValueApi(fiSimulationsStore, 'tools', validateFiSimulations),
       savingsOverrides: createValueApi(savingsOverridesStore, 'tools', validateSavingsOverrides),
       leverage: createValueApi(leverageStore, 'tools'),
       paydownLoans: { ...createValueApi(paydownLoansStore, 'tools'), newId: () => ids.numeric() },
-    }),
+      allocationRatios: { ...createValueApi(allocationRatiosStore, 'tools'), newId: () => ids.unique() },
+    },
     calculations: partlyMigrated<CalculationsApi>(
       'calculations',
       createCalculations({ ...legacyBudget, parse: csv => parseCSV(csv) }),

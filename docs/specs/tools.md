@@ -5,22 +5,26 @@
 - **Last updated:** 2026-06-11
 
 ## Page summary
+
 - **Purpose:** Give the user access to three utility workflows: FI planning, savings-vs-growth analysis, and PDF-to-CSV extraction.
 - **Primary user:** A returning user actively planning FI, reconciling net worth changes, or converting statement PDFs into CSVs.
 - **When they use it:** When they open **Goals → Calculator**, **Net Worth → Growth**, or **Budget → Upload menu → PDF → CSV**.
 - **Success looks like:** The user leaves with a retirement savings target, a year-by-year net worth explanation, or a cleaned CSV they can copy/download.
 
 ## What this page includes
-| Area / feature | One-line purpose |
-|---|---|
-| Tools access model | Exposes tools as embedded experiences instead of a standalone page |
-| FI Calculator | Estimates annual savings needed to reach FI before retirement accounts unlock |
-| Growth Tracker | Explains year-over-year net worth change through savings and growth |
-| PDF → CSV | Converts selected table regions from PDFs into editable CSV output |
+
+| Area / feature               | One-line purpose                                                                        |
+| ---------------------------- | --------------------------------------------------------------------------------------- |
+| Tools access model           | Exposes tools as embedded experiences instead of a standalone page                      |
+| FI Calculator                | Estimates annual savings needed to reach FI before retirement accounts unlock           |
+| Growth Tracker               | Explains year-over-year net worth change through savings and growth                     |
+| PDF → CSV                    | Converts selected table regions from PDFs into editable CSV output                      |
 | Tools backup/export presence | Includes FI scenarios and Growth Tracker overrides in backup, restore, and export flows |
 
 ## Core user workflows
+
 ### Estimate FI readiness
+
 - **Start:** Open **Goals**, then switch to **Calculator**.
 - **User intent:** Understand how much to save each year to retire early.
 - **Steps:** Review the prefilled **Annual Expense** value, adjust **Inflation**, **Growth**, **Retire in**, **Plan until**, retirement-access years, and optional **Include GW liquid**, then review the result and breakdown.
@@ -28,6 +32,7 @@
 - **Notes:** The calculator can also expand **Year-by-year projection** for a more detailed runout view.
 
 ### Save and reuse an FI scenario
+
 - **Start:** Configure the FI Calculator.
 - **User intent:** Keep named versions of different FI assumptions.
 - **Steps:** Click **+ Save**, enter a **Simulation name**, click **Save**, then later reopen the saved chip or remove it with **×**.
@@ -35,6 +40,7 @@
 - **Notes:** Saving with an existing name replaces the older snapshot with that same name.
 
 ### Reconcile net worth growth by year
+
 - **Start:** Open **Net Worth**, then switch to **Growth**.
 - **User intent:** Understand whether yearly net worth change came from savings, investment growth, or missing manual inputs.
 - **Steps:** Review the default **Savings** view, switch to **Income** if needed, toggle **YoY change** between **$** and **%**, and click values or **—** to enter missing yearly amounts.
@@ -42,6 +48,7 @@
 - **Notes:** Some fields can only be edited when no budget-derived data exists for that year.
 
 ### Extract CSV from a PDF statement
+
 - **Start:** Enable **PDF → CSV** in **Settings → Labs**, then open **Budget** and choose **PDF → CSV** from the upload menu.
 - **User intent:** Pull transaction tables out of a PDF without manual retyping.
 - **Steps:** Upload or drop a PDF, navigate pages if needed, zoom in or out, drag a rectangle over a table region, clean the extracted table, then use **Copy CSV** or **Download .csv**.
@@ -49,6 +56,7 @@
 - **Notes:** Each new selection appends more rows to the same extracted table.
 
 ### Preserve tool data in backups
+
 - **Start:** Use saved FI scenarios or edit Growth Tracker override values.
 - **User intent:** Keep tool data included with the rest of the app's backup and restore flows.
 - **Steps:** Save scenarios or edits. Tool data is written to the data folder (e.g. `fi-simulations.json`, `savings-tracker-overrides.json`) and backed up as part of the ordinary file folder.
@@ -56,7 +64,9 @@
 - **Notes:** The PDF → CSV tool itself does not keep its own saved workspace.
 
 ## Exhaustive feature inventory
+
 ### Access and navigation
+
 - There is **no standalone Tools screen** in the current shipped product.
 - The legacy **Tools** destination sends the user to **Budget**.
 - Current entry points are:
@@ -67,6 +77,7 @@
 - Backup and restore language elsewhere in the app still refers to the **Tools** domain.
 
 ### FI Calculator
+
 - Primary labels and controls:
   - **Annual Expense**
   - **Use last year's ({amount})** when last year's expense can be inferred and differs from the current input
@@ -114,6 +125,7 @@
   - Bad or missing budget data fails softly instead of blocking the tool.
 
 ### Growth Tracker
+
 - Top controls:
   - **Savings** button
   - **Income** button
@@ -157,6 +169,7 @@
   - Gross income and taxes are always editable; net income and savings are only editable when no budget-derived data exists for that year.
 
 ### PDF → CSV
+
 - Access is gated by the **PDF → CSV** Labs toggle.
 - Budget entry labels:
   - Upload menu item: **PDF → CSV**
@@ -198,11 +211,13 @@
   - Selection is mouse-based only.
 
 ### Tools backup, export, and restore presence
+
 - Saved FI scenarios and Growth Tracker yearly overrides are treated as part of the product's **Tools** data domain.
 - That means they participate in GitHub backup status, sync progress, restore flows, and JSON export/import.
 - The PDF → CSV workspace is session-only and is not represented as saved tool data.
 
 ## Page-level states
+
 - **First-time / empty:**
   - There is no standalone Tools landing page.
   - FI Calculator falls back to generic defaults.
@@ -218,6 +233,7 @@
   - The PDF tool is blocked from the Budget upload menu unless **PDF → CSV** is turned on in **Labs**.
 
 ## Data and decisions
+
 - **User inputs captured:**
   - FI assumptions: annual expense, inflation, growth, retirement year, plan horizon, retirement-access years, GW liquid inclusion, scenario names
   - Growth Tracker overrides: yearly gross income, taxes, and sometimes net income or savings
@@ -237,6 +253,7 @@
   - App search exposes these utilities under the **Tools** category.
 
 ## Open questions / known gaps
+
 - The product still talks about **Tools** in search and backup flows even though there is no standalone Tools page.
 - **Change file** in the PDF tool resets the viewer back to the upload state, but the extracted table below is not cleared automatically. If the raw spec assumes a full reset, current shipped behavior is broader than that.
 - The Growth Tracker labels and hint text imply a clean separation between net income, savings, and growth, but the shipped calculation treats budget-derived **Net Income** as the positive-income total and then derives **Savings** by subtracting expenses. This is important but not obvious from the UI alone.

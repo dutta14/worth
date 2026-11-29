@@ -36,6 +36,13 @@ describe('compose', () => {
     expect(result.ok).toBe(false)
   })
 
+  it('hands out new ids for loans (milliseconds) and ratios (unique strings)', () => {
+    const { tools } = build()
+    expect(tools.paydownLoans.newId()).toBeGreaterThan(1_600_000_000_000)
+    const ratioIds = new Set([tools.allocationRatios.newId(), tools.allocationRatios.newId()])
+    expect(ratioIds.size).toBe(2)
+  })
+
   it('wires subscribe to a working change feed', () => {
     const handler = vi.fn()
     const unsubscribe = build().subscribe(handler)

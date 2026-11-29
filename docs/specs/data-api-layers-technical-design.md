@@ -7,13 +7,13 @@
 
 ## How to read this document
 
-| If you want to...                                | Read                                                          |
-| ------------------------------------------------ | ------------------------------------------------------------- |
-| Understand the idea in five minutes              | 1 and 2                                                       |
-| Know which API a screen must call                | 5 (the feature matrix), then the module in 7                  |
-| Build a module                                   | 6 (shared contracts), the module in 7, 8 (flows), 11 (tests)  |
-| Know where code and files go                     | 9 (folders), 10 (file format)                                 |
-| Know what to do next and when you are done       | The milestones document, and 12 (definition of done)          |
+| If you want to...                          | Read                                                         |
+| ------------------------------------------ | ------------------------------------------------------------ |
+| Understand the idea in five minutes        | 1 and 2                                                      |
+| Know which API a screen must call          | 5 (the feature matrix), then the module in 7                 |
+| Build a module                             | 6 (shared contracts), the module in 7, 8 (flows), 11 (tests) |
+| Know where code and files go               | 9 (folders), 10 (file format)                                |
+| Know what to do next and when you are done | The milestones document, and 12 (definition of done)         |
 
 The parent spec says **what** the five layers are and **why**. This document says **how**: concrete types, exact calls per feature, exact files, exact order of work. If the two disagree, the parent spec wins and this document has a bug; open an issue.
 
@@ -33,14 +33,14 @@ window.dispatchEvent(new Event('tools-changed'))
 
 The screen knows the file name, the file format, the default when the file is missing, how to tell other screens, and what to do when the read fails. Another client (desktop shell, phone, a second person in a shared folder) would have to copy all of it. Measured on `main`:
 
-| Fact                                                                                       | Number |
-| ------------------------------------------------------------------------------------------ | ------ |
-| Non-test files that call `useFileStore()`                                                  | 29 (16 `.tsx`: 12 components plus `DataContext`, `SafetyNetContext`, `LayoutContext`, `useImportWizard.tsx`) |
-| Non-test files that call a `FileStore` method directly                                     | 25     |
-| Direct `FileStore` method calls in those files                                             | 67     |
-| UI `.tsx` files that read or write data files themselves                                   | `FICalculator`, `SavingsGrowthTracker`, `PayDown` (and `DataContext`) |
-| `window` events used as a data bus                                                         | 7 names (`data-changed`, `budget-changed`, `tax-store-changed`, `allocation-changed`, `tools-changed`, `growth-settings-changed`, `labs-changed`) |
-| localStorage keys that hold settings                                                       | about 20 (see 10.4) |
+| Fact                                                     | Number                                                                                                                                            |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Non-test files that call `useFileStore()`                | 29 (16 `.tsx`: 12 components plus `DataContext`, `SafetyNetContext`, `LayoutContext`, `useImportWizard.tsx`)                                      |
+| Non-test files that call a `FileStore` method directly   | 25                                                                                                                                                |
+| Direct `FileStore` method calls in those files           | 67                                                                                                                                                |
+| UI `.tsx` files that read or write data files themselves | `FICalculator`, `SavingsGrowthTracker`, `PayDown` (and `DataContext`)                                                                             |
+| `window` events used as a data bus                       | 7 names (`data-changed`, `budget-changed`, `tax-store-changed`, `allocation-changed`, `tools-changed`, `growth-settings-changed`, `labs-changed`) |
+| localStorage keys that hold settings                     | about 20 (see 10.4)                                                                                                                               |
 
 The parent spec states "12 `.tsx` files call `useFileStore()`". That number counts components only. This document uses 29 (all files) and 16 (`.tsx`) so that the migration checklist in the milestones is complete. Section 15 lists this and other corrections.
 
@@ -62,18 +62,18 @@ The parent spec states "12 `.tsx` files call `useFileStore()`". That number coun
 
 ### Glossary
 
-| Term             | Meaning                                                                                                    |
-| ---------------- | ---------------------------------------------------------------------------------------------------------- |
-| Vault            | The user's data folder (what the code calls the data folder or `FileStore` root).                          |
-| Module           | A named slice of data and behavior: `accounts`, `balances`, `budget`, and so on (7).                        |
-| Domain API       | Layer 4. The only thing UI imports for data and rules. Lives in `src/api/`.                                |
-| Domain           | Layer 3. Rules, calculations, use cases. Lives in `src/domain/`.                                           |
-| Data Access API  | Layer 2. `<Module>Store` interfaces owned by the Domain, implemented by layer 1. `src/domain/ports/`.     |
-| Data layer       | Layer 1. Repositories (paths and codecs), middleware (safety), storage adapters. `src/data/`.              |
-| Storage port     | The byte-level interface to a folder: `read`, `write`, `delete`, `list`, `stat`. `src/data/storage/`.      |
-| Codec            | A pair `decode(bytes) -> value` and `encode(value) -> bytes` for one file.                                 |
-| Revision         | An opaque string that changes whenever a module's stored data changes. Used to detect stale writes.        |
-| Phase A / Phase B| Phase A: modules save whole values. Phase B: entity-level commands (deferred, with household work).        |
+| Term              | Meaning                                                                                               |
+| ----------------- | ----------------------------------------------------------------------------------------------------- |
+| Vault             | The user's data folder (what the code calls the data folder or `FileStore` root).                     |
+| Module            | A named slice of data and behavior: `accounts`, `balances`, `budget`, and so on (7).                  |
+| Domain API        | Layer 4. The only thing UI imports for data and rules. Lives in `src/api/`.                           |
+| Domain            | Layer 3. Rules, calculations, use cases. Lives in `src/domain/`.                                      |
+| Data Access API   | Layer 2. `<Module>Store` interfaces owned by the Domain, implemented by layer 1. `src/domain/ports/`. |
+| Data layer        | Layer 1. Repositories (paths and codecs), middleware (safety), storage adapters. `src/data/`.         |
+| Storage port      | The byte-level interface to a folder: `read`, `write`, `delete`, `list`, `stat`. `src/data/storage/`. |
+| Codec             | A pair `decode(bytes) -> value` and `encode(value) -> bytes` for one file.                            |
+| Revision          | An opaque string that changes whenever a module's stored data changes. Used to detect stale writes.   |
+| Phase A / Phase B | Phase A: modules save whole values. Phase B: entity-level commands (deferred, with household work).   |
 
 ---
 
@@ -174,71 +174,71 @@ How to read a row: the **UI** column is the component that exists today. The **D
 
 ### 5.1 Data page: accounts, balances
 
-| #  | Feature                          | UI today                                              | Domain API calls                                                              | Data Access API calls                                  | Repository / file                          |
-| -- | -------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------ |
-| 1  | Create, edit, archive an account | `Data.tsx`, `AccountForm`, `AccountsModal`, `AccountList`, `AccountRow` | `accounts.list()`, `accounts.replace(accounts)`                       | `AccountsStore.load()`, `.save(accounts, {expectedRevision})` | `accounts.json` (`Account[]`)      |
-| 2  | Account groups                   | `GroupManager`                                        | `accounts.replace(accounts)` (group is the `group` field of each account)     | as above                                               | as above                                   |
-| 3  | Edit balances by month           | `BalanceSpreadsheet`, `BalanceDetails`                | `balances.list()`, `balances.replace(entries)`                                | `BalancesStore.load()`, `.save(entries, opts)`         | `balances/{year}.csv`                      |
-| 4  | Balance charts, net worth        | `BalanceCharts`, `NetWorthSummary`, `MiniCharts`      | `accounts.list()`, `balances.list()`, `calculations.netWorth(...)`            | the two loads above                                    | as above                                   |
-| 5  | Import balances from CSV         | `Data.tsx` with `csvImport.parseCsvImport`            | `calculations.parseBalanceCsv(text, accounts, balances)` (pure), then `accounts.replace` + `balances.replace` | as above                          | as above                                   |
-| 6  | Export balances to CSV           | `csvExport.exportCsv`                                 | `calculations.formatBalanceCsv(accounts, balances)` (pure); download is UI    | none                                                   | none                                       |
+| #   | Feature                          | UI today                                                                | Domain API calls                                                                                              | Data Access API calls                                         | Repository / file             |
+| --- | -------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------- |
+| 1   | Create, edit, archive an account | `Data.tsx`, `AccountForm`, `AccountsModal`, `AccountList`, `AccountRow` | `accounts.list()`, `accounts.replace(accounts)`                                                               | `AccountsStore.load()`, `.save(accounts, {expectedRevision})` | `accounts.json` (`Account[]`) |
+| 2   | Account groups                   | `GroupManager`                                                          | `accounts.replace(accounts)` (group is the `group` field of each account)                                     | as above                                                      | as above                      |
+| 3   | Edit balances by month           | `BalanceSpreadsheet`, `BalanceDetails`                                  | `balances.list()`, `balances.replace(entries)`                                                                | `BalancesStore.load()`, `.save(entries, opts)`                | `balances/{year}.csv`         |
+| 4   | Balance charts, net worth        | `BalanceCharts`, `NetWorthSummary`, `MiniCharts`                        | `accounts.list()`, `balances.list()`, `calculations.netWorth(...)`                                            | the two loads above                                           | as above                      |
+| 5   | Import balances from CSV         | `Data.tsx` with `csvImport.parseCsvImport`                              | `calculations.parseBalanceCsv(text, accounts, balances)` (pure), then `accounts.replace` + `balances.replace` | as above                                                      | as above                      |
+| 6   | Export balances to CSV           | `csvExport.exportCsv`                                                   | `calculations.formatBalanceCsv(accounts, balances)` (pure); download is UI                                    | none                                                          | none                          |
 
 ### 5.2 Home, check-in, review, drive, search
 
-| #  | Feature                          | UI today                                              | Domain API calls                                                                                        | Data Access API calls                                                 | Repository / file                                            |
-| -- | -------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------ |
-| 7  | Monthly check-in strip and card  | `CheckInStrip`, `CheckInCard`, `checkInRequest.ts`    | `calculations.checkInState(accounts, balances, now)`, `balances.replace(...)`                           | `BalancesStore.save`                                                  | `balances/{year}.csv`                                        |
-| 8  | Check-in snooze                  | `checkInSnooze.ts`                                    | `PreferenceStore` (device-local): key `checkin-snooze`                                                  | none                                                                  | `localStorage` (not in the vault)                            |
-| 9  | Home cards (net worth, goals, allocation, spending) | `Home.tsx`, `GoalsPeek`, `AllocationBreakdown`, `SpendingPeek`, `SetupProgress` | `accounts.list()`, `balances.list()`, `goals.get()`, `profile.get()`, `budget.getSummary()`, `calculations.spendingTargetsLine(...)`, `calculations.allocationBreakdown(...)` | the loads for each module                           | `accounts.json`, `balances/*`, `goals.json`, `profile.json`, `budget/*`  |
-| 10 | Home card order, onboarding dismissed | `Home.tsx`                                       | `PreferenceStore`: `home-card-order`, `onboarding-dismissed`                                            | none                                                                  | `localStorage`                                               |
-| 11 | Annual Review                    | `AnnualReview`, `useAnnualReview`                     | `calculations.annualReview(year)` (a use case that loads what it needs), `subscribe({modules: ['budget','tools','accounts','balances']})` | `AccountsStore`, `BalancesStore`, `GoalsStore`, `ProfileStore`, `TransactionsStore`, `BudgetStore`, `ToolsStore.savingsOverrides` | as the stores above                                           |
-| 12 | Drive tree and file browser      | `Drive.tsx`, `buildBudgetTree.ts`                     | `drive.tree()`, `transactions.getMonth(month)`, `taxes.readDocument(...)`                               | `TransactionsStore`, `TaxStore`                                        | `transactions/**`, `taxes/**`                                |
-| 13 | Drive: rename a budget month     | `Drive.tsx` (L101-107)                                | `transactions.renameMonth(from, to, {replace})`                                                         | `TransactionsStore.saveMonths`, `.deleteMonth`, `BudgetStore.saveConfig` | `transactions/{yyyy}/{yyyy-mm}.csv`, `budget/categories.json` |
-| 14 | Drive: upload CSV (import wizard) | `useDriveUpload.ts`                                  | the import use cases in 5.3 (row 20)                                                                    | see row 20                                                            | see row 20                                                   |
-| 15 | Global search                    | `useSearchIndexData`, `searchIndex.ts`                | `search.indexData()` returns goals, accounts, categories, tax items, ratios; `buildIndex`/`search` stay pure and are re-exported as `calculations.search*` | `GoalsStore`, `AccountsStore`, `BudgetStore.config`, `TaxStore`, `ToolsStore.allocationRatios` | the files behind those stores                                 |
+| #   | Feature                                             | UI today                                                                        | Domain API calls                                                                                                                                                              | Data Access API calls                                                                                                             | Repository / file                                                       |
+| --- | --------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| 7   | Monthly check-in strip and card                     | `CheckInStrip`, `CheckInCard`, `checkInRequest.ts`                              | `calculations.checkInState(accounts, balances, now)`, `balances.replace(...)`                                                                                                 | `BalancesStore.save`                                                                                                              | `balances/{year}.csv`                                                   |
+| 8   | Check-in snooze                                     | `checkInSnooze.ts`                                                              | `PreferenceStore` (device-local): key `checkin-snooze`                                                                                                                        | none                                                                                                                              | `localStorage` (not in the vault)                                       |
+| 9   | Home cards (net worth, goals, allocation, spending) | `Home.tsx`, `GoalsPeek`, `AllocationBreakdown`, `SpendingPeek`, `SetupProgress` | `accounts.list()`, `balances.list()`, `goals.get()`, `profile.get()`, `budget.getSummary()`, `calculations.spendingTargetsLine(...)`, `calculations.allocationBreakdown(...)` | the loads for each module                                                                                                         | `accounts.json`, `balances/*`, `goals.json`, `profile.json`, `budget/*` |
+| 10  | Home card order, onboarding dismissed               | `Home.tsx`                                                                      | `PreferenceStore`: `home-card-order`, `onboarding-dismissed`                                                                                                                  | none                                                                                                                              | `localStorage`                                                          |
+| 11  | Annual Review                                       | `AnnualReview`, `useAnnualReview`                                               | `calculations.annualReview(year)` (a use case that loads what it needs), `subscribe({modules: ['budget','tools','accounts','balances']})`                                     | `AccountsStore`, `BalancesStore`, `GoalsStore`, `ProfileStore`, `TransactionsStore`, `BudgetStore`, `ToolsStore.savingsOverrides` | as the stores above                                                     |
+| 12  | Drive tree and file browser                         | `Drive.tsx`, `buildBudgetTree.ts`                                               | `drive.tree()`, `transactions.getMonth(month)`, `taxes.readDocument(...)`                                                                                                     | `TransactionsStore`, `TaxStore`                                                                                                   | `transactions/**`, `taxes/**`                                           |
+| 13  | Drive: rename a budget month                        | `Drive.tsx` (L101-107)                                                          | `transactions.renameMonth(from, to, {replace})`                                                                                                                               | `TransactionsStore.saveMonths`, `.deleteMonth`, `BudgetStore.saveConfig`                                                          | `transactions/{yyyy}/{yyyy-mm}.csv`, `budget/categories.json`           |
+| 14  | Drive: upload CSV (import wizard)                   | `useDriveUpload.ts`                                                             | the import use cases in 5.3 (row 20)                                                                                                                                          | see row 20                                                                                                                        | see row 20                                                              |
+| 15  | Global search                                       | `useSearchIndexData`, `searchIndex.ts`                                          | `search.indexData()` returns goals, accounts, categories, tax items, ratios; `buildIndex`/`search` stay pure and are re-exported as `calculations.search*`                    | `GoalsStore`, `AccountsStore`, `BudgetStore.config`, `TaxStore`, `ToolsStore.allocationRatios`                                    | the files behind those stores                                           |
 
 ### 5.3 Budget, transactions, import
 
-| #  | Feature                          | UI today                                                       | Domain API calls                                                                                  | Data Access API calls                                                              | Repository / file                                       |
-| -- | -------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| 16 | Budget spreadsheet (monthly, aggregated) | `Budget.tsx`, `BudgetTable`, `BudgetAggregatedView`, `useBudget` | `budget.getStore()`, `budget.saveStore(store)`, `transactions.listMonths()`                | `BudgetStore.loadConfig()`, `TransactionsStore.loadAll()`                          | `budget/categories.json`, `transactions/**`            |
-| 17 | Category groups and merge        | `CategoryGroupManager`, `useBudget`                            | `budget.saveConfig(config)`, `budget.mergeCategories(sources, target)` (rewrites months, retargets rules) | `BudgetStore.saveConfig`, `TransactionsStore.saveMonths`, `BudgetStore.saveRules`  | `budget/categories.json`, `transactions/**`, `budget/category-rules.json` |
-| 18 | Manual transaction entry         | `ManualTransactionEntry` -> `useBudget.addTransaction`          | `transactions.addTransaction(tx)`                                                                 | `TransactionsStore.loadMonth`, `.saveMonths`                                       | `transactions/{yyyy}/{yyyy-mm}.csv`                    |
-| 19 | Budget targets                   | `BudgetTargetCell`, `useBudgetTargets`                         | `budget.getTargets()`, `budget.saveTargets(targets)`                                              | `BudgetStore.loadTargets`, `.saveTargets`                                          | `budget/targets.json`                                  |
-| 20 | Import wizard (CSV in)           | `useImportWizard`, `wizardState`, `readFile`, `parseFile`, `commitImport` | `budget.import.loadFormats()`, `.saveFormats(updates)`, `.plan(files, mapping, options)` (pure), `.commit(plan)`, `.undo(record)` | `BudgetStore.loadFormats/saveFormats/loadRules`, `TransactionsStore.saveMonths`, `BudgetStore.saveConfig` | `budget/import-formats.json`, `transactions/**`, `budget/categories.json` |
-| 21 | Category rules (manage, apply)   | `useCategoryRules`, `TransactionImportTools`                   | `budget.rules.load()`, `.save(rules)`, `.recategorize(plan)`                                      | `BudgetStore.loadRules/saveRules`, `TransactionsStore.saveMonths`                  | `budget/category-rules.json`, `transactions/**`         |
-| 22 | Transactions page edit/delete    | `Transactions.tsx`                                             | `transactions.saveMonth(month, rows)`, `transactions.deleteMonth(month)`                          | `TransactionsStore.saveMonths`, `.deleteMonth`                                     | `transactions/**`                                      |
-| 23 | Cashflow, Sankey, summary        | `BudgetSummary`, `CashflowBarChart`, `CashflowSankey`          | `calculations.cashflow(store, period)`, `budget.saveSummary(summary)`                             | `BudgetStore.saveSummary` (derived cache)                                          | `budget/summary-cache.json`                            |
-| 24 | PDF to CSV                       | `PdfToCsv`, `pdfCsvUtils`                                      | none (in-memory PDF parse); hands the CSV text to the wizard (row 20). Gated by preference `lab-pdf-to-csv` | none                                                      | none                                                   |
+| #   | Feature                                  | UI today                                                                  | Domain API calls                                                                                                                  | Data Access API calls                                                                                     | Repository / file                                                         |
+| --- | ---------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| 16  | Budget spreadsheet (monthly, aggregated) | `Budget.tsx`, `BudgetTable`, `BudgetAggregatedView`, `useBudget`          | `budget.getStore()`, `budget.saveStore(store)`, `transactions.listMonths()`                                                       | `BudgetStore.loadConfig()`, `TransactionsStore.loadAll()`                                                 | `budget/categories.json`, `transactions/**`                               |
+| 17  | Category groups and merge                | `CategoryGroupManager`, `useBudget`                                       | `budget.saveConfig(config)`, `budget.mergeCategories(sources, target)` (rewrites months, retargets rules)                         | `BudgetStore.saveConfig`, `TransactionsStore.saveMonths`, `BudgetStore.saveRules`                         | `budget/categories.json`, `transactions/**`, `budget/category-rules.json` |
+| 18  | Manual transaction entry                 | `ManualTransactionEntry` -> `useBudget.addTransaction`                    | `transactions.addTransaction(tx)`                                                                                                 | `TransactionsStore.loadMonth`, `.saveMonths`                                                              | `transactions/{yyyy}/{yyyy-mm}.csv`                                       |
+| 19  | Budget targets                           | `BudgetTargetCell`, `useBudgetTargets`                                    | `budget.getTargets()`, `budget.saveTargets(targets)`                                                                              | `BudgetStore.loadTargets`, `.saveTargets`                                                                 | `budget/targets.json`                                                     |
+| 20  | Import wizard (CSV in)                   | `useImportWizard`, `wizardState`, `readFile`, `parseFile`, `commitImport` | `budget.import.loadFormats()`, `.saveFormats(updates)`, `.plan(files, mapping, options)` (pure), `.commit(plan)`, `.undo(record)` | `BudgetStore.loadFormats/saveFormats/loadRules`, `TransactionsStore.saveMonths`, `BudgetStore.saveConfig` | `budget/import-formats.json`, `transactions/**`, `budget/categories.json` |
+| 21  | Category rules (manage, apply)           | `useCategoryRules`, `TransactionImportTools`                              | `budget.rules.load()`, `.save(rules)`, `.recategorize(plan)`                                                                      | `BudgetStore.loadRules/saveRules`, `TransactionsStore.saveMonths`                                         | `budget/category-rules.json`, `transactions/**`                           |
+| 22  | Transactions page edit/delete            | `Transactions.tsx`                                                        | `transactions.saveMonth(month, rows)`, `transactions.deleteMonth(month)`                                                          | `TransactionsStore.saveMonths`, `.deleteMonth`                                                            | `transactions/**`                                                         |
+| 23  | Cashflow, Sankey, summary                | `BudgetSummary`, `CashflowBarChart`, `CashflowSankey`                     | `calculations.cashflow(store, period)`, `budget.saveSummary(summary)`                                                             | `BudgetStore.saveSummary` (derived cache)                                                                 | `budget/summary-cache.json`                                               |
+| 24  | PDF to CSV                               | `PdfToCsv`, `pdfCsvUtils`                                                 | none (in-memory PDF parse); hands the CSV text to the wizard (row 20). Gated by preference `lab-pdf-to-csv`                       | none                                                                                                      | none                                                                      |
 
 ### 5.4 Goals, taxes, allocation
 
-| #  | Feature                          | UI today                                                       | Domain API calls                                                                       | Data Access API calls                              | Repository / file                      |
-| -- | -------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------- |
-| 25 | Financial goals: create, edit, delete, copy, reorder, undo delete | `Goal.tsx`, `GoalFormModal`, `GoalsSection`, `GoalActionsMenu`, `GoalsContext` | `goals.get()`, `goals.replacePart('financial', goals)`                | `GoalsStore.load()`, `.savePart(part, value, opts)` | `goals.json` (`financialGoals`)       |
-| 26 | GW goals                         | `GwSection`, savings plan cards, `useGwGoals`                  | `goals.get()`, `goals.replacePart('gw', gwGoals)`                                      | as above                                           | `goals.json` (`gwGoals`)              |
-| 27 | Goal templates, compare, mixer   | `TemplatePicker`, `GoalCompareView`, `GoalMixer`               | templates: none (static). Compare: none. Mixer: `goals.replacePart(...)`              | as above                                           | `goals.json`                          |
-| 28 | Goal detail, lifecycle projection | `GoalDetail`, `GoalDetailedCard`, `LifecycleChart/Table`, `SavingsPlan`, `useGoalMetrics`, `useYearMonthlySaving` | `calculations.goalMetrics(goal, ctx)`, `calculations.lifecycle(goal, ctx)`, `calculations.requiredMonthlySaving(...)`, `budget.getSummary()` for annual savings, `goals.replacePart` to persist `projectedFIDateISO` | `GoalsStore`, `BudgetStore.loadSummary` | `goals.json`, `budget/summary-cache.json` |
-| 29 | Tax year checklist               | `Taxes.tsx`, `OwnerSection`, `TaxReturnSection`, `useTaxStore` | `taxes.listYears()`, `taxes.getYear(y)`, `taxes.saveYear(y, year)`, `taxes.deleteYear(y)` | `TaxStore.listYears/loadYear/saveYear/deleteYear`  | `taxes/{year}.json`                    |
-| 30 | Tax documents upload/download/remove | `Taxes.tsx`                                                | `taxes.putDocument(...)`, `taxes.readDocument(...)`, `taxes.removeDocument(...)`      | `TaxStore.writeFile/readFile/deleteFile`           | `taxes/{year}/files/{name}`            |
-| 31 | Tax templates                    | `Taxes.tsx`                                                    | `taxes.getTemplates()`, `taxes.saveTemplates(t)`                                       | `TaxStore.loadTemplates/saveTemplates`             | `taxes/templates.json`                 |
-| 32 | Allocation (breakdown, ratios, goals) | `Allocation.tsx`, `BreakdownSection`, `RatioBuilder`, `GoalSection`, `useAllocationData`, `useCustomRatios` | `tools.allocationRatios.get()`, `.replace(ratios)`, `calculations.allocationBreakdown(...)`, `calculations.ratioGoalPcts(...)` | `ToolsStore.allocationRatios.load/save` | `allocation.json`                      |
+| #   | Feature                                                           | UI today                                                                                                          | Domain API calls                                                                                                                                                                                                     | Data Access API calls                               | Repository / file                         |
+| --- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------- |
+| 25  | Financial goals: create, edit, delete, copy, reorder, undo delete | `Goal.tsx`, `GoalFormModal`, `GoalsSection`, `GoalActionsMenu`, `GoalsContext`                                    | `goals.get()`, `goals.replacePart('financial', goals)`                                                                                                                                                               | `GoalsStore.load()`, `.savePart(part, value, opts)` | `goals.json` (`financialGoals`)           |
+| 26  | GW goals                                                          | `GwSection`, savings plan cards, `useGwGoals`                                                                     | `goals.get()`, `goals.replacePart('gw', gwGoals)`                                                                                                                                                                    | as above                                            | `goals.json` (`gwGoals`)                  |
+| 27  | Goal templates, compare, mixer                                    | `TemplatePicker`, `GoalCompareView`, `GoalMixer`                                                                  | templates: none (static). Compare: none. Mixer: `goals.replacePart(...)`                                                                                                                                             | as above                                            | `goals.json`                              |
+| 28  | Goal detail, lifecycle projection                                 | `GoalDetail`, `GoalDetailedCard`, `LifecycleChart/Table`, `SavingsPlan`, `useGoalMetrics`, `useYearMonthlySaving` | `calculations.goalMetrics(goal, ctx)`, `calculations.lifecycle(goal, ctx)`, `calculations.requiredMonthlySaving(...)`, `budget.getSummary()` for annual savings, `goals.replacePart` to persist `projectedFIDateISO` | `GoalsStore`, `BudgetStore.loadSummary`             | `goals.json`, `budget/summary-cache.json` |
+| 29  | Tax year checklist                                                | `Taxes.tsx`, `OwnerSection`, `TaxReturnSection`, `useTaxStore`                                                    | `taxes.listYears()`, `taxes.getYear(y)`, `taxes.saveYear(y, year)`, `taxes.deleteYear(y)`                                                                                                                            | `TaxStore.listYears/loadYear/saveYear/deleteYear`   | `taxes/{year}.json`                       |
+| 30  | Tax documents upload/download/remove                              | `Taxes.tsx`                                                                                                       | `taxes.putDocument(...)`, `taxes.readDocument(...)`, `taxes.removeDocument(...)`                                                                                                                                     | `TaxStore.writeFile/readFile/deleteFile`            | `taxes/{year}/files/{name}`               |
+| 31  | Tax templates                                                     | `Taxes.tsx`                                                                                                       | `taxes.getTemplates()`, `taxes.saveTemplates(t)`                                                                                                                                                                     | `TaxStore.loadTemplates/saveTemplates`              | `taxes/templates.json`                    |
+| 32  | Allocation (breakdown, ratios, goals)                             | `Allocation.tsx`, `BreakdownSection`, `RatioBuilder`, `GoalSection`, `useAllocationData`, `useCustomRatios`       | `tools.allocationRatios.get()`, `.replace(ratios)`, `calculations.allocationBreakdown(...)`, `calculations.ratioGoalPcts(...)`                                                                                       | `ToolsStore.allocationRatios.load/save`             | `allocation.json`                         |
 
 ### 5.5 Tools, profile, settings
 
-| #  | Feature                          | UI today                                                       | Domain API calls                                                                       | Data Access API calls                          | Repository / file                         |
-| -- | -------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------- |
-| 33 | FI calculator and saved simulations | `FICalculator.tsx`                                          | `tools.fiSimulations.get()`, `.replace(sims)`, `calculations.fiProjection(input)`, `calculations.lastYearExpense(year)` | `ToolsStore.fiSimulations`, `BudgetStore`/`TransactionsStore` for expense | `fi-simulations.json`, `transactions/**` |
-| 34 | Savings growth tracker           | `SavingsGrowthTracker.tsx`                                     | `tools.savingsOverrides.get()`, `.replace(map)`, `calculations.savingsTracker(...)`    | `ToolsStore.savingsOverrides`                  | `savings-tracker-overrides.json`          |
-| 35 | Leverage planner                 | `LeverageGoal`, `useLeverage`                                  | `tools.leverage.get()`, `.replace(settings)`, `calculations.leverage(...)`             | `ToolsStore.leverage`                          | `leverage.json`                           |
-| 36 | Pay-down loans                   | `PayDown.tsx`                                                  | `tools.paydownLoans.get()`, `.replace(loans)`, `calculations.expectedSchedule(loan)`   | `ToolsStore.paydownLoans`                      | `paydown-loans.json`                      |
-| 37 | Growth settings                  | `GrowthSettingsPanel`, `useGrowthSettings`, `useGoalMetrics`   | `tools.growthSettings.get()`, `.update(patch)`, `.getOverride(kind, id)`, `.setOverride(kind, id, v)` | `PreferenceStore` (not a vault file)   | `localStorage`: `goal-growth-settings`, `goal-growth-override-<id>`, `gw-growth-override-<id>` |
-| 38 | Profile (name, avatar, birthday, partner) | `useProfile`, Settings, sidebar                         | `profile.get()`, `profile.update(patch)`                                               | `ProfileStore`                                 | `profile.json`                            |
-| 39 | Backups: list, restore           | `BackupsSection`, `SafetyNetContext`                           | `backups.list()`, `backups.restore(entry)`                                             | `BackupStore.list/restore`                     | `_backups/**`                             |
-| 40 | Safety banners: failed write, corrupt, external change, permission | `SafetyNetContext`, banner components      | `health.snapshot()`, `health.retryFailed()`, `health.resolveCorrupt(...)`, `health.resolveExternal(...)`, `health.reconnect()`, `health.checkExternal()`, `health.flush()` | `HealthStore.*`  | middleware state, `*.corrupt-*`, `_backups/**` |
-| 41 | Data folder (connect, disconnect) | `FolderPicker`, `DataFolderPane`                              | `VaultLocator.pick()/restore()/forget()` (platform port), then composition re-runs     | none                                           | IndexedDB handle record (platform)        |
-| 42 | Demo Mode                        | `demoMode.ts`, `FileStoreContext.enterDemo/exitDemo`           | `seedDemo(api, {clock, random})`: calls the same Domain API as the app                  | memory adapter below layer 1                   | in-memory only                            |
-| 43 | Labs, advanced, feature flags, theme | `LabsPane`, `AdvancedPane`, `FlagContext`, `SettingsContext` | `PreferenceStore` (labs flags, `allowCsvImport`, theme). Flags stay a separate subsystem (10.4) | none                              | `localStorage` + GitHub Contents API for `feature-flags.json` |
+| #   | Feature                                                            | UI today                                                     | Domain API calls                                                                                                                                                           | Data Access API calls                                                     | Repository / file                                                                              |
+| --- | ------------------------------------------------------------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| 33  | FI calculator and saved simulations                                | `FICalculator.tsx`                                           | `tools.fiSimulations.get()`, `.replace(sims)`, `calculations.fiProjection(input)`, `calculations.lastYearExpense(year)`                                                    | `ToolsStore.fiSimulations`, `BudgetStore`/`TransactionsStore` for expense | `fi-simulations.json`, `transactions/**`                                                       |
+| 34  | Savings growth tracker                                             | `SavingsGrowthTracker.tsx`                                   | `tools.savingsOverrides.get()`, `.replace(map)`, `calculations.savingsTracker(...)`                                                                                        | `ToolsStore.savingsOverrides`                                             | `savings-tracker-overrides.json`                                                               |
+| 35  | Leverage planner                                                   | `LeverageGoal`, `useLeverage`                                | `tools.leverage.get()`, `.replace(settings)`, `calculations.leverage(...)`                                                                                                 | `ToolsStore.leverage`                                                     | `leverage.json`                                                                                |
+| 36  | Pay-down loans                                                     | `PayDown.tsx`                                                | `tools.paydownLoans.get()`, `.replace(loans)`, `calculations.expectedSchedule(loan)`                                                                                       | `ToolsStore.paydownLoans`                                                 | `paydown-loans.json`                                                                           |
+| 37  | Growth settings                                                    | `GrowthSettingsPanel`, `useGrowthSettings`, `useGoalMetrics` | `tools.growthSettings.get()`, `.update(patch)`, `.getOverride(kind, id)`, `.setOverride(kind, id, v)`                                                                      | `PreferenceStore` (not a vault file)                                      | `localStorage`: `goal-growth-settings`, `goal-growth-override-<id>`, `gw-growth-override-<id>` |
+| 38  | Profile (name, avatar, birthday, partner)                          | `useProfile`, Settings, sidebar                              | `profile.get()`, `profile.update(patch)`                                                                                                                                   | `ProfileStore`                                                            | `profile.json`                                                                                 |
+| 39  | Backups: list, restore                                             | `BackupsSection`, `SafetyNetContext`                         | `backups.list()`, `backups.restore(entry)`                                                                                                                                 | `BackupStore.list/restore`                                                | `_backups/**`                                                                                  |
+| 40  | Safety banners: failed write, corrupt, external change, permission | `SafetyNetContext`, banner components                        | `health.snapshot()`, `health.retryFailed()`, `health.resolveCorrupt(...)`, `health.resolveExternal(...)`, `health.reconnect()`, `health.checkExternal()`, `health.flush()` | `HealthStore.*`                                                           | middleware state, `*.corrupt-*`, `_backups/**`                                                 |
+| 41  | Data folder (connect, disconnect)                                  | `FolderPicker`, `DataFolderPane`                             | `VaultLocator.pick()/restore()/forget()` (platform port), then composition re-runs                                                                                         | none                                                                      | IndexedDB handle record (platform)                                                             |
+| 42  | Demo Mode                                                          | `demoMode.ts`, `FileStoreContext.enterDemo/exitDemo`         | `seedDemo(api, {clock, random})`: calls the same Domain API as the app                                                                                                     | memory adapter below layer 1                                              | in-memory only                                                                                 |
+| 43  | Labs, advanced, feature flags, theme                               | `LabsPane`, `AdvancedPane`, `FlagContext`, `SettingsContext` | `PreferenceStore` (labs flags, `allowCsvImport`, theme). Flags stay a separate subsystem (10.4)                                                                            | none                                                                      | `localStorage` + GitHub Contents API for `feature-flags.json`                                  |
 
 Features 8, 10, 37, 41, 43 never touch the vault; they are listed so no reader wonders where they went.
 
@@ -298,15 +298,7 @@ export interface Snapshot<T> {
   readonly revision: Revision
 }
 
-export type ModuleName =
-  | 'profile'
-  | 'accounts'
-  | 'balances'
-  | 'transactions'
-  | 'budget'
-  | 'goals'
-  | 'taxes'
-  | 'tools'
+export type ModuleName = 'profile' | 'accounts' | 'balances' | 'transactions' | 'budget' | 'goals' | 'taxes' | 'tools'
 ```
 
 **Ids.** Today `Account.id`, `PaydownLoan.id`, `FinancialGoal.id`, `GwGoal.fiGoalId` are integers; the files keep integers (rule 9). The Domain API shows `EntityId` (string) for new code. The repository codec converts (`String(id)` out, `Number(id)` in) so the bytes on disk do not change. Balances have **no id on disk**: the CSV is `month,accountId,balance` and the in-memory id is regenerated on every load, so the Domain API identifies a balance by `(accountId, month)` and exposes no id.
@@ -527,9 +519,9 @@ export type BalancesStore = ValueStore<readonly Balance[]>
 
 **Files and codecs**
 
-| File                  | Shape                                           | Codec rules                                                                                                                             |
-| --------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `accounts.json`       | bare `Account[]` (ids are numbers on disk)      | decode: array or `[]`; encode: array. Today the whole-file loaders pass unknown fields through (golden test, M1); typed codecs would drop them, so from M3 each element keeps an `extra` bag. |
+| File                  | Shape                                               | Codec rules                                                                                                                                                                                                                                                                                                                                   |
+| --------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `accounts.json`       | bare `Account[]` (ids are numbers on disk)          | decode: array or `[]`; encode: array. Today the whole-file loaders pass unknown fields through (golden test, M1); typed codecs would drop them, so from M3 each element keeps an `extra` bag.                                                                                                                                                 |
 | `balances/{year}.csv` | header `month,accountId,balance`; one file per year | decode: list `balances/`, sort filenames ascending, skip header and short rows, skip non-finite accountId or balance, **assign nothing** (no ids). encode: group by year, write every year file, then delete year files that no longer have rows, **only after all writes succeeded**. From M7, unparseable rows are retained and re-emitted. |
 
 **Rules and invariants to preserve (all verified in code)**
@@ -578,8 +570,17 @@ flowchart LR
 
 ```ts
 // src/api/modules/transactions.ts  (types from src/pages/budget/types.ts)
-export interface Transaction { date: string; category: string; amount: number; description?: string }
-export interface MonthCsv { month: Month; csv: string; uploadedAt: string }
+export interface Transaction {
+  date: string
+  category: string
+  amount: number
+  description?: string
+}
+export interface MonthCsv {
+  month: Month
+  csv: string
+  uploadedAt: string
+}
 
 export interface TransactionsApi {
   listMonths(): Promise<Result<readonly Month[]>>
@@ -591,12 +592,36 @@ export interface TransactionsApi {
 }
 
 // src/api/modules/budget.ts
-export interface CategoryGroup { id: string; name: string; categories: string[]; type?: 'expense' | 'income' }
-export interface BudgetConfigData { version: number; years: number[]; categoryGroups: CategoryGroup[] }
-export interface BudgetSummary { annualSavings: number; saveRate: number; monthsOfData: number; totalIncome?: number; totalExpense?: number }
-export interface TargetEntry { from: string | null; monthly: number | null }
-export interface GroupTargetRecord { label?: string; history: TargetEntry[] }
-export interface BudgetTargetsFile { version: 1; groups: Record<string, GroupTargetRecord> }
+export interface CategoryGroup {
+  id: string
+  name: string
+  categories: string[]
+  type?: 'expense' | 'income'
+}
+export interface BudgetConfigData {
+  version: number
+  years: number[]
+  categoryGroups: CategoryGroup[]
+}
+export interface BudgetSummary {
+  annualSavings: number
+  saveRate: number
+  monthsOfData: number
+  totalIncome?: number
+  totalExpense?: number
+}
+export interface TargetEntry {
+  from: string | null
+  monthly: number | null
+}
+export interface GroupTargetRecord {
+  label?: string
+  history: TargetEntry[]
+}
+export interface BudgetTargetsFile {
+  version: 1
+  groups: Record<string, GroupTargetRecord>
+}
 
 export interface BudgetApi {
   /** Replaces loadBudgetStoreStrict: config plus every month CSV, or an error. Never an empty store on failure. */
@@ -655,14 +680,14 @@ export interface BudgetStore {
 
 **Files and codecs**
 
-| File                                   | Shape                                                                                  | Codec and rule notes                                                                                                                                                        |
-| -------------------------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `transactions/{yyyy}/{yyyy-mm}.csv`    | `Date,Category,Amount,Description`; existing column order kept on append                | Legacy parser requires Date, Category, Amount; Description optional. `mergeCsv` appends in existing column order, adds Description if absent, aborts before any write if headers cannot be merged. Extra columns are preserved by import and recategorize; **Unverified** for the Transactions page CSV builder (M6 task 6.2). |
-| `budget/categories.json`               | `{ version: 1, years: number[], categoryGroups: CategoryGroup[] }`                     | Accept legacy `incomeCategoryGroups` on read; always write `categoryGroups`. `version` defaults to 1 if absent. Normalization (dedupe within groups, ensure fallback groups, no category duplicated outside fallbacks, separate income and expense fallback categories) stays with the **Domain** (rule), the codec only parses. |
-| `budget/targets.json`                  | `{ version: 1, groups: { [groupId]: { label?, history: { from, monthly }[] } } }`      | Reject a specified version other than 1; drop malformed entries; last entry wins for duplicate `from`; history sorted ascending; max 9,999,999.99; negatives rejected.      |
-| `budget/import-formats.json`           | `{ schemaVersion: 1, mappings: SavedFormat[] }`                                         | A higher `schemaVersion` is `newer`; malformed is `corrupt`; both make saves refuse to overwrite. Maps to `UnsupportedVersion` and `Corrupt`.                              |
-| `budget/category-rules.json`           | `{ schemaVersion: 1, rules: CategoryRule[] }`                                           | All-or-nothing on malformed entries; unknown rule types are retained but not applied; same `newer`/`corrupt` handling.                                                     |
-| `budget/summary-cache.json`            | `{ annualSavings, saveRate, monthsOfData, totalIncome?, totalExpense? }`               | **Derived.** No version. Not backed up (`isBackupEligible` already excludes it). May be deleted at any time and is rebuilt by `useBudget` when the summary or months-with-data changes. Stale after a CSV edit until the next compute: today's behavior, kept (**Unverified** beyond that). |
+| File                                | Shape                                                                             | Codec and rule notes                                                                                                                                                                                                                                                                                                             |
+| ----------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `transactions/{yyyy}/{yyyy-mm}.csv` | `Date,Category,Amount,Description`; existing column order kept on append          | Legacy parser requires Date, Category, Amount; Description optional. `mergeCsv` appends in existing column order, adds Description if absent, aborts before any write if headers cannot be merged. Extra columns are preserved by import and recategorize; **Unverified** for the Transactions page CSV builder (M6 task 6.2).   |
+| `budget/categories.json`            | `{ version: 1, years: number[], categoryGroups: CategoryGroup[] }`                | Accept legacy `incomeCategoryGroups` on read; always write `categoryGroups`. `version` defaults to 1 if absent. Normalization (dedupe within groups, ensure fallback groups, no category duplicated outside fallbacks, separate income and expense fallback categories) stays with the **Domain** (rule), the codec only parses. |
+| `budget/targets.json`               | `{ version: 1, groups: { [groupId]: { label?, history: { from, monthly }[] } } }` | Reject a specified version other than 1; drop malformed entries; last entry wins for duplicate `from`; history sorted ascending; max 9,999,999.99; negatives rejected.                                                                                                                                                           |
+| `budget/import-formats.json`        | `{ schemaVersion: 1, mappings: SavedFormat[] }`                                   | A higher `schemaVersion` is `newer`; malformed is `corrupt`; both make saves refuse to overwrite. Maps to `UnsupportedVersion` and `Corrupt`.                                                                                                                                                                                    |
+| `budget/category-rules.json`        | `{ schemaVersion: 1, rules: CategoryRule[] }`                                     | All-or-nothing on malformed entries; unknown rule types are retained but not applied; same `newer`/`corrupt` handling.                                                                                                                                                                                                           |
+| `budget/summary-cache.json`         | `{ annualSavings, saveRate, monthsOfData, totalIncome?, totalExpense? }`          | **Derived.** No version. Not backed up (`isBackupEligible` already excludes it). May be deleted at any time and is rebuilt by `useBudget` when the summary or months-with-data changes. Stale after a CSV edit until the next compute: today's behavior, kept (**Unverified** beyond that).                                      |
 
 **Business rules to preserve (all in Domain, not in repositories)**
 
@@ -719,12 +744,19 @@ flowchart LR
 
 ```ts
 // src/api/modules/goals.ts (types from src/types.ts L5 and L41; unchanged)
-export interface GoalsData { financialGoals: FinancialGoal[]; gwGoals: GwGoal[] }
+export interface GoalsData {
+  financialGoals: FinancialGoal[]
+  gwGoals: GwGoal[]
+}
 export type GoalsPart = 'financial' | 'gw'
 
 export interface GoalsApi {
   get(): Promise<Result<Snapshot<GoalsData>>> // applies legacy migrations; missing file => empty arrays
-  replacePart(part: 'financial', goals: readonly FinancialGoal[], opts?: SaveOptions): Promise<Result<Snapshot<GoalsData>>>
+  replacePart(
+    part: 'financial',
+    goals: readonly FinancialGoal[],
+    opts?: SaveOptions,
+  ): Promise<Result<Snapshot<GoalsData>>>
   replacePart(part: 'gw', goals: readonly GwGoal[], opts?: SaveOptions): Promise<Result<Snapshot<GoalsData>>>
   importAll(data: GoalsData): Promise<Result<Snapshot<GoalsData>>> // migrates both parts (today only financial import migrates; gw import migration is Unverified, keep behavior)
 }
@@ -765,11 +797,34 @@ flowchart LR
 // src/api/modules/taxes.ts (types from src/pages/taxes/types.ts)
 export type TaxDocOwner = 'primary' | 'partner' | 'joint'
 export type ChecklistCategory = 'paystub' | 'account' | 'tax-return' | 'custom'
-export interface TaxDocFile { id: string; name: string; storedName?: string; ext: string; uploadedAt: string } // 'content' is never stored
-export interface TaxChecklistItem { id: string; label: string; owner: TaxDocOwner; category: ChecklistCategory; accountIds: EntityId[]; files: TaxDocFile[] }
-export interface TaxYear { items: TaxChecklistItem[] }
-export interface TaxTemplateItem { label: string; owner: TaxDocOwner; category: ChecklistCategory }
-export interface TaxTemplate { id: string; name: string; items: TaxTemplateItem[] }
+export interface TaxDocFile {
+  id: string
+  name: string
+  storedName?: string
+  ext: string
+  uploadedAt: string
+} // 'content' is never stored
+export interface TaxChecklistItem {
+  id: string
+  label: string
+  owner: TaxDocOwner
+  category: ChecklistCategory
+  accountIds: EntityId[]
+  files: TaxDocFile[]
+}
+export interface TaxYear {
+  items: TaxChecklistItem[]
+}
+export interface TaxTemplateItem {
+  label: string
+  owner: TaxDocOwner
+  category: ChecklistCategory
+}
+export interface TaxTemplate {
+  id: string
+  name: string
+  items: TaxTemplateItem[]
+}
 
 export interface TaxesApi {
   listYears(): Promise<Result<readonly number[]>> // newest first
@@ -778,7 +833,13 @@ export interface TaxesApi {
   deleteYear(year: number): Promise<Result<void>> // removes known item files, then the year file
   getTemplates(): Promise<Result<Snapshot<readonly TaxTemplate[]>>>
   saveTemplates(t: readonly TaxTemplate[], opts?: SaveOptions): Promise<Result<void>>
-  putDocument(input: { year: number; itemId: string; owner: TaxDocOwner; label: string; file: { name: string; bytes: ArrayBuffer } }): Promise<Result<TaxDocFile>>
+  putDocument(input: {
+    year: number
+    itemId: string
+    owner: TaxDocOwner
+    label: string
+    file: { name: string; bytes: ArrayBuffer }
+  }): Promise<Result<TaxDocFile>>
   readDocument(year: number, file: TaxDocFile): Promise<Result<ArrayBuffer | null>>
   removeDocument(year: number, itemId: string, fileId: string): Promise<Result<void>>
 }
@@ -864,14 +925,14 @@ export interface ToolsStore {
 
 #### 7.6.1 Persisted types (verbatim from the code)
 
-| Store                | File                             | Type and defaults                                                                                                                                                                              | Source today                                  |
-| -------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `fiSimulations`      | `fi-simulations.json`            | `FISim[]`, default `[]`. `FISim` has `name, annualExpense, inflationRate, growthRate, postBoundaryGrowth, boundaryYear, lastYear, retireYear, primary401kYear, partner401kYear, includeGwLiquid` and optional `corpusNeeded, gap`. **Identity is the trimmed name; no id.** | `FICalculator.tsx` ~L200-228                  |
-| `savingsOverrides`   | `savings-tracker-overrides.json` | `Record<number, ManualYearLog>`, default `{}`. `ManualYearLog { grossIncome?, taxes?, netIncome?, savings? }`. Keys are integer years, values finite numbers; `loadSavingsOverrides` already sanitizes but `SavingsGrowthTracker` bypasses it. | `savingsOverrides.ts`, `SavingsGrowthTracker.tsx` |
-| `leverage`           | `leverage.json`                  | `LeverageSettings { target: string; scenarios: LeverageScenario[]; mainAllocations: LeverageAllocation[]; currentScenarioName: string; chartStart: string }`, default `EMPTY_LEVERAGE_SETTINGS` (`target: ''`, empty arrays, `currentScenarioName: 'Current plan'`, `chartStart: ''`). Read as `Partial` and merged with defaults. String ids. | `useLeverage.ts`                              |
-| `paydownLoans`       | `paydown-loans.json`             | `PaydownLoan[]`, default `[]`. `{ id: number; type: 'loan' \| 'credit-card'; name; principal; annualRate; termMonths; startDate: string; linkedAccountId: number; monthlyPayment? }`. New id is `Date.now()`; linked account must be a liability account. | `PayDown.tsx`                                 |
-| `allocationRatios`   | `allocation.json`                | `CustomRatio[]`, default `[]` (`ALLOCATION_PATH`). Group count 2 to 6; a class belongs to one group at a time; goals are `GradualGoal` or `ConstantGoal`. Id: base-36 timestamp plus random suffix. | `allocation/utils.ts`, `constants.ts`          |
-| `growthSettings`     | localStorage `goal-growth-settings` | `GrowthSettings { preBoundaryGrowth, postBoundaryGrowth, ageBoundary, gwGrowth, inflation, retirementCap, nonRetirementBase, primaryRetirementAccessAge, partnerRetirementAccessAge }`, defaults `8, 6, 60, 8, 3, 6000, 6000, 59.5, 59.5`, clamped on load and update. Per-goal overrides: `goal-growth-override-<goalId>`, `gw-growth-override-<goalId>`. | `useGrowthSettings.ts`                         |
+| Store              | File                                | Type and defaults                                                                                                                                                                                                                                                                                                                                          | Source today                                      |
+| ------------------ | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `fiSimulations`    | `fi-simulations.json`               | `FISim[]`, default `[]`. `FISim` has `name, annualExpense, inflationRate, growthRate, postBoundaryGrowth, boundaryYear, lastYear, retireYear, primary401kYear, partner401kYear, includeGwLiquid` and optional `corpusNeeded, gap`. **Identity is the trimmed name; no id.**                                                                                | `FICalculator.tsx` ~L200-228                      |
+| `savingsOverrides` | `savings-tracker-overrides.json`    | `Record<number, ManualYearLog>`, default `{}`. `ManualYearLog { grossIncome?, taxes?, netIncome?, savings? }`. Keys are integer years, values finite numbers; `loadSavingsOverrides` already sanitizes but `SavingsGrowthTracker` bypasses it.                                                                                                             | `savingsOverrides.ts`, `SavingsGrowthTracker.tsx` |
+| `leverage`         | `leverage.json`                     | `LeverageSettings { target: string; scenarios: LeverageScenario[]; mainAllocations: LeverageAllocation[]; currentScenarioName: string; chartStart: string }`, default `EMPTY_LEVERAGE_SETTINGS` (`target: ''`, empty arrays, `currentScenarioName: 'Current plan'`, `chartStart: ''`). Read as `Partial` and merged with defaults. String ids.             | `useLeverage.ts`                                  |
+| `paydownLoans`     | `paydown-loans.json`                | `PaydownLoan[]`, default `[]`. `{ id: number; type: 'loan' \| 'credit-card'; name; principal; annualRate; termMonths; startDate: string; linkedAccountId: number; monthlyPayment? }`. New id is `Date.now()`; linked account must be a liability account.                                                                                                  | `PayDown.tsx`                                     |
+| `allocationRatios` | `allocation.json`                   | `CustomRatio[]`, default `[]` (`ALLOCATION_PATH`). Group count 2 to 6; a class belongs to one group at a time; goals are `GradualGoal` or `ConstantGoal`. Id: base-36 timestamp plus random suffix.                                                                                                                                                        | `allocation/utils.ts`, `constants.ts`             |
+| `growthSettings`   | localStorage `goal-growth-settings` | `GrowthSettings { preBoundaryGrowth, postBoundaryGrowth, ageBoundary, gwGrowth, inflation, retirementCap, nonRetirementBase, primaryRetirementAccessAge, partnerRetirementAccessAge }`, defaults `8, 6, 60, 8, 3, 6000, 6000, 59.5, 59.5`, clamped on load and update. Per-goal overrides: `goal-growth-override-<goalId>`, `gw-growth-override-<goalId>`. | `useGrowthSettings.ts`                            |
 
 **Calculations (Domain, pure):** `fiCalculations.ts`: `adjustForInflation`, `monthlySavingsNeeded`, `calculateFI(FICalcInput) -> FICalcResult | null` (null when the retirement duration is 0 or less). `savingsCalc.ts`: `delta(cur, prev)` (null when `prev` is 0). `useLeverage` internals: `computeAcquisition` and the current-ratio math move out of the hook. `PayDown`: `buildExpectedSchedule` (fixed loans use the standard payment formula; zero-rate divides principal by term; credit cards use the entered payment, max term or 600 months). `useAllocationData` in-hook math becomes exported pure functions.
 
@@ -898,7 +959,11 @@ export interface CalculationsApi {
   goalTotals(accounts: readonly Account[], balances: readonly Balance[]): { fi: number; gw: number }
   monthStatus(accounts: readonly Account[], balances: readonly Balance[], month: Month): MonthStatus
   checkInState(accounts: readonly Account[], balances: readonly Balance[], now: Date): CheckInState
-  parseBalanceCsv(text: string, accounts: readonly Account[], balances: readonly Balance[]): { accounts: Account[]; balances: Balance[] }
+  parseBalanceCsv(
+    text: string,
+    accounts: readonly Account[],
+    balances: readonly Balance[],
+  ): { accounts: Account[]; balances: Balance[] }
   formatBalanceCsv(accounts: readonly Account[], balances: readonly Balance[]): string
   goalMetrics(goal: FinancialGoal, ctx: GoalContext): GoalMetrics
   lifecycle(goal: FinancialGoal, ctx: GoalContext): Lifecycle
@@ -1191,22 +1256,22 @@ fixtures/vaults/                legacy-v0, legacy-v0-unknown-fields, future-majo
 
 ### 9.2 Where today's code goes
 
-| Today                                                                                                   | Becomes                                                                                          | Milestone |
-| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------- |
-| `src/utils/fileStoreTypes.ts`, `fileStore.ts`                                                           | `src/data/storage/adapters/browserFolder.ts` (wrapped first, then internals purified)            | 2, 8      |
-| `src/utils/memoryFileStore.ts`                                                                          | `src/data/storage/adapters/memory.ts`                                                            | 2         |
-| `src/utils/safetyNet.ts`, `backupManager.ts`, `corruptCopy.ts`, `handlePersistence.ts`                   | `src/data/middleware/safety/*`; `handlePersistence` to `src/platform/vaultLocator.ts`            | 8         |
-| `src/utils/balanceStorage.ts`, `csvUtils.ts`                                                            | `src/data/repositories/balances.ts` and `src/data/codecs/csv.ts`                                 | 4         |
-| `src/utils/storage.ts` (typed preferences)                                                              | `src/platform/preferenceStore.ts`                                                                | 3         |
-| `src/contexts/FileStoreContext.tsx`                                                                     | `src/app/` provider plus `platform/vaultLocator`; demo and e2e seeding move to `seedDemo`        | 2, 9      |
-| `src/contexts/DataContext.tsx`                                                                          | thin wrapper over `useModuleSnapshot`                                                            | 4         |
-| `src/contexts/SafetyNetContext.tsx`                                                                     | wrapper over `api.health` and `api.backups`                                                      | 8         |
-| `src/contexts/GoalsContext.tsx`                                                                         | UI state stays; I/O goes through `api.goals`                                                     | 5         |
-| `src/hooks/useProfile.ts`, `useLeverage.ts`, `useGrowthSettings.ts`                                     | `useModuleSnapshot('profile')`; calculations to `domain/calculations`                            | 3         |
-| `src/pages/tools/utils/*`, `src/pages/goal/utils/*Calculations*`, `goalMath`, `lifecycleProjection`      | `src/domain/calculations/*`                                                                      | 3, 4, 5   |
-| `src/pages/taxes/types.ts` (I/O helpers), `useTaxStore.ts`                                              | `src/data/repositories/taxes.ts`; Domain rules to `src/domain/modules/taxes`                     | 5         |
-| `src/pages/budget/utils/budgetStorage.ts`, `budgetTargetsStorage.ts`, `import/importStorage.ts`          | split: `src/data/repositories/budget.ts` and `src/domain/modules/budget`                         | 6         |
-| `src/pages/settings/demoMode.ts`                                                                        | `src/app/seedDemo.ts` (Domain API only)                                                          | 3 to 6, 9 |
+| Today                                                                                               | Becomes                                                                                   | Milestone |
+| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | --------- |
+| `src/utils/fileStoreTypes.ts`, `fileStore.ts`                                                       | `src/data/storage/adapters/browserFolder.ts` (wrapped first, then internals purified)     | 2, 8      |
+| `src/utils/memoryFileStore.ts`                                                                      | `src/data/storage/adapters/memory.ts`                                                     | 2         |
+| `src/utils/safetyNet.ts`, `backupManager.ts`, `corruptCopy.ts`, `handlePersistence.ts`              | `src/data/middleware/safety/*`; `handlePersistence` to `src/platform/vaultLocator.ts`     | 8         |
+| `src/utils/balanceStorage.ts`, `csvUtils.ts`                                                        | `src/data/repositories/balances.ts` and `src/data/codecs/csv.ts`                          | 4         |
+| `src/utils/storage.ts` (typed preferences)                                                          | `src/platform/preferenceStore.ts`                                                         | 3         |
+| `src/contexts/FileStoreContext.tsx`                                                                 | `src/app/` provider plus `platform/vaultLocator`; demo and e2e seeding move to `seedDemo` | 2, 9      |
+| `src/contexts/DataContext.tsx`                                                                      | thin wrapper over `useModuleSnapshot`                                                     | 4         |
+| `src/contexts/SafetyNetContext.tsx`                                                                 | wrapper over `api.health` and `api.backups`                                               | 8         |
+| `src/contexts/GoalsContext.tsx`                                                                     | UI state stays; I/O goes through `api.goals`                                              | 5         |
+| `src/hooks/useProfile.ts`, `useLeverage.ts`, `useGrowthSettings.ts`                                 | `useModuleSnapshot('profile')`; calculations to `domain/calculations`                     | 3         |
+| `src/pages/tools/utils/*`, `src/pages/goal/utils/*Calculations*`, `goalMath`, `lifecycleProjection` | `src/domain/calculations/*`                                                               | 3, 4, 5   |
+| `src/pages/taxes/types.ts` (I/O helpers), `useTaxStore.ts`                                          | `src/data/repositories/taxes.ts`; Domain rules to `src/domain/modules/taxes`              | 5         |
+| `src/pages/budget/utils/budgetStorage.ts`, `budgetTargetsStorage.ts`, `import/importStorage.ts`     | split: `src/data/repositories/budget.ts` and `src/domain/modules/budget`                  | 6         |
+| `src/pages/settings/demoMode.ts`                                                                    | `src/app/seedDemo.ts` (Domain API only)                                                   | 3 to 6, 9 |
 
 Move with `git mv` in a PR that contains **only moves and import-path fixes**, then change behavior in a second PR. Reviewers can then verify the move with `git diff -M`.
 
@@ -1216,29 +1281,29 @@ Move with `git mv` in a PR that contains **only moves and import-path fixes**, t
 
 ### 10.1 Layout (complete and verified)
 
-| Path                                       | Module        | Shape                                                              | Derived? |
-| ------------------------------------------ | ------------- | ------------------------------------------------------------------ | -------- |
-| `worth.json`                               | all (new, M7) | manifest                                                           | no       |
-| `profile.json`                             | profile       | `Profile`                                                          | no       |
-| `accounts.json`                            | accounts      | `Account[]`                                                        | no       |
-| `balances/{year}.csv`                      | balances      | `month,accountId,balance`                                          | no       |
-| `transactions/{year}/{yyyy-mm}.csv`        | transactions  | `Date,Category,Amount,Description`                                 | no       |
-| `budget/categories.json`                   | budget        | `{ version: 1, years, categoryGroups }`                            | no       |
-| `budget/targets.json`                      | budget        | `{ version: 1, groups }`                                           | no       |
-| `budget/import-formats.json`               | budget        | `{ schemaVersion: 1, mappings }`                                   | no       |
-| `budget/category-rules.json`               | budget        | `{ schemaVersion: 1, rules }`                                      | no       |
-| `budget/summary-cache.json`                | budget        | `BudgetSummary`                                                    | **yes**  |
-| `goals.json`                               | goals         | `{ financialGoals, gwGoals }`                                      | no       |
-| `taxes/{year}.json`                        | taxes         | `TaxYear`                                                          | no       |
-| `taxes/templates.json`                     | taxes         | `TaxTemplate[]`                                                    | no       |
-| `taxes/{year}/files/{name}`                | taxes         | binary                                                             | no       |
-| `allocation.json`                          | tools         | `CustomRatio[]`                                                    | no       |
-| `fi-simulations.json`                      | tools         | `FISim[]`                                                          | no       |
-| `savings-tracker-overrides.json`           | tools         | `Record<number, ManualYearLog>`                                    | no       |
-| `leverage.json`                            | tools         | `LeverageSettings`                                                 | no       |
-| `paydown-loans.json`                       | tools         | `PaydownLoan[]`                                                    | no       |
-| `_backups/**`                              | health        | copies of the above                                                | yes      |
-| `*.corrupt-<stamp>`                        | health        | preserved unreadable bytes                                         | yes      |
+| Path                                | Module        | Shape                                   | Derived? |
+| ----------------------------------- | ------------- | --------------------------------------- | -------- |
+| `worth.json`                        | all (new, M7) | manifest                                | no       |
+| `profile.json`                      | profile       | `Profile`                               | no       |
+| `accounts.json`                     | accounts      | `Account[]`                             | no       |
+| `balances/{year}.csv`               | balances      | `month,accountId,balance`               | no       |
+| `transactions/{year}/{yyyy-mm}.csv` | transactions  | `Date,Category,Amount,Description`      | no       |
+| `budget/categories.json`            | budget        | `{ version: 1, years, categoryGroups }` | no       |
+| `budget/targets.json`               | budget        | `{ version: 1, groups }`                | no       |
+| `budget/import-formats.json`        | budget        | `{ schemaVersion: 1, mappings }`        | no       |
+| `budget/category-rules.json`        | budget        | `{ schemaVersion: 1, rules }`           | no       |
+| `budget/summary-cache.json`         | budget        | `BudgetSummary`                         | **yes**  |
+| `goals.json`                        | goals         | `{ financialGoals, gwGoals }`           | no       |
+| `taxes/{year}.json`                 | taxes         | `TaxYear`                               | no       |
+| `taxes/templates.json`              | taxes         | `TaxTemplate[]`                         | no       |
+| `taxes/{year}/files/{name}`         | taxes         | binary                                  | no       |
+| `allocation.json`                   | tools         | `CustomRatio[]`                         | no       |
+| `fi-simulations.json`               | tools         | `FISim[]`                               | no       |
+| `savings-tracker-overrides.json`    | tools         | `Record<number, ManualYearLog>`         | no       |
+| `leverage.json`                     | tools         | `LeverageSettings`                      | no       |
+| `paydown-loans.json`                | tools         | `PaydownLoan[]`                         | no       |
+| `_backups/**`                       | health        | copies of the above                     | yes      |
+| `*.corrupt-<stamp>`                 | health        | preserved unreadable bytes              | yes      |
 
 Source of truth for this table: the stores above plus `CONTRIBUTING.md` "File layout". M1 turns it into a field-level document generated from the golden fixtures.
 
@@ -1256,7 +1321,16 @@ Source of truth for this table: the stores above plus `CONTRIBUTING.md` "File la
 ```json
 {
   "formatVersion": { "major": 1, "minor": 0 },
-  "modules": { "accounts": 1, "balances": 1, "budget": 1, "goals": 1, "taxes": 1, "tools": 1, "profile": 1, "transactions": 1 },
+  "modules": {
+    "accounts": 1,
+    "balances": 1,
+    "budget": 1,
+    "goals": 1,
+    "taxes": 1,
+    "tools": 1,
+    "profile": 1,
+    "transactions": 1
+  },
   "createdBy": "worth-web 1.x",
   "createdAt": "2026-12-01T00:00:00.000Z"
 }
@@ -1266,28 +1340,28 @@ A folder without `worth.json` is format 0, exactly what the app writes today. Th
 
 ### 10.4 Device-local preferences (not in the vault)
 
-| Key                                                                         | Owner                       | Via             |
-| --------------------------------------------------------------------------- | --------------------------- | --------------- |
-| `storage-schema-version`                                                    | preference migration        | `PreferenceStore` |
-| `darkMode`, `accentTheme`, legacy `fiTheme`, `allowCsvImport`                | `SettingsContext`           | `PreferenceStore` |
-| `goal-view-mode`, `home-card-order`, `sidebar-open-groups`, `onboarding-dismissed`, `checkin-snooze`, `lab-pdf-to-csv` | UI | `PreferenceStore` |
-| `goal-growth-settings`, `goal-growth-override-<id>`, `gw-growth-override-<id>` | `tools.growthSettings`      | `PreferenceStore` |
-| `flag-client-id`, `flag-overrides`, `flag-rollout-cache`                     | `FlagContext`               | stays in `src/flags` (separate subsystem, not part of this work) |
-| `_demoMode`, `_e2eMode`, `__e2eSeedData`                                     | `FileStoreContext`          | composition root only |
+| Key                                                                                                                    | Owner                  | Via                                                              |
+| ---------------------------------------------------------------------------------------------------------------------- | ---------------------- | ---------------------------------------------------------------- |
+| `storage-schema-version`                                                                                               | preference migration   | `PreferenceStore`                                                |
+| `darkMode`, `accentTheme`, legacy `fiTheme`, `allowCsvImport`                                                          | `SettingsContext`      | `PreferenceStore`                                                |
+| `goal-view-mode`, `home-card-order`, `sidebar-open-groups`, `onboarding-dismissed`, `checkin-snooze`, `lab-pdf-to-csv` | UI                     | `PreferenceStore`                                                |
+| `goal-growth-settings`, `goal-growth-override-<id>`, `gw-growth-override-<id>`                                         | `tools.growthSettings` | `PreferenceStore`                                                |
+| `flag-client-id`, `flag-overrides`, `flag-rollout-cache`                                                               | `FlagContext`          | stays in `src/flags` (separate subsystem, not part of this work) |
+| `_demoMode`, `_e2eMode`, `__e2eSeedData`                                                                               | `FileStoreContext`     | composition root only                                            |
 
 `src/utils/storage.ts` is already the typed accessor and the ESLint rule's exemption. It becomes the web `PreferenceStore`. E2E mode currently mirrors data into legacy localStorage keys (`data-accounts`, `user-profile`, ...; `FileStoreContext.tsx` L346 and nearby); those mirrors are test-only and are removed with `FileStoreContext` in M9 after `e2e` seeding moves to the Domain API.
 
 ### 10.5 Events replaced by the change feed
 
-| Today (`window` event)       | Dispatched by                                                           | Listened by                                              | Becomes                                                                 |
-| ---------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `data-changed`               | `SafetyNetContext`, `useAnnualReview`                                    | `DataContext`, annual review                             | `ChangeEvent{module:'accounts'\|'balances', cause}`                     |
-| `budget-changed`             | `budgetStorage` (config, store, months), `TransactionImportTools.adopt`  | Budget, Transactions, import tools, annual review        | `ChangeEvent{module:'budget'\|'transactions'}`                          |
-| `tax-store-changed`          | `useTaxStore`                                                            | none found in scoped code (**Unverified** for the rest)   | `ChangeEvent{module:'taxes'}`                                           |
-| `allocation-changed`         | `allocation/utils.ts` after save                                         | allocation (which also uses `subscribe`)                 | `ChangeEvent{module:'tools', scope:'allocationRatios'}`                 |
-| `tools-changed`              | `FICalculator`, `SavingsGrowthTracker`, `useLeverage`                    | planning, annual review                                  | `ChangeEvent{module:'tools', scope}` for all five stores                |
-| `growth-settings-changed`    | `useGrowthSettings`                                                      | same-hook sync                                           | `PreferenceStore.subscribe` (preferences event, `module:'preferences'`) |
-| `labs-changed`               | `LabsPane`                                                               | lab consumers                                            | `PreferenceStore.subscribe`                                             |
+| Today (`window` event)    | Dispatched by                                                           | Listened by                                             | Becomes                                                                 |
+| ------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `data-changed`            | `SafetyNetContext`, `useAnnualReview`                                   | `DataContext`, annual review                            | `ChangeEvent{module:'accounts'\|'balances', cause}`                     |
+| `budget-changed`          | `budgetStorage` (config, store, months), `TransactionImportTools.adopt` | Budget, Transactions, import tools, annual review       | `ChangeEvent{module:'budget'\|'transactions'}`                          |
+| `tax-store-changed`       | `useTaxStore`                                                           | none found in scoped code (**Unverified** for the rest) | `ChangeEvent{module:'taxes'}`                                           |
+| `allocation-changed`      | `allocation/utils.ts` after save                                        | allocation (which also uses `subscribe`)                | `ChangeEvent{module:'tools', scope:'allocationRatios'}`                 |
+| `tools-changed`           | `FICalculator`, `SavingsGrowthTracker`, `useLeverage`                   | planning, annual review                                 | `ChangeEvent{module:'tools', scope}` for all five stores                |
+| `growth-settings-changed` | `useGrowthSettings`                                                     | same-hook sync                                          | `PreferenceStore.subscribe` (preferences event, `module:'preferences'`) |
+| `labs-changed`            | `LabsPane`                                                              | lab consumers                                           | `PreferenceStore.subscribe`                                             |
 
 Browser events stay (they are not data events): `storage`, `focus`, `visibilitychange`, `pagehide`, `beforeunload`, `resize`, `keydown`. Focus, visibility and page hide move behind the `Lifecycle` port.
 
@@ -1295,16 +1369,16 @@ Browser events stay (they are not data events): `storage`, `focus`, `visibilityc
 
 ## 11. Testing strategy
 
-| Level                    | What it proves                                                                                                   | Where                                         |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| Pure unit                | Calculations and rules, with `Clock` and `IdGenerator` faked                                                      | next to the code in `src/domain/**`           |
-| Codec unit               | decode/encode round-trip, unknown fields, legacy shapes, unparseable rows                                          | `src/data/codecs/*.test.ts`                   |
-| Repository + memory port | A store does what the Layer 2 contract says, on the memory adapter                                                 | `src/data/repositories/*.test.ts`             |
-| **Domain API conformance** | The same scenarios (data files) pass against **every** implementation of the API                                | `src/api/conformance/` + `fixtures/scenarios` |
-| **Golden vault**         | A folder written before this work loads unchanged and round-trips byte-stable; a folder written after loads in the old app | `fixtures/vaults/*`, test in `src/data/golden.test.ts` |
-| Fault injection          | Failing writes, quota, permission loss, held corrupt/stale files behave as specified                               | `src/data/faults.test.ts`                     |
-| Enforcement              | Dependency graph, path literal, event name tests                                                                   | `src/enforcement/*.test.ts`                   |
-| e2e (existing)           | Playwright suites keep passing unmodified (`e2e/*.spec.ts`)                                                        | `e2e/`                                        |
+| Level                      | What it proves                                                                                                             | Where                                                  |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Pure unit                  | Calculations and rules, with `Clock` and `IdGenerator` faked                                                               | next to the code in `src/domain/**`                    |
+| Codec unit                 | decode/encode round-trip, unknown fields, legacy shapes, unparseable rows                                                  | `src/data/codecs/*.test.ts`                            |
+| Repository + memory port   | A store does what the Layer 2 contract says, on the memory adapter                                                         | `src/data/repositories/*.test.ts`                      |
+| **Domain API conformance** | The same scenarios (data files) pass against **every** implementation of the API                                           | `src/api/conformance/` + `fixtures/scenarios`          |
+| **Golden vault**           | A folder written before this work loads unchanged and round-trips byte-stable; a folder written after loads in the old app | `fixtures/vaults/*`, test in `src/data/golden.test.ts` |
+| Fault injection            | Failing writes, quota, permission loss, held corrupt/stale files behave as specified                                       | `src/data/faults.test.ts`                              |
+| Enforcement                | Dependency graph, path literal, event name tests                                                                           | `src/enforcement/*.test.ts`                            |
+| e2e (existing)             | Playwright suites keep passing unmodified (`e2e/*.spec.ts`)                                                                | `e2e/`                                                 |
 
 ### 11.1 Conformance scenario format
 
@@ -1325,12 +1399,12 @@ Browser events stay (they are not data events): `storage`, `focus`, `visibilityc
 
 ### 11.2 Golden vaults (M1, before any code moves)
 
-| Fixture                       | Contains                                                                        | Asserts                                                           |
-| ----------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `legacy-v0`                   | Every file in 10.1 with realistic data, produced by `demoMode.ts` with a fixed seed | load, save with no edits, bytes identical (excluding derived files) |
-| `legacy-v0-unknown-fields`    | Same plus extra fields on accounts, goals, loans                                 | extras survive a round trip (**fails until M7**; marked `skip` with the milestone number) |
-| `future-major`                | `worth.json` with major 99                                                       | every module read-only, `UnsupportedVersion` on write (M7)        |
-| `corrupt-accounts`, `corrupt-budget`, `corrupt-csv` | One unreadable file each                                           | `Corrupt` error, `*.corrupt-*` copy written, no overwrite          |
+| Fixture                                             | Contains                                                                            | Asserts                                                                                   |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `legacy-v0`                                         | Every file in 10.1 with realistic data, produced by `demoMode.ts` with a fixed seed | load, save with no edits, bytes identical (excluding derived files)                       |
+| `legacy-v0-unknown-fields`                          | Same plus extra fields on accounts, goals, loans                                    | extras survive a round trip (**fails until M7**; marked `skip` with the milestone number) |
+| `future-major`                                      | `worth.json` with major 99                                                          | every module read-only, `UnsupportedVersion` on write (M7)                                |
+| `corrupt-accounts`, `corrupt-budget`, `corrupt-csv` | One unreadable file each                                                            | `Corrupt` error, `*.corrupt-*` copy written, no overwrite                                 |
 
 ---
 
@@ -1338,17 +1412,17 @@ Browser events stay (they are not data events): `storage`, `focus`, `visibilityc
 
 ### 12.1 What the UI does with each error code
 
-| Code                 | Screen behavior                                                                                  |
-| -------------------- | ------------------------------------------------------------------------------------------------ |
-| `Validation`         | Show the message next to the field; nothing was saved.                                           |
-| `NotFound`           | Treat as empty only where the Domain says the default applies; otherwise show "not found".      |
-| `Conflict`/`Stale`   | Show the existing reload-or-keep banner; never silently overwrite.                               |
-| `Corrupt`            | Empty state, save disabled, banner from `health.snapshot()`.                                     |
-| `UnsupportedVersion` | Read-only mode with "update the app" notice.                                                     |
-| `PermissionLost`     | Existing reconnect banner (`health.reconnect()`).                                                |
-| `StorageFull`        | Existing failed-write banner with retry.                                                         |
-| `Unavailable`        | "No data folder connected" flow, or retry.                                                       |
-| `Internal`           | Log with `console.error`, show a generic failure toast.                                          |
+| Code                 | Screen behavior                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------ |
+| `Validation`         | Show the message next to the field; nothing was saved.                                     |
+| `NotFound`           | Treat as empty only where the Domain says the default applies; otherwise show "not found". |
+| `Conflict`/`Stale`   | Show the existing reload-or-keep banner; never silently overwrite.                         |
+| `Corrupt`            | Empty state, save disabled, banner from `health.snapshot()`.                               |
+| `UnsupportedVersion` | Read-only mode with "update the app" notice.                                               |
+| `PermissionLost`     | Existing reconnect banner (`health.reconnect()`).                                          |
+| `StorageFull`        | Existing failed-write banner with retry.                                                   |
+| `Unavailable`        | "No data folder connected" flow, or retry.                                                 |
+| `Internal`           | Log with `console.error`, show a generic failure toast.                                    |
 
 ### 12.2 Definition of done for **every** PR
 
@@ -1362,14 +1436,14 @@ Browser events stay (they are not data events): `storage`, `focus`, `visibilityc
 
 ### 12.3 Intentional behavior changes (the complete list)
 
-| Change                                                                                      | Milestone | Why                                                                                          |
-| ------------------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------- |
-| FI simulations and savings overrides disable save when their load failed                    | 3         | Rule 6. Today a failed read yields `[]` and a later save overwrites the file.                |
-| `tools-changed` semantics unified (pay-down and profile now notify)                          | 3         | One feed; fixes stale views.                                                                 |
-| Tax document: write bytes, then metadata, both awaited                                       | 5         | Removes orphan binaries and metadata without bytes.                                          |
-| Demo data deterministic                                                                      | 3 to 6    | Seeded `random` port.                                                                        |
-| Unparseable CSV rows are preserved; unknown fields stay preserved (guarded by the M1 test)   | 3 to 7    | Compatibility rules 1 and 2.                                                                 |
-| `worth.json` appears in the folder                                                           | 7         | Format versioning.                                                                           |
+| Change                                                                                     | Milestone | Why                                                                           |
+| ------------------------------------------------------------------------------------------ | --------- | ----------------------------------------------------------------------------- |
+| FI simulations and savings overrides disable save when their load failed                   | 3         | Rule 6. Today a failed read yields `[]` and a later save overwrites the file. |
+| `tools-changed` semantics unified (pay-down and profile now notify)                        | 3         | One feed; fixes stale views.                                                  |
+| Tax document: write bytes, then metadata, both awaited                                     | 5         | Removes orphan binaries and metadata without bytes.                           |
+| Demo data deterministic                                                                    | 3 to 6    | Seeded `random` port.                                                         |
+| Unparseable CSV rows are preserved; unknown fields stay preserved (guarded by the M1 test) | 3 to 7    | Compatibility rules 1 and 2.                                                  |
+| `worth.json` appears in the folder                                                         | 7         | Format versioning.                                                            |
 
 Anything not on this list that changes behavior is a bug in the PR.
 
@@ -1412,37 +1486,37 @@ Fail if the literals `'data-changed'`, `'budget-changed'`, `'tax-store-changed'`
 
 ### 14.1 Decisions made in this document
 
-| #  | Decision                                                                                                      | Why                                                                                           |
-| -- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| D1 | Phase A (whole-value replace) only; no entity commands                                                        | Parent spec default; keeps the milestones behavior-preserving.                                |
-| D2 | `DataContext`, `GoalsContext` stay as thin React wrappers                                                     | 20+ consumers keep working; smaller PRs.                                                      |
-| D3 | `drive` and `calculations.annualReview` are read use cases in the Domain API                                  | They span modules; each client must agree on the numbers (parent decision 5).                 |
-| D4 | Growth settings stay device-local                                                                              | No format change in this work.                                                                |
-| D5 | IDs: integers on disk, `EntityId` string in the API                                                            | Keeps format stable (rule 9); opaque ids prepare for collision-free ids later.                |
-| D6 | Layout folders as in 9.1 (`src/api`, `src/domain`, `src/data`)                                                  | Matches the parent spec's suggested folders.                                                  |
-| D7 | The one-store-two-loaders pattern (`loadBudgetStore` vs `Strict`) collapses into strict `Result`               | Rule 6.                                                                                       |
+| #   | Decision                                                                                         | Why                                                                            |
+| --- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| D1  | Phase A (whole-value replace) only; no entity commands                                           | Parent spec default; keeps the milestones behavior-preserving.                 |
+| D2  | `DataContext`, `GoalsContext` stay as thin React wrappers                                        | 20+ consumers keep working; smaller PRs.                                       |
+| D3  | `drive` and `calculations.annualReview` are read use cases in the Domain API                     | They span modules; each client must agree on the numbers (parent decision 5).  |
+| D4  | Growth settings stay device-local                                                                | No format change in this work.                                                 |
+| D5  | IDs: integers on disk, `EntityId` string in the API                                              | Keeps format stable (rule 9); opaque ids prepare for collision-free ids later. |
+| D6  | Layout folders as in 9.1 (`src/api`, `src/domain`, `src/data`)                                   | Matches the parent spec's suggested folders.                                   |
+| D7  | The one-store-two-loaders pattern (`loadBudgetStore` vs `Strict`) collapses into strict `Result` | Rule 6.                                                                        |
 
 ### 14.2 Open questions (defaults apply if nobody answers)
 
-| #  | Question                                                                                   | Default                         | Needed by |
-| -- | ------------------------------------------------------------------------------------------ | ------------------------------- | --------- |
-| Q1 | Move growth settings into the vault so two devices agree?                                   | No; later with a format bump.   | Household |
-| Q2 | Parent questions 1 (shared implementation), 2 (Phase B timing), 3 (manifest name), 4 (money type), 6 (mobile scope) | As in the parent spec section 13. | M7 / later |
-| Q3 | Do we keep `valueOr` fallbacks (empty display on read failure) for every screen, or show an error state? | `valueOr` for screens that do that today. | M3 |
+| #   | Question                                                                                                            | Default                                   | Needed by  |
+| --- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ---------- |
+| Q1  | Move growth settings into the vault so two devices agree?                                                           | No; later with a format bump.             | Household  |
+| Q2  | Parent questions 1 (shared implementation), 2 (Phase B timing), 3 (manifest name), 4 (money type), 6 (mobile scope) | As in the parent spec section 13.         | M7 / later |
+| Q3  | Do we keep `valueOr` fallbacks (empty display on read failure) for every screen, or show an error state?            | `valueOr` for screens that do that today. | M3         |
 
 ### 14.3 Unverified claims (each has an owner milestone)
 
 | Claim not established by the code reading                                                    | Resolved in |
 | -------------------------------------------------------------------------------------------- | ----------- |
 | Where financial-goal ids are generated                                                       | M5 task 5.1 |
-| Whether `useGwGoals.importGwGoals` should migrate                                             | M5 task 5.1 |
-| Template id generation; listeners of `tax-store-changed`                                      | M5 task 5.4 |
-| Transactions page CSV builder preserves extra columns                                         | M6 task 6.2 |
-| Drive lists only budget and tax files                                                         | M6 task 6.6 |
-| Summary cache staleness beyond "recomputed on change"                                         | M6 task 6.5 |
-| Balance spreadsheet new-row identity (ids are regenerated on load, so none is needed in API)   | M4 task 4.2 |
-| Account duplicate-name validation (none found; do not add)                                    | M4 task 4.1 |
-| Loan numeric/date validation, leverage id generation                                          | M3 task 3.4 |
+| Whether `useGwGoals.importGwGoals` should migrate                                            | M5 task 5.1 |
+| Template id generation; listeners of `tax-store-changed`                                     | M5 task 5.4 |
+| Transactions page CSV builder preserves extra columns                                        | M6 task 6.2 |
+| Drive lists only budget and tax files                                                        | M6 task 6.6 |
+| Summary cache staleness beyond "recomputed on change"                                        | M6 task 6.5 |
+| Balance spreadsheet new-row identity (ids are regenerated on load, so none is needed in API) | M4 task 4.2 |
+| Account duplicate-name validation (none found; do not add)                                   | M4 task 4.1 |
+| Loan numeric/date validation, leverage id generation                                         | M3 task 3.4 |
 
 ---
 

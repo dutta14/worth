@@ -1,6 +1,7 @@
 import type { ChangeEvent } from '../../api/events'
-import type { FISim, LeverageSettings, ManualYearLog, PaydownLoan } from '../../api/modules/tools'
+import type { CustomRatio, FISim, LeverageSettings, ManualYearLog, PaydownLoan } from '../../api/modules/tools'
 import { fiSimulationsCodec } from '../codecs/fiSimulations'
+import { allocationRatiosCodec } from '../codecs/allocationRatios'
 import { leverageCodec } from '../codecs/leverage'
 import { paydownLoansCodec } from '../codecs/paydownLoans'
 import { savingsOverridesCodec } from '../codecs/savingsOverrides'
@@ -46,5 +47,14 @@ export const createPaydownLoansRepository = (deps: Deps) =>
     scope: 'paydownLoans',
     path: PATHS.paydownLoans,
     codec: paydownLoansCodec,
+    ...deps,
+  })
+
+export const createAllocationRatiosRepository = (deps: Deps) =>
+  createFileValueRepository<readonly CustomRatio[]>({
+    module: 'tools',
+    scope: 'allocationRatios',
+    path: PATHS.allocation,
+    codec: allocationRatiosCodec,
     ...deps,
   })

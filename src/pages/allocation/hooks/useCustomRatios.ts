@@ -1,13 +1,21 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { Scope, CustomRatio, RatioPreset, RatioGoal } from '../types'
 import { AssetAllocation } from '../../data/types'
-import { loadCustomRatios, saveCustomRatios, makeDefaultRatio, makeId } from '../utils'
-import { ALLOCATION_PATH } from '../constants'
-import { useFileStore } from '../../../contexts/FileStoreContext'
+import { makeDefaultRatio } from '../utils'
+import { useApi } from '../../../app/ApiContext'
+import { useModuleSnapshot } from '../../../app/useModuleSnapshot'
+import type { DomainApi } from '../../../api'
+
+const selectRatios = (api: DomainApi) => api.tools.allocationRatios.get()
 
 export function useCustomRatios() {
-  const { fileStore } = useFileStore()
+  const api = useApi()
+  const snapshot = useModuleSnapshot('tools', selectRatios)
+  const { reload } = snapshot
+  const loaded = snapshot.status === 'ready' ? snapshot.value : null
   const [customRatios, setCustomRatios] = useState<CustomRatio[]>([])
+  const latest = useRef<CustomRatio[]>([])
+  const pending = useRef(0)
   const [activeRatioId, setActiveRatioId] = useState<string | null>(null)
   const [activePreset, setActivePreset] = useState<string | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
@@ -17,49 +25,50 @@ export function useCustomRatios() {
   const activeRatio = customRatios.find(r => r.id === activeRatioId) ?? null
 
   useEffect(() => {
-    let cancelled = false
+    if (snapshot.status === 'error') console.error('Failed to load custom ratios:', snapshot.error.message)
+  }, [snapshot.status, snapshot.error])
 
-    const refresh = () => {
-      loadCustomRatios(fileStore)
-        .then(saved => {
-          if (cancelled) return
-          setCustomRatios(saved)
-          setActiveRatioId(prev => prev ?? (saved.length > 0 ? saved[0].id : null))
-        })
-        .catch(console.error)
-    }
-
-    refresh()
-    const unsubscribe = fileStore.subscribe(ALLOCATION_PATH, refresh)
-    return () => {
-      cancelled = true
-      unsubscribe()
-    }
-  }, [fileStore])
+  useEffect(() => {
+    // A save in flight owns the state; its own change event brings the file back in afterwards.
+    if (!loaded || pending.current > 0) return
+    const saved = [...loaded]
+    latest.current = saved
+    setCustomRatios(saved)
+    setActiveRatioId(prev => prev ?? (saved.length > 0 ? saved[0].id : null))
+  }, [loaded])
 
   const persist = useCallback(
     (next: CustomRatio[]) => {
+      latest.current = next
       setCustomRatios(next)
-      saveCustomRatios(fileStore, next).catch(console.error)
+      pending.current++
+      api.tools.allocationRatios
+        .replace(next)
+        .then(result => {
+          if (!result.ok) {
+            console.error('Failed to save custom ratios:', result.error.message)
+            reload()
+          }
+        })
+        .catch(console.error)
+        .finally(() => {
+          pending.current--
+        })
     },
-    [fileStore],
+    [api, reload],
   )
 
   const updateActiveRatio = useCallback(
     (updater: (r: CustomRatio) => CustomRatio) => {
       if (!activeRatioId) return
       setActivePreset(null)
-      setCustomRatios(prev => {
-        const next = prev.map(r => (r.id === activeRatioId ? updater(r) : r))
-        saveCustomRatios(fileStore, next).catch(console.error)
-        return next
-      })
+      persist(latest.current.map(r => (r.id === activeRatioId ? updater(r) : r)))
     },
-    [activeRatioId, fileStore],
+    [activeRatioId, persist],
   )
 
   const createRatio = () => {
-    const nr = makeDefaultRatio()
+    const nr = makeDefaultRatio(api.tools.allocationRatios.newId())
     const next = [...customRatios, nr]
     persist(next)
     setActiveRatioId(nr.id)
@@ -99,7 +108,7 @@ export function useCustomRatios() {
 
   const createFromPreset = (preset: RatioPreset) => {
     const nr: CustomRatio = {
-      id: makeId(),
+      id: api.tools.allocationRatios.newId(),
       name: preset.name,
       scope: preset.scope,
       groups: preset.groups.map(g => ({ label: g.label, classes: [...g.classes] })),

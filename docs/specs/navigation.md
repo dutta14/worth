@@ -16,21 +16,21 @@ Why: the page header carried two tab bars (first level on the left, second level
 
 The single source of truth is `src/components/sidebarNavConfig.ts` (`NAV_GROUPS`). The sidebar renders from it and route matching lives next to it, mirroring how the old tab bars derived their active tab.
 
-| Group (page) | Sub-item | Path | Also active on |
-|---|---|---|---|
-| Planning (`goal`) | Goals | `/goal/plans` | `/goal`, `/goal/plans/:id` |
-| | Leverage | `/goal/leverage` | |
-| | Pay Down | `/goal/paydown` | |
-| | FIRE Calculator | `/goal/calculator` | |
-| | Taxes | `/taxes` | `/taxes/*` |
-| Wealth (`net-worth`) | Dashboard | `/net-worth/dashboard` | `/net-worth/dashboard/*` and any `/net-worth` path no other sub-item claims |
-| | Allocation | `/net-worth/allocation` | `/net-worth/allocation/*` |
-| | Growth | `/net-worth/growth` | `/net-worth/growth/*` |
-| | Review | `/net-worth/review` | `/net-worth/review/:year` |
-| Cashflow (`budget`) | Overview | `/budget/cashflow` | `/budget`, any `/budget/*` not claimed below |
-| | Spreadsheet | `/budget/spreadsheet` | |
-| | Groups | `/budget/groups` | |
-| | Transactions | `/transactions` | `/transactions/*` |
+| Group (page)         | Sub-item        | Path                    | Also active on                                                              |
+| -------------------- | --------------- | ----------------------- | --------------------------------------------------------------------------- |
+| Planning (`goal`)    | Goals           | `/goal/plans`           | `/goal`, `/goal/plans/:id`                                                  |
+|                      | Leverage        | `/goal/leverage`        |                                                                             |
+|                      | Pay Down        | `/goal/paydown`         |                                                                             |
+|                      | FIRE Calculator | `/goal/calculator`      |                                                                             |
+|                      | Taxes           | `/taxes`                | `/taxes/*`                                                                  |
+| Wealth (`net-worth`) | Dashboard       | `/net-worth/dashboard`  | `/net-worth/dashboard/*` and any `/net-worth` path no other sub-item claims |
+|                      | Allocation      | `/net-worth/allocation` | `/net-worth/allocation/*`                                                   |
+|                      | Growth          | `/net-worth/growth`     | `/net-worth/growth/*`                                                       |
+|                      | Review          | `/net-worth/review`     | `/net-worth/review/:year`                                                   |
+| Cashflow (`budget`)  | Overview        | `/budget/cashflow`      | `/budget`, any `/budget/*` not claimed below                                |
+|                      | Spreadsheet     | `/budget/spreadsheet`   |                                                                             |
+|                      | Groups          | `/budget/groups`        |                                                                             |
+|                      | Transactions    | `/transactions`         | `/transactions/*`                                                           |
 
 Which group is active still comes from `currentPage` in `App.tsx`. The active sub-item comes from the pathname.
 

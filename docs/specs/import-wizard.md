@@ -55,15 +55,15 @@ All items below were read in the code on 2026-11-08. The PM draft was checked it
 
 ### 2.4 Entry points (all verified)
 
-| ID | Where | File | Behavior today |
-| --- | --- | --- | --- |
-| E1 | Budget "..." menu, "Upload CSV" | `src/pages/budget/Budget.tsx` (about 303-313) | Hidden input `quick-upload-input`, `CSVPreviewModal`, month from filename |
-| E2 | Budget "..." menu, "Bulk Upload" | `Budget.tsx` (about 314-324) | Hidden input `bulk-upload-input`, per-file month from filename |
-| E3 | Empty year "Import CSV" button | `Budget.tsx` (about 205-213) | Calls `quickUploadRef.current?.click()` |
-| E4 | Right-click month header, "Upload CSV for {Mon}" | `src/pages/budget/components/BudgetTable.tsx` (165-190) | Own file input, NO preview, replaces the month |
-| E5 | Drive dropzone and picker | `src/pages/drive/useDriveUpload.ts`, `Drive.tsx` (about 360-372, 393-399) | Same filename-month logic, `CSVPreviewModal` |
-| E6 | PDF to CSV tool | `src/pages/tools/components/PdfToCsv.tsx` | Output is only "Copy CSV" (`handleCopy`, line 197) or "Download .csv" (`handleDownload`, line 205) |
-| E7 | Transactions page | `src/pages/transactions/Transactions.tsx` | NO import button. Empty state (line 1322): "Import a monthly CSV on the Budget page to see transactions here." |
+| ID  | Where                                            | File                                                                      | Behavior today                                                                                                 |
+| --- | ------------------------------------------------ | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| E1  | Budget "..." menu, "Upload CSV"                  | `src/pages/budget/Budget.tsx` (about 303-313)                             | Hidden input `quick-upload-input`, `CSVPreviewModal`, month from filename                                      |
+| E2  | Budget "..." menu, "Bulk Upload"                 | `Budget.tsx` (about 314-324)                                              | Hidden input `bulk-upload-input`, per-file month from filename                                                 |
+| E3  | Empty year "Import CSV" button                   | `Budget.tsx` (about 205-213)                                              | Calls `quickUploadRef.current?.click()`                                                                        |
+| E4  | Right-click month header, "Upload CSV for {Mon}" | `src/pages/budget/components/BudgetTable.tsx` (165-190)                   | Own file input, NO preview, replaces the month                                                                 |
+| E5  | Drive dropzone and picker                        | `src/pages/drive/useDriveUpload.ts`, `Drive.tsx` (about 360-372, 393-399) | Same filename-month logic, `CSVPreviewModal`                                                                   |
+| E6  | PDF to CSV tool                                  | `src/pages/tools/components/PdfToCsv.tsx`                                 | Output is only "Copy CSV" (`handleCopy`, line 197) or "Download .csv" (`handleDownload`, line 205)             |
+| E7  | Transactions page                                | `src/pages/transactions/Transactions.tsx`                                 | NO import button. Empty state (line 1322): "Import a monthly CSV on the Budget page to see transactions here." |
 
 Notes on E1-E7:
 
@@ -112,25 +112,25 @@ The setting is `allowCsvImport` in `src/contexts/SettingsContext.tsx` (lines 39-
 
 Folder `src/pages/budget/import/` (NEW), one co-located test per file:
 
-| Module | Responsibility |
-| --- | --- |
-| `types.ts`, `constants.ts` | Shared types. `UNCATEGORIZED_EXPENSE = 'Uncategorized'`, `UNCATEGORIZED_INCOME = 'Uncategorized income'`, limits |
-| `readFile.ts` | Size check, `decodeBytes(bytes)`: UTF-8 (strip BOM), UTF-16 LE/BE by BOM, else fall back to `windows-1252` (decoded with a built-in table, see R10) |
-| `delimiter.ts` | `sniffDelimiter(text)` over `, ; \t \|` by consistent column count across the first 20 records |
-| `tokenize.ts` | `tokenize(text, delimiter)`: RFC 4180 (quotes, escaped quotes, newlines in quotes, CRLF/LF/CR). Reports an unterminated quote with a row number |
-| `headerDetect.ts` | `detectHeaderRow(records)` skips preamble rows, finds the header (only when no data-looking row sits above it; otherwise the file is headerless), drops footer rows (no date and either no amount or a Total/Balance-style label; a trailing row with an amount and a bad date is kept so it is reported), and returns `preambleCount`/`footerCount` so every source record is accounted for; `suggestMapping(headers)` with synonym dictionaries. "type" is excluded as ambiguous |
-| `parseAmount.ts` | `parseAmountToCents(text, decimalSeparator)`: integer cents; handles currency symbols, NBSP, Swiss apostrophe, parentheses, leading plus, leading or trailing minus |
-| `parseDate.ts` | `detectDateFormats(samples)`, `parseDate(text, format)`: string math only; strict calendar validation; strips a time suffix; implausible-year check (1990 to current year + 1) |
-| `normalizeRows.ts` | `normalizeRows(records, mapping)`: rows to `NormalizedRow[]` plus `SkippedRow[]` |
-| `dedupe.ts` | `dedupeKey`, `applyDedupe(rows, known)` |
-| `rules.ts` | `normalizeDescription`, `applyRules`, `validateRule`, `suggestRuleValue` |
-| `buildImportPlan.ts` | Groups rows by month, applies rules and fallback, dedupes, computes counts, produces `ImportPlan` |
-| `mergeCsv.ts` | `appendRowsToMonthCsv(existingText, rows)` and `replaceMonthCsv(rows)` |
-| `importStorage.ts` | `loadRules/saveRules`, `loadFormats/saveFormats` with corruption and newer-schema handling |
-| `hooks/useImportWizard.ts` | Reducer state machine; `open({files?, text?, source, targetMonth?})`; returns `{open, element}` |
-| `components/ImportWizard.tsx`, `ColumnsStep.tsx`, `ReviewStep.tsx`, `ResultStep.tsx` | Wizard UI |
-| `components/RulesDialog.tsx`, `CreateRuleDialog.tsx`, `ApplyRulesDialog.tsx` | Rules UI |
-| `fixtures/*.csv` | F01-F15 (except generated ones), loaded with `?raw` |
+| Module                                                                               | Responsibility                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `types.ts`, `constants.ts`                                                           | Shared types. `UNCATEGORIZED_EXPENSE = 'Uncategorized'`, `UNCATEGORIZED_INCOME = 'Uncategorized income'`, limits                                                                                                                                                                                                                                                                                                                                                                   |
+| `readFile.ts`                                                                        | Size check, `decodeBytes(bytes)`: UTF-8 (strip BOM), UTF-16 LE/BE by BOM, else fall back to `windows-1252` (decoded with a built-in table, see R10)                                                                                                                                                                                                                                                                                                                                |
+| `delimiter.ts`                                                                       | `sniffDelimiter(text)` over `, ; \t \|` by consistent column count across the first 20 records                                                                                                                                                                                                                                                                                                                                                                                     |
+| `tokenize.ts`                                                                        | `tokenize(text, delimiter)`: RFC 4180 (quotes, escaped quotes, newlines in quotes, CRLF/LF/CR). Reports an unterminated quote with a row number                                                                                                                                                                                                                                                                                                                                    |
+| `headerDetect.ts`                                                                    | `detectHeaderRow(records)` skips preamble rows, finds the header (only when no data-looking row sits above it; otherwise the file is headerless), drops footer rows (no date and either no amount or a Total/Balance-style label; a trailing row with an amount and a bad date is kept so it is reported), and returns `preambleCount`/`footerCount` so every source record is accounted for; `suggestMapping(headers)` with synonym dictionaries. "type" is excluded as ambiguous |
+| `parseAmount.ts`                                                                     | `parseAmountToCents(text, decimalSeparator)`: integer cents; handles currency symbols, NBSP, Swiss apostrophe, parentheses, leading plus, leading or trailing minus                                                                                                                                                                                                                                                                                                                |
+| `parseDate.ts`                                                                       | `detectDateFormats(samples)`, `parseDate(text, format)`: string math only; strict calendar validation; strips a time suffix; implausible-year check (1990 to current year + 1)                                                                                                                                                                                                                                                                                                     |
+| `normalizeRows.ts`                                                                   | `normalizeRows(records, mapping)`: rows to `NormalizedRow[]` plus `SkippedRow[]`                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `dedupe.ts`                                                                          | `dedupeKey`, `applyDedupe(rows, known)`                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `rules.ts`                                                                           | `normalizeDescription`, `applyRules`, `validateRule`, `suggestRuleValue`                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `buildImportPlan.ts`                                                                 | Groups rows by month, applies rules and fallback, dedupes, computes counts, produces `ImportPlan`                                                                                                                                                                                                                                                                                                                                                                                  |
+| `mergeCsv.ts`                                                                        | `appendRowsToMonthCsv(existingText, rows)` and `replaceMonthCsv(rows)`                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `importStorage.ts`                                                                   | `loadRules/saveRules`, `loadFormats/saveFormats` with corruption and newer-schema handling                                                                                                                                                                                                                                                                                                                                                                                         |
+| `hooks/useImportWizard.ts`                                                           | Reducer state machine; `open({files?, text?, source, targetMonth?})`; returns `{open, element}`                                                                                                                                                                                                                                                                                                                                                                                    |
+| `components/ImportWizard.tsx`, `ColumnsStep.tsx`, `ReviewStep.tsx`, `ResultStep.tsx` | Wizard UI                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `components/RulesDialog.tsx`, `CreateRuleDialog.tsx`, `ApplyRulesDialog.tsx`         | Rules UI                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `fixtures/*.csv`                                                                     | F01-F15 (except generated ones), loaded with `?raw`                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 No global provider. Each host page calls `useImportWizard()` and renders `element`. This avoids the provider-order ambiguity in 2.8.
 
@@ -156,8 +156,18 @@ export type Delimiter = ',' | ';' | '\t' | '|'
 export type AmountMode = 'single' | 'split'
 export type SignConvention = 'negative-is-spending' | 'positive-is-spending'
 export type DateFormat =
-  | 'YYYY-MM-DD' | 'YYYY/MM/DD' | 'MM/DD/YYYY' | 'DD/MM/YYYY' | 'MM-DD-YYYY' | 'DD-MM-YYYY'
-  | 'DD.MM.YYYY' | 'MM/DD/YY' | 'DD/MM/YY' | 'D MMM YYYY' | 'MMM D, YYYY' | 'YYYYMMDD'
+  | 'YYYY-MM-DD'
+  | 'YYYY/MM/DD'
+  | 'MM/DD/YYYY'
+  | 'DD/MM/YYYY'
+  | 'MM-DD-YYYY'
+  | 'DD-MM-YYYY'
+  | 'DD.MM.YYYY'
+  | 'MM/DD/YY'
+  | 'DD/MM/YY'
+  | 'D MMM YYYY'
+  | 'MMM D, YYYY'
+  | 'YYYYMMDD'
 
 export interface ColumnMapping {
   amountMode: AmountMode
@@ -173,23 +183,31 @@ export interface ColumnMapping {
 }
 
 export interface NormalizedRow {
-  sourceRow: number          // 1-based record number in the file
-  date: string               // YYYY-MM-DD
-  amountCents: number        // negative = spending, positive = income
+  sourceRow: number // 1-based record number in the file
+  date: string // YYYY-MM-DD
+  amountCents: number // negative = spending, positive = income
   description: string
-  category: string | null    // from the file, null when blank or unmapped
+  category: string | null // from the file, null when blank or unmapped
 }
 
-export interface SkippedRow { sourceRow: number; reason: 'bad-date' | 'bad-amount' | 'empty' | 'column-count'; raw: string }
+export interface SkippedRow {
+  sourceRow: number
+  reason: 'bad-date' | 'bad-amount' | 'empty' | 'column-count'
+  raw: string
+}
 
 export interface ImportPlan {
-  months: Record<string, MonthPlan>        // key 'YYYY-MM'
+  months: Record<string, MonthPlan> // key 'YYYY-MM'
   totals: { newRows: number; duplicates: number; skipped: number; spendingCents: number; incomeCents: number }
   newCategories: { name: string; group: 'expense' | 'income' }[]
   rulesApplied: number
   skipped: SkippedRow[]
 }
-export interface MonthPlan { added: NormalizedRow[]; duplicates: number; existingCount: number }
+export interface MonthPlan {
+  added: NormalizedRow[]
+  duplicates: number
+  existingCount: number
+}
 ```
 
 Amounts are integer cents in the pipeline. They are written to the month file as decimal strings with two places (for example `-12.50`), the same textual form the legacy parser reads.
@@ -204,8 +222,18 @@ Both live in `budget/`, which `loadBudgetStore` does not list (2.3). Both use `s
 {
   "schemaVersion": 1,
   "rules": [
-    { "id": "r_01", "match": { "field": "description", "type": "contains", "value": "STARBUCKS" }, "category": "Dining", "enabled": true },
-    { "id": "r_02", "match": { "field": "description", "type": "contains", "value": "shell oil" }, "category": "Gas", "enabled": false }
+    {
+      "id": "r_01",
+      "match": { "field": "description", "type": "contains", "value": "STARBUCKS" },
+      "category": "Dining",
+      "enabled": true
+    },
+    {
+      "id": "r_02",
+      "match": { "field": "description", "type": "contains", "value": "shell oil" },
+      "category": "Gas",
+      "enabled": false
+    }
   ]
 }
 ```
@@ -228,7 +256,14 @@ Both live in `budget/`, which `loadBudgetStore` does not list (2.3). Both use `s
       "headerSignature": "date|description|debit|credit|balance",
       "delimiter": ",",
       "hasHeader": true,
-      "columns": { "date": "Date", "description": "Description", "amount": null, "debit": "Debit", "credit": "Credit", "category": null },
+      "columns": {
+        "date": "Date",
+        "description": "Description",
+        "amount": null,
+        "debit": "Debit",
+        "credit": "Credit",
+        "category": null
+      },
       "amountMode": "split",
       "signConvention": "negative-is-spending",
       "dateFormat": "MM/DD/YYYY",
@@ -322,18 +357,18 @@ Commit order: (1) best-effort `PreImportSnapshot` port (3.10), (2) capture an in
 
 ### 4.3 Scope OUT (with reasons)
 
-| Item | Why |
-| --- | --- |
-| ML or LLM categorization | Would need a model or a network call; breaks the privacy promise and adds opaque behavior |
-| Bank connections (aggregators) | Needs a backend and accounts; breaks the hard promises |
-| PDF parsing changes | `PdfToCsv` already works; its output flows into the wizard unchanged |
-| Multi-currency conversion | Needs rates (network) and a currency field the data model lacks |
-| Account column | `Transaction` has no account field, and `Transactions.buildCsv` would drop a fifth column on the first edit. Deferred to v2 (D5) |
-| DR/CR suffix amounts, amount-sign conditions on rules, regex rules | Parsing and UI surface not justified for v1 |
-| Non-English month names | `D MMM YYYY` supports English names only (D9) |
-| Transfer and card-payment detection | Use a rule that targets a category in the "Remove from Budget" group (D15) |
-| Surfacing legacy hidden blank-category rows | Would change existing totals (D12) |
-| Changing the Data page import or its gate | Different data shape; the gate stays (2.7) |
+| Item                                                               | Why                                                                                                                              |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| ML or LLM categorization                                           | Would need a model or a network call; breaks the privacy promise and adds opaque behavior                                        |
+| Bank connections (aggregators)                                     | Needs a backend and accounts; breaks the hard promises                                                                           |
+| PDF parsing changes                                                | `PdfToCsv` already works; its output flows into the wizard unchanged                                                             |
+| Multi-currency conversion                                          | Needs rates (network) and a currency field the data model lacks                                                                  |
+| Account column                                                     | `Transaction` has no account field, and `Transactions.buildCsv` would drop a fifth column on the first edit. Deferred to v2 (D5) |
+| DR/CR suffix amounts, amount-sign conditions on rules, regex rules | Parsing and UI surface not justified for v1                                                                                      |
+| Non-English month names                                            | `D MMM YYYY` supports English names only (D9)                                                                                    |
+| Transfer and card-payment detection                                | Use a rule that targets a category in the "Remove from Budget" group (D15)                                                       |
+| Surfacing legacy hidden blank-category rows                        | Would change existing totals (D12)                                                                                               |
+| Changing the Data page import or its gate                          | Different data shape; the gate stays (2.7)                                                                                       |
 
 ### 4.4 Acceptance criteria
 
@@ -404,15 +439,15 @@ Commit order: (1) best-effort `PreImportSnapshot` port (3.10), (2) capture an in
 
 ### 4.5 States
 
-| State | Behavior |
-| --- | --- |
-| First time | No saved formats or rules. Columns step shows an intro line "Choose which column holds each value. Worth remembers your choices." |
-| Returning | Saved format matches: Columns step skipped, "Using saved format" chip. Rules apply silently and are counted in Review |
-| Loading | Parsing: progress text "Reading {name}..." with `aria-busy="true"` on the dialog body. Commit: buttons disabled, "Importing..." |
-| Empty | File has no data rows after header: error "no rows found" with a Choose another file action. Rules dialog empty: explanation plus "Add rule" |
-| Error | Unreadable file, too large, too many rows, bad date column, write failure, corrupt rules/formats: messages in section 6, each with a next action |
-| Partial | Some rows skipped: Review lists them; Continue still enabled when at least one row is importable |
-| Nothing new | All rows are duplicates: Review says "Nothing new to import", confirm is disabled |
+| State       | Behavior                                                                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| First time  | No saved formats or rules. Columns step shows an intro line "Choose which column holds each value. Worth remembers your choices."                |
+| Returning   | Saved format matches: Columns step skipped, "Using saved format" chip. Rules apply silently and are counted in Review                            |
+| Loading     | Parsing: progress text "Reading {name}..." with `aria-busy="true"` on the dialog body. Commit: buttons disabled, "Importing..."                  |
+| Empty       | File has no data rows after header: error "no rows found" with a Choose another file action. Rules dialog empty: explanation plus "Add rule"     |
+| Error       | Unreadable file, too large, too many rows, bad date column, write failure, corrupt rules/formats: messages in section 6, each with a next action |
+| Partial     | Some rows skipped: Review lists them; Continue still enabled when at least one row is importable                                                 |
+| Nothing new | All rows are duplicates: Review says "Nothing new to import", confirm is disabled                                                                |
 
 ### 4.6 Keyboard and screen reader
 
@@ -469,45 +504,45 @@ RulesDialog uses the same shell with `h2` "Categorization rules", an ordered lis
 
 ### 5.2 Visual spec
 
-| Element | Spec |
-| --- | --- |
-| Overlay | Same look as `.csv-preview-overlay`: `rgba(0,0,0,.55)`, z-index 1000 (existing value reused, not a new color) |
-| Dialog | `background: var(--color-surface)`, `color: var(--color-text)`, `border-radius: var(--radius)`, padding 1.5rem, max-width 720px, max-height 90vh, body scrolls, header and footer pinned |
-| Title | `--fs-xl`, `--fw-semibold`, `--color-text-heading` |
-| Stepper | `--fs-sm`, `--color-text-muted` |
-| Section legend / labels | `--fs-sm`, `--fw-medium`, `--color-text` |
-| Field gap | 1rem between fields, 0.5rem label to control, 1.5rem between fieldsets |
-| Select / input | `--fs-md`, padding 0.5rem 0.75rem, `border: 1px solid var(--color-text-muted)`, `border-radius: var(--radius-sm)`, `background: var(--color-surface)`. `--color-border` is 1.24:1 on surface and fails WCAG 1.4.11, so controls use `--color-text-muted` (4.83:1 light, 6.57:1 dark) |
-| Table | `--fs-sm`, header `--color-surface-alt`, row dividers `--color-border-light` (decorative only), cell padding 0.5rem 0.75rem, amounts right-aligned with `font-variant-numeric: tabular-nums`, spending `--color-negative`, income `--color-positive` |
-| Primary button | Light: `background: var(--accent-gradient-to)`, `color: var(--color-text-on-accent)` (8.72:1). Dark: `background: var(--accent-light)`, `color: var(--accent-text-dark)` (7.48:1). Plain `--accent` with white is 3.68:1 in dark and fails 1.4.3 for text (D11) |
-| Secondary button | transparent, `border: 1px solid var(--color-text-muted)`, `color: var(--color-text)` |
-| Warning banner | `background: var(--color-warning-light)`, `color: var(--color-warning-text)` (7.09:1 light, 9.99:1 dark) |
-| Error text | `--color-negative` on `--color-surface` (4.83:1 light, 6.03:1 dark). Do NOT put it on `--color-negative-light` for small text (4.41:1) |
-| Muted text | `--color-text-muted` on `--color-surface` (4.83:1 light). On `--color-surface-alt` it is 4.52:1 in light; keep it at `--fs-sm` or larger |
+| Element                 | Spec                                                                                                                                                                                                                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Overlay                 | Same look as `.csv-preview-overlay`: `rgba(0,0,0,.55)`, z-index 1000 (existing value reused, not a new color)                                                                                                                                                                        |
+| Dialog                  | `background: var(--color-surface)`, `color: var(--color-text)`, `border-radius: var(--radius)`, padding 1.5rem, max-width 720px, max-height 90vh, body scrolls, header and footer pinned                                                                                             |
+| Title                   | `--fs-xl`, `--fw-semibold`, `--color-text-heading`                                                                                                                                                                                                                                   |
+| Stepper                 | `--fs-sm`, `--color-text-muted`                                                                                                                                                                                                                                                      |
+| Section legend / labels | `--fs-sm`, `--fw-medium`, `--color-text`                                                                                                                                                                                                                                             |
+| Field gap               | 1rem between fields, 0.5rem label to control, 1.5rem between fieldsets                                                                                                                                                                                                               |
+| Select / input          | `--fs-md`, padding 0.5rem 0.75rem, `border: 1px solid var(--color-text-muted)`, `border-radius: var(--radius-sm)`, `background: var(--color-surface)`. `--color-border` is 1.24:1 on surface and fails WCAG 1.4.11, so controls use `--color-text-muted` (4.83:1 light, 6.57:1 dark) |
+| Table                   | `--fs-sm`, header `--color-surface-alt`, row dividers `--color-border-light` (decorative only), cell padding 0.5rem 0.75rem, amounts right-aligned with `font-variant-numeric: tabular-nums`, spending `--color-negative`, income `--color-positive`                                 |
+| Primary button          | Light: `background: var(--accent-gradient-to)`, `color: var(--color-text-on-accent)` (8.72:1). Dark: `background: var(--accent-light)`, `color: var(--accent-text-dark)` (7.48:1). Plain `--accent` with white is 3.68:1 in dark and fails 1.4.3 for text (D11)                      |
+| Secondary button        | transparent, `border: 1px solid var(--color-text-muted)`, `color: var(--color-text)`                                                                                                                                                                                                 |
+| Warning banner          | `background: var(--color-warning-light)`, `color: var(--color-warning-text)` (7.09:1 light, 9.99:1 dark)                                                                                                                                                                             |
+| Error text              | `--color-negative` on `--color-surface` (4.83:1 light, 6.03:1 dark). Do NOT put it on `--color-negative-light` for small text (4.41:1)                                                                                                                                               |
+| Muted text              | `--color-text-muted` on `--color-surface` (4.83:1 light). On `--color-surface-alt` it is 4.52:1 in light; keep it at `--fs-sm` or larger                                                                                                                                             |
 
 Contrast ratios above were computed by the spec author from the hex values in `src/styles/colorThemes.css`; verify them during PR2 review.
 
 ### 5.3 States
 
-| State | Treatment |
-| --- | --- |
-| Default | As in 5.2 |
-| Hover | Buttons: `--color-surface-hover` background (secondary); primary gets `--accent-hover` only in light mode (5.17:1 with white). In dark the primary hover keeps the tinted style and raises border contrast. Table rows: `--color-surface-hover` |
-| Focus | 2px outline `var(--accent)` with 2px offset on every control (`:focus-visible`); the dialog heading is focused programmatically with no visible ring requirement beyond the default |
-| Active | Slight inset: `transform: translateY(1px)`, no color change |
-| Disabled | `opacity: .5`, `cursor: not-allowed`, `aria-disabled="true"` plus an adjacent text reason (for example "Choose how dates are written") so the state is not conveyed by opacity alone |
-| Loading | `aria-busy`, inline text and a CSS spinner (hidden under reduced motion; text remains) |
-| Empty | Centered `--color-text-muted` paragraph with one action |
-| Error | Error text with `role="alert"` for blocking errors; field errors use `aria-describedby` and `aria-invalid="true"` and an icon-free text prefix "Error:" so color is not the only cue |
+| State    | Treatment                                                                                                                                                                                                                                       |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Default  | As in 5.2                                                                                                                                                                                                                                       |
+| Hover    | Buttons: `--color-surface-hover` background (secondary); primary gets `--accent-hover` only in light mode (5.17:1 with white). In dark the primary hover keeps the tinted style and raises border contrast. Table rows: `--color-surface-hover` |
+| Focus    | 2px outline `var(--accent)` with 2px offset on every control (`:focus-visible`); the dialog heading is focused programmatically with no visible ring requirement beyond the default                                                             |
+| Active   | Slight inset: `transform: translateY(1px)`, no color change                                                                                                                                                                                     |
+| Disabled | `opacity: .5`, `cursor: not-allowed`, `aria-disabled="true"` plus an adjacent text reason (for example "Choose how dates are written") so the state is not conveyed by opacity alone                                                            |
+| Loading  | `aria-busy`, inline text and a CSS spinner (hidden under reduced motion; text remains)                                                                                                                                                          |
+| Empty    | Centered `--color-text-muted` paragraph with one action                                                                                                                                                                                         |
+| Error    | Error text with `role="alert"` for blocking errors; field errors use `aria-describedby` and `aria-invalid="true"` and an icon-free text prefix "Error:" so color is not the only cue                                                            |
 
 ### 5.4 Responsive behavior
 
-| Breakpoint | Behavior |
-| --- | --- |
-| >= 992px | Dialog 720px wide, mapping fields in a 2-column grid, summary as a 5-column `dl` |
-| 768px to 991px | Dialog 90vw, mapping grid 2 columns, summary 3 columns |
+| Breakpoint     | Behavior                                                                                                                                                                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| >= 992px       | Dialog 720px wide, mapping fields in a 2-column grid, summary as a 5-column `dl`                                                                                                                                                                  |
+| 768px to 991px | Dialog 90vw, mapping grid 2 columns, summary 3 columns                                                                                                                                                                                            |
 | 480px to 767px | Dialog 100vw by 100dvh, no radius, footer buttons stack full width with the primary action first in visual order at the bottom; mapping fields 1 column; tables scroll horizontally inside the focusable region; touch targets at least 44px high |
-| < 480px | Same as above; month list becomes one line per month; the stepper wraps |
+| < 480px        | Same as above; month list becomes one line per month; the stepper wraps                                                                                                                                                                           |
 
 The repo's existing breakpoints are about 768, 900 and 1200 (checked in `src/styles`); this spec uses 480, 768 and 992 as requested, and the dialog is self-contained so there is no conflict.
 
@@ -536,119 +571,119 @@ Voice: plain, calm, direct. No exclamation marks. ASCII "..." is shown here; the
 
 Pluralization: a NEW helper `plural(n, one, other)` uses the singular only when `n === 1` (so 0 is plural). Numbers use `toLocaleString()`. Month names use the abbreviated form with year ("Oct 2026").
 
-| Surface | String | Notes |
-| --- | --- | --- |
-| Entry (menu E1) | Import CSV... | Replaces "Upload CSV" when flag on |
-| Entry (menu E2) | Import several CSVs... | Replaces "Bulk Upload" |
-| Entry (E4) | Import into {Mon}... | Month header context menu |
-| Entry (E6, PdfToCsv) | Review in import wizard | Secondary button next to "Download .csv" |
-| Entry (E7, Transactions) | Import | Toolbar button |
-| Dialog title | Import transactions | |
-| Stepper | Step {n} of {total}: {Columns / Review} | Total is 1 when the Columns step is skipped |
-| Columns intro | Choose which column holds each value. Worth remembers your choices. | First time only |
-| Columns: date label | Date column | |
-| Columns: description label | Description column | |
-| Columns: amount mode | One amount column / Separate debit and credit columns | Radios |
-| Columns: amount label | Amount column | |
-| Columns: debit / credit | Money out column / Money in column | |
-| Columns: category label | Category column (optional) | Option "None, I will use rules" |
-| Columns: sign legend | Which sign means spending? | |
-| Columns: sign options | Negative numbers are spending / Positive numbers are spending | No default selected when unclear |
-| Columns: sign warning | Every amount in this column is {positive/negative}. Check that the sign choice is right. | |
-| Columns: date legend | How are dates written? | |
-| Columns: date sample | "{raw}" reads as {Mon D, YYYY} | Live |
-| Columns: date prompt | Choose a date format to continue. | Next to disabled Continue |
-| Columns: decimal | Decimal mark | Options "Period (1,234.50)" / "Comma (1.234,50)" |
-| Columns: delimiter | Columns are separated by | Options "Comma", "Semicolon", "Tab", "Pipe" |
-| Columns: header row | First row is column names | Checkbox |
-| Columns: save | Remember this format as | Input; default is the name from 3.5 |
-| Saved format chip | Using saved format: {name} | |
-| Saved format action | Change | Opens the Columns step |
-| Primary (Columns) | Continue to review | |
-| Review heading | Review before importing | |
-| Review summary | {n} new {transaction/transactions} across {m} {month/months} | |
-| Review duplicates | {d} {duplicate/duplicates} skipped | |
-| Review skipped | {s} {row/rows} could not be read | Links to the Skipped filter |
-| Review totals | Spending {amount}. Income {amount}. | |
-| Review per month | {Mon YYYY}: {n} new, {d} skipped as duplicates | |
-| Review categories | {k} new {category/categories} will be added | |
-| Review rules | {r} {transaction/transactions} sorted by your rules | Only when r > 0 |
-| Review fallback | {u} {transaction/transactions} will go to Uncategorized | |
-| Toggle: duplicates | Skip duplicates | |
-| Toggle: warning | Turning this off will count matching transactions twice. | |
-| Toggle: replace | Replace existing months | Default off |
-| Replace warning | Existing transactions in {Mon YYYY} will be replaced. You can undo this after importing. | |
-| Skipped reason | Date not recognized / Amount not recognized / Empty row / Wrong number of columns | |
-| Nothing new | Nothing new to import. Every transaction is already in your budget. | Confirm disabled |
-| Primary (Review) | Import {n} {transaction/transactions} | Specific count |
-| Footer | Cancel / Back | Cancel closes with no changes |
-| Cancel note | Nothing has been saved yet. | Under the footer, steps 1-2 |
-| Progress | Reading {filename}... / Importing... | |
-| Result | Imported {n} {transaction/transactions} into {m} {month/months}. | |
-| Result: undo | Undo import | |
-| Undo done | Import undone. Your budget is back to how it was. | |
-| Undo disabled | Undo is not available because these months changed after the import. | |
-| Result: links | View in Transactions / Done | |
-| Snapshot note | A backup could not be made before importing. Your import still went through. | Only on snapshot failure |
-| Error: unreadable | We could not read {filename}. Check that it is a text CSV file, then try again. | |
-| Error: too large | {filename} is larger than 10 MB. Split it into smaller files and try again. | |
-| Error: too many rows | {filename} has {n} rows. Worth imports up to 50,000 rows at a time. Split the file and try again. | |
-| Error: too many files | You chose {n} files. Choose 20 files or fewer. | |
-| Error: no rows | We found no transactions in {filename}. Check the header row setting, or choose another file. | Action "Choose another file" |
-| Error: date column | We could not read any dates in the "{column}" column. Choose a different date column or format. | |
-| Error: no valid rows | None of the rows could be read. Check the column choices above. | |
-| Error: write failed | Import did not finish. {Mon YYYY} could not be saved. Check that the worth folder is still available, then try again. | Names months |
-| Error: quote | Row {n} has an opening quote with no closing quote. It was skipped. | |
-| Warning: corrupt rules | Your rules file could not be read, so rules are off for this import. The file has not been changed. | |
-| Warning: corrupt formats | Your saved formats file could not be read. You can still map columns by hand. The file has not been changed. | |
-| Warning: newer file | This file was saved by a newer version of Worth. It is left as it is. | |
-| Rules dialog title | Categorization rules | |
-| Rules intro | Rules sort new transactions by what the description contains. The first matching rule wins. | |
-| Rules empty | No rules yet. Add one to sort a merchant automatically. | |
-| Rules fields | Description contains / Category | |
-| Rules buttons | Add rule / Move up / Move down / Turn off / Turn on / Delete rule | `aria-label` includes the value, for example "Delete rule: STARBUCKS" |
-| Rule error: short | Enter at least 2 characters. | |
-| Rule error: long | Use 100 characters or fewer. | |
-| Rule error: duplicate | A rule for "{value}" already exists. | |
-| Rule error: category | Choose a category. | |
-| Rule error: limit | You have reached the limit of 500 rules. Delete one to add another. | |
-| Rule skipped | {n} {rule/rules} skipped because the category no longer exists. | Result and Apply |
-| Create-rule heading | Create a rule | |
-| Create-rule label | Always categorize merchants like this as {category} | Entry in category editor |
-| Create-rule preview | {n} {transaction/transactions} match "{value}". | Live |
-| Create-rule buttons | Create rule / Create rule and apply to {n} | |
-| Create-rule done | Rule saved. | Live region |
-| Apply button | Apply rules to uncategorized | Transactions toolbar |
-| Apply confirm | Apply rules to {n} uncategorized {transaction/transactions}? | |
-| Apply confirm body | Only uncategorized transactions change. Anything you have categorized stays as it is. | |
-| Apply done | Recategorized {k} {transaction/transactions}. | With Undo |
-| Apply none | No uncategorized transactions match your rules. | |
-| Transactions empty | Import a CSV to see transactions here. | Replaces line 1322 text when flag on |
-| Budget empty-year | Import CSV | Button label unchanged |
-| Drive hint | Drop CSV files here. Worth reads dates from the rows, not the filename. | Replaces the "Filenames should contain YYYY-MM..." hint |
+| Surface                    | String                                                                                                                | Notes                                                                 |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Entry (menu E1)            | Import CSV...                                                                                                         | Replaces "Upload CSV" when flag on                                    |
+| Entry (menu E2)            | Import several CSVs...                                                                                                | Replaces "Bulk Upload"                                                |
+| Entry (E4)                 | Import into {Mon}...                                                                                                  | Month header context menu                                             |
+| Entry (E6, PdfToCsv)       | Review in import wizard                                                                                               | Secondary button next to "Download .csv"                              |
+| Entry (E7, Transactions)   | Import                                                                                                                | Toolbar button                                                        |
+| Dialog title               | Import transactions                                                                                                   |                                                                       |
+| Stepper                    | Step {n} of {total}: {Columns / Review}                                                                               | Total is 1 when the Columns step is skipped                           |
+| Columns intro              | Choose which column holds each value. Worth remembers your choices.                                                   | First time only                                                       |
+| Columns: date label        | Date column                                                                                                           |                                                                       |
+| Columns: description label | Description column                                                                                                    |                                                                       |
+| Columns: amount mode       | One amount column / Separate debit and credit columns                                                                 | Radios                                                                |
+| Columns: amount label      | Amount column                                                                                                         |                                                                       |
+| Columns: debit / credit    | Money out column / Money in column                                                                                    |                                                                       |
+| Columns: category label    | Category column (optional)                                                                                            | Option "None, I will use rules"                                       |
+| Columns: sign legend       | Which sign means spending?                                                                                            |                                                                       |
+| Columns: sign options      | Negative numbers are spending / Positive numbers are spending                                                         | No default selected when unclear                                      |
+| Columns: sign warning      | Every amount in this column is {positive/negative}. Check that the sign choice is right.                              |                                                                       |
+| Columns: date legend       | How are dates written?                                                                                                |                                                                       |
+| Columns: date sample       | "{raw}" reads as {Mon D, YYYY}                                                                                        | Live                                                                  |
+| Columns: date prompt       | Choose a date format to continue.                                                                                     | Next to disabled Continue                                             |
+| Columns: decimal           | Decimal mark                                                                                                          | Options "Period (1,234.50)" / "Comma (1.234,50)"                      |
+| Columns: delimiter         | Columns are separated by                                                                                              | Options "Comma", "Semicolon", "Tab", "Pipe"                           |
+| Columns: header row        | First row is column names                                                                                             | Checkbox                                                              |
+| Columns: save              | Remember this format as                                                                                               | Input; default is the name from 3.5                                   |
+| Saved format chip          | Using saved format: {name}                                                                                            |                                                                       |
+| Saved format action        | Change                                                                                                                | Opens the Columns step                                                |
+| Primary (Columns)          | Continue to review                                                                                                    |                                                                       |
+| Review heading             | Review before importing                                                                                               |                                                                       |
+| Review summary             | {n} new {transaction/transactions} across {m} {month/months}                                                          |                                                                       |
+| Review duplicates          | {d} {duplicate/duplicates} skipped                                                                                    |                                                                       |
+| Review skipped             | {s} {row/rows} could not be read                                                                                      | Links to the Skipped filter                                           |
+| Review totals              | Spending {amount}. Income {amount}.                                                                                   |                                                                       |
+| Review per month           | {Mon YYYY}: {n} new, {d} skipped as duplicates                                                                        |                                                                       |
+| Review categories          | {k} new {category/categories} will be added                                                                           |                                                                       |
+| Review rules               | {r} {transaction/transactions} sorted by your rules                                                                   | Only when r > 0                                                       |
+| Review fallback            | {u} {transaction/transactions} will go to Uncategorized                                                               |                                                                       |
+| Toggle: duplicates         | Skip duplicates                                                                                                       |                                                                       |
+| Toggle: warning            | Turning this off will count matching transactions twice.                                                              |                                                                       |
+| Toggle: replace            | Replace existing months                                                                                               | Default off                                                           |
+| Replace warning            | Existing transactions in {Mon YYYY} will be replaced. You can undo this after importing.                              |                                                                       |
+| Skipped reason             | Date not recognized / Amount not recognized / Empty row / Wrong number of columns                                     |                                                                       |
+| Nothing new                | Nothing new to import. Every transaction is already in your budget.                                                   | Confirm disabled                                                      |
+| Primary (Review)           | Import {n} {transaction/transactions}                                                                                 | Specific count                                                        |
+| Footer                     | Cancel / Back                                                                                                         | Cancel closes with no changes                                         |
+| Cancel note                | Nothing has been saved yet.                                                                                           | Under the footer, steps 1-2                                           |
+| Progress                   | Reading {filename}... / Importing...                                                                                  |                                                                       |
+| Result                     | Imported {n} {transaction/transactions} into {m} {month/months}.                                                      |                                                                       |
+| Result: undo               | Undo import                                                                                                           |                                                                       |
+| Undo done                  | Import undone. Your budget is back to how it was.                                                                     |                                                                       |
+| Undo disabled              | Undo is not available because these months changed after the import.                                                  |                                                                       |
+| Result: links              | View in Transactions / Done                                                                                           |                                                                       |
+| Snapshot note              | A backup could not be made before importing. Your import still went through.                                          | Only on snapshot failure                                              |
+| Error: unreadable          | We could not read {filename}. Check that it is a text CSV file, then try again.                                       |                                                                       |
+| Error: too large           | {filename} is larger than 10 MB. Split it into smaller files and try again.                                           |                                                                       |
+| Error: too many rows       | {filename} has {n} rows. Worth imports up to 50,000 rows at a time. Split the file and try again.                     |                                                                       |
+| Error: too many files      | You chose {n} files. Choose 20 files or fewer.                                                                        |                                                                       |
+| Error: no rows             | We found no transactions in {filename}. Check the header row setting, or choose another file.                         | Action "Choose another file"                                          |
+| Error: date column         | We could not read any dates in the "{column}" column. Choose a different date column or format.                       |                                                                       |
+| Error: no valid rows       | None of the rows could be read. Check the column choices above.                                                       |                                                                       |
+| Error: write failed        | Import did not finish. {Mon YYYY} could not be saved. Check that the worth folder is still available, then try again. | Names months                                                          |
+| Error: quote               | Row {n} has an opening quote with no closing quote. It was skipped.                                                   |                                                                       |
+| Warning: corrupt rules     | Your rules file could not be read, so rules are off for this import. The file has not been changed.                   |                                                                       |
+| Warning: corrupt formats   | Your saved formats file could not be read. You can still map columns by hand. The file has not been changed.          |                                                                       |
+| Warning: newer file        | This file was saved by a newer version of Worth. It is left as it is.                                                 |                                                                       |
+| Rules dialog title         | Categorization rules                                                                                                  |                                                                       |
+| Rules intro                | Rules sort new transactions by what the description contains. The first matching rule wins.                           |                                                                       |
+| Rules empty                | No rules yet. Add one to sort a merchant automatically.                                                               |                                                                       |
+| Rules fields               | Description contains / Category                                                                                       |                                                                       |
+| Rules buttons              | Add rule / Move up / Move down / Turn off / Turn on / Delete rule                                                     | `aria-label` includes the value, for example "Delete rule: STARBUCKS" |
+| Rule error: short          | Enter at least 2 characters.                                                                                          |                                                                       |
+| Rule error: long           | Use 100 characters or fewer.                                                                                          |                                                                       |
+| Rule error: duplicate      | A rule for "{value}" already exists.                                                                                  |                                                                       |
+| Rule error: category       | Choose a category.                                                                                                    |                                                                       |
+| Rule error: limit          | You have reached the limit of 500 rules. Delete one to add another.                                                   |                                                                       |
+| Rule skipped               | {n} {rule/rules} skipped because the category no longer exists.                                                       | Result and Apply                                                      |
+| Create-rule heading        | Create a rule                                                                                                         |                                                                       |
+| Create-rule label          | Always categorize merchants like this as {category}                                                                   | Entry in category editor                                              |
+| Create-rule preview        | {n} {transaction/transactions} match "{value}".                                                                       | Live                                                                  |
+| Create-rule buttons        | Create rule / Create rule and apply to {n}                                                                            |                                                                       |
+| Create-rule done           | Rule saved.                                                                                                           | Live region                                                           |
+| Apply button               | Apply rules to uncategorized                                                                                          | Transactions toolbar                                                  |
+| Apply confirm              | Apply rules to {n} uncategorized {transaction/transactions}?                                                          |                                                                       |
+| Apply confirm body         | Only uncategorized transactions change. Anything you have categorized stays as it is.                                 |                                                                       |
+| Apply done                 | Recategorized {k} {transaction/transactions}.                                                                         | With Undo                                                             |
+| Apply none                 | No uncategorized transactions match your rules.                                                                       |                                                                       |
+| Transactions empty         | Import a CSV to see transactions here.                                                                                | Replaces line 1322 text when flag on                                  |
+| Budget empty-year          | Import CSV                                                                                                            | Button label unchanged                                                |
+| Drive hint                 | Drop CSV files here. Worth reads dates from the rows, not the filename.                                               | Replaces the "Filenames should contain YYYY-MM..." hint               |
 
 ## 7. Engineering plan
 
 ### 7.1 File-by-file changes
 
-| File | Status | Change |
-| --- | --- | --- |
-| `src/pages/budget/import/**` | NEW | Modules and components in 3.2, each with a co-located test |
-| `src/pages/budget/import/fixtures/*.csv` | NEW | F01-F11, F13, F15 text fixtures |
-| `src/styles/ImportWizard.css`, `src/styles/ImportRules.css` | NEW | Styles with the `iw-` prefix |
-| `src/utils/plural.ts` | NEW | `plural(n, one, other)` plus test |
-| `src/utils/csvUtils.ts` | MODIFIED | Optional `delimiter` parameter, default `','` |
-| `src/pages/budget/utils/csvParser.ts` | MODIFIED | Export `findLegacyColumns` only; behavior unchanged |
-| `src/pages/budget/utils/budgetStorage.ts` | MODIFIED | `saveMonths(fileStore, store, monthKeys)` and the shared category-discovery helper |
-| `src/pages/budget/hooks/useBudget.ts` | MODIFIED | `commitImport`; `uploadCSV` reuses the discovery helper; `mergeCategories` calls `retargetRules` |
-| `src/pages/budget/Budget.tsx` | MODIFIED | E1-E3 routed to the wizard when flag on; wizard owns its input (fixes E3) |
-| `src/pages/budget/components/BudgetTable.tsx` | MODIFIED | E4 routed to the wizard when flag on |
-| `src/pages/drive/Drive.tsx`, `useDriveUpload.ts` | MODIFIED | E5 routed to the wizard; hint text |
-| `src/pages/tools/components/PdfToCsv.tsx` | MODIFIED | Optional `onUseInWizard(csvText)` prop and button |
-| `src/pages/transactions/Transactions.tsx` | MODIFIED | Import button, "Apply rules to uncategorized", category-editor rule entry, cache reset after apply |
-| `src/flags/flagDefinitions.ts`, `feature-flags.json` | MODIFIED | `import-wizard` flag |
-| `src/pages/budget/components/CSVPreviewModal.tsx`, `hooks/useCSVUpload.ts`, `getCSVFormatHelp` | REMOVED in PR6 | After graduation |
-| Docs | MODIFIED | See 7.6 |
+| File                                                                                           | Status         | Change                                                                                             |
+| ---------------------------------------------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------- |
+| `src/pages/budget/import/**`                                                                   | NEW            | Modules and components in 3.2, each with a co-located test                                         |
+| `src/pages/budget/import/fixtures/*.csv`                                                       | NEW            | F01-F11, F13, F15 text fixtures                                                                    |
+| `src/styles/ImportWizard.css`, `src/styles/ImportRules.css`                                    | NEW            | Styles with the `iw-` prefix                                                                       |
+| `src/utils/plural.ts`                                                                          | NEW            | `plural(n, one, other)` plus test                                                                  |
+| `src/utils/csvUtils.ts`                                                                        | MODIFIED       | Optional `delimiter` parameter, default `','`                                                      |
+| `src/pages/budget/utils/csvParser.ts`                                                          | MODIFIED       | Export `findLegacyColumns` only; behavior unchanged                                                |
+| `src/pages/budget/utils/budgetStorage.ts`                                                      | MODIFIED       | `saveMonths(fileStore, store, monthKeys)` and the shared category-discovery helper                 |
+| `src/pages/budget/hooks/useBudget.ts`                                                          | MODIFIED       | `commitImport`; `uploadCSV` reuses the discovery helper; `mergeCategories` calls `retargetRules`   |
+| `src/pages/budget/Budget.tsx`                                                                  | MODIFIED       | E1-E3 routed to the wizard when flag on; wizard owns its input (fixes E3)                          |
+| `src/pages/budget/components/BudgetTable.tsx`                                                  | MODIFIED       | E4 routed to the wizard when flag on                                                               |
+| `src/pages/drive/Drive.tsx`, `useDriveUpload.ts`                                               | MODIFIED       | E5 routed to the wizard; hint text                                                                 |
+| `src/pages/tools/components/PdfToCsv.tsx`                                                      | MODIFIED       | Optional `onUseInWizard(csvText)` prop and button                                                  |
+| `src/pages/transactions/Transactions.tsx`                                                      | MODIFIED       | Import button, "Apply rules to uncategorized", category-editor rule entry, cache reset after apply |
+| `src/flags/flagDefinitions.ts`, `feature-flags.json`                                           | MODIFIED       | `import-wizard` flag                                                                               |
+| `src/pages/budget/components/CSVPreviewModal.tsx`, `hooks/useCSVUpload.ts`, `getCSVFormatHelp` | REMOVED in PR6 | After graduation                                                                                   |
+| Docs                                                                                           | MODIFIED       | See 7.6                                                                                            |
 
 Key signatures:
 
@@ -675,14 +710,14 @@ commitImport(plan: ImportPlan, options: { skipDuplicates: boolean; replaceMonths
 
 The PM draft put dedupe in slice 2 and merge later. Merge without dedupe doubles rows on re-import, so dedupe ships with merge.
 
-| PR | Contents | Flag state |
-| --- | --- | --- |
-| PR1 | Pure parsing core (`readFile` to `normalizeRows`), `plural`, `csvUtils` delimiter, fixtures, unit tests. No UI | n/a |
+| PR  | Contents                                                                                                                                                               | Flag state                        |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| PR1 | Pure parsing core (`readFile` to `normalizeRows`), `plural`, `csvUtils` delimiter, fixtures, unit tests. No UI                                                         | n/a                               |
 | PR2 | Wizard shell, Columns and Review steps, split by month, fallback categories, dedupe plus append-merge, `commitImport`, in-memory undo, `PreImportSnapshot` port; E1-E3 | `import-wizard` flag, default off |
-| PR3 | Saved formats (`import-formats.json`), "Using saved format", signature matching | off |
-| PR4 | Rules: storage, apply on import, `RulesDialog`, validation, `retargetRules` | off |
-| PR5 | Transactions integration (create rule, apply rules, Import button E7) plus E4, E5, E6 | off |
-| PR6 | Playwright and a11y hardening, docs (landed). Rollout reached 100% and the flag was removed on 2026-11-22 | rolled out at 100%, then removed |
+| PR3 | Saved formats (`import-formats.json`), "Using saved format", signature matching                                                                                        | off                               |
+| PR4 | Rules: storage, apply on import, `RulesDialog`, validation, `retargetRules`                                                                                            | off                               |
+| PR5 | Transactions integration (create rule, apply rules, Import button E7) plus E4, E5, E6                                                                                  | off                               |
+| PR6 | Playwright and a11y hardening, docs (landed). Rollout reached 100% and the flag was removed on 2026-11-22                                                              | rolled out at 100%, then removed  |
 
 PR6 notes. `e2e/import-wizard.spec.ts` covers the E1-E7 entry points, column mapping, saved formats, month split, merge and duplicates, rules, undo and its limits, the paused state for unreadable files, keyboard and accessibility checks (focus trap and restore, live region, accessible names, dark-mode contrast, 44px touch targets) and a no-foreign-host network check. It found and fixed three defects: the Review summary counted months that only held duplicates; the Transactions category filter hid rows in a category that appeared after an import or a rule (flag on only); and the category editor opened below the viewport, hiding "Always categorize merchants like this" (flag on only). Not done in PR6, by decision of the owner: changing the flag default or rollout, and deleting the legacy path.
 
@@ -722,23 +757,23 @@ Accessibility: RTL role/name assertions on every control; Playwright keyboard te
 
 All files are synthetic and representative of common export shapes. None claims to match a real bank's proprietary format.
 
-| ID | Shape | Mapping the wizard proposes | Expected outcome |
-| --- | --- | --- | --- |
-| F01 | `Date,Description,Debit,Credit,Balance`, MM/DD/YYYY | date, description, debit, credit; balance ignored | Split mode; debit negative, credit positive; all Uncategorized or by rules |
-| F02 | `Posted Date,Payee,Amount`, ISO, signed amounts (also the "Transaction Date, Description, Amount" variant for AC-1) | date, description (Payee), amount | Negative is spending selected by user; no category column, so all fallback |
-| F03 | Card export `Transaction Date,Post Date,Description,Category,Type,Amount` with positive charges | date (Transaction Date), description, category, amount; Type ignored | User picks "positive is spending"; file categories kept; payments become income |
-| F04 | Semicolon European `Buchungstag;Valuta;Buchungstext;Betrag;Waehrung`, DD.MM.YYYY, comma decimals, Windows-1252 | Delimiter `;`, decimal ",", date = first column, description = Buchungstext, amount = Betrag | Manual mapping first time, then saved; umlauts decode; "1.234,56" is 123456 cents |
-| F05 | Two-month span (ISO) | Auto | Rows land in both month files; per-month counts shown |
-| F06 | UTF-8 BOM, CRLF, quoted commas, embedded newline, escaped quotes, trailing blank rows | Auto | All fields intact; blank rows ignored without being listed as errors |
-| F07 | Amount shapes: `($1,234.50)`, `$2,000.00`, `-GBP 45.00`, `+75.00`, `12.50-` | amount | Cents exact: -123450, 200000, -4500, 7500, -1250 |
-| F08 | Preamble (account name, date range) plus footer (Total, Closing balance) | Header row detected below the preamble | Footer rows skipped; header row selectable |
-| F09 | No header, 3 columns | "First row is data"; Column 1..3 | User maps columns; first row is imported |
-| F10 | Ambiguous dates (03/04/2026) | Format radios with none selected | Continue disabled until chosen; result matches the chosen format |
-| F11 | Legacy canonical `Date,Category,Amount,Description` | Skips Columns step | Parity with legacy path |
-| F12 | 50,000 rows (generated) | Auto | Plans within 5 s; 50,001 rows refused |
-| F13 | Same-day repeats (two identical rows) | Auto | Both imported first time; second import adds 0 |
-| F14 | UTF-16 LE tab-delimited (built in test) | Delimiter tab | Decodes and parses like F01 |
-| F15 | Malformed: unterminated quote and ragged rows | Auto | Offending rows skipped with row numbers; others import |
+| ID  | Shape                                                                                                               | Mapping the wizard proposes                                                                  | Expected outcome                                                                  |
+| --- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| F01 | `Date,Description,Debit,Credit,Balance`, MM/DD/YYYY                                                                 | date, description, debit, credit; balance ignored                                            | Split mode; debit negative, credit positive; all Uncategorized or by rules        |
+| F02 | `Posted Date,Payee,Amount`, ISO, signed amounts (also the "Transaction Date, Description, Amount" variant for AC-1) | date, description (Payee), amount                                                            | Negative is spending selected by user; no category column, so all fallback        |
+| F03 | Card export `Transaction Date,Post Date,Description,Category,Type,Amount` with positive charges                     | date (Transaction Date), description, category, amount; Type ignored                         | User picks "positive is spending"; file categories kept; payments become income   |
+| F04 | Semicolon European `Buchungstag;Valuta;Buchungstext;Betrag;Waehrung`, DD.MM.YYYY, comma decimals, Windows-1252      | Delimiter `;`, decimal ",", date = first column, description = Buchungstext, amount = Betrag | Manual mapping first time, then saved; umlauts decode; "1.234,56" is 123456 cents |
+| F05 | Two-month span (ISO)                                                                                                | Auto                                                                                         | Rows land in both month files; per-month counts shown                             |
+| F06 | UTF-8 BOM, CRLF, quoted commas, embedded newline, escaped quotes, trailing blank rows                               | Auto                                                                                         | All fields intact; blank rows ignored without being listed as errors              |
+| F07 | Amount shapes: `($1,234.50)`, `$2,000.00`, `-GBP 45.00`, `+75.00`, `12.50-`                                         | amount                                                                                       | Cents exact: -123450, 200000, -4500, 7500, -1250                                  |
+| F08 | Preamble (account name, date range) plus footer (Total, Closing balance)                                            | Header row detected below the preamble                                                       | Footer rows skipped; header row selectable                                        |
+| F09 | No header, 3 columns                                                                                                | "First row is data"; Column 1..3                                                             | User maps columns; first row is imported                                          |
+| F10 | Ambiguous dates (03/04/2026)                                                                                        | Format radios with none selected                                                             | Continue disabled until chosen; result matches the chosen format                  |
+| F11 | Legacy canonical `Date,Category,Amount,Description`                                                                 | Skips Columns step                                                                           | Parity with legacy path                                                           |
+| F12 | 50,000 rows (generated)                                                                                             | Auto                                                                                         | Plans within 5 s; 50,001 rows refused                                             |
+| F13 | Same-day repeats (two identical rows)                                                                               | Auto                                                                                         | Both imported first time; second import adds 0                                    |
+| F14 | UTF-16 LE tab-delimited (built in test)                                                                             | Delimiter tab                                                                                | Decodes and parses like F01                                                       |
+| F15 | Malformed: unterminated quote and ragged rows                                                                       | Auto                                                                                         | Offending rows skipped with row numbers; others import                            |
 
 Fixtures with CRLF, BOM, UTF-16 and 50k rows are built programmatically in tests, since git can normalize line endings in checked-in files.
 
@@ -752,18 +787,18 @@ Fixtures with CRLF, BOM, UTF-16 and 50k rows are built programmatically in tests
 
 ### 7.7 Risks and mitigations
 
-| ID | Risk | Mitigation |
-| --- | --- | --- |
-| R1 | Large parsing surface (dates, amounts, encodings) | Pure functions, table-driven tests, 15 fixtures, strict validation that skips and reports instead of guessing, ambiguity forces an explicit user choice |
-| R2 | Dedupe wrongly skips identical transfers across two accounts | Documented key, Duplicates filter, "Skip duplicates" toggle, count shown before commit; Account column in v2 |
-| R3 | Transactions cache fingerprint misses same-length edits | Call `resetTransactionCache` after apply, or strengthen `computeFingerprint` with a content hash (owner of that change: this spec) |
-| R4 | Overwriting a corrupt or newer-schema JSON file | Read with `readJSON(path, null)` plus `exists`; refuse to write when either is unexpected |
-| R5 | UI freeze on 50k rows | Chunked parsing, 100-row preview, hard limits |
-| R6 | Dark-mode primary button contrast | Tinted button tokens (5.2), checked in PR2 review |
-| R7 | Provider order drift between CONTRIBUTING.md and `App.tsx` | No new provider; CONTRIBUTING.md corrected in PR6 |
-| R8 | `persist` swallows write errors | `commitImport` awaits its own writes and reports failures |
-| R9 | Same-day identical rows edited in Transactions hit the first match (existing limitation, 2.6) | Not fixed here; apply-rules edits by row index, not by value matching |
-| R10 | `TextDecoder('windows-1252')` differs between runtimes (Node decodes the label as plain Latin-1, so the euro sign and smart quotes come out wrong) | `decodeBytes` decodes windows-1252 with its own byte table instead of the native label, so the browser and the Vitest runtime behave identically |
+| ID  | Risk                                                                                                                                               | Mitigation                                                                                                                                              |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1  | Large parsing surface (dates, amounts, encodings)                                                                                                  | Pure functions, table-driven tests, 15 fixtures, strict validation that skips and reports instead of guessing, ambiguity forces an explicit user choice |
+| R2  | Dedupe wrongly skips identical transfers across two accounts                                                                                       | Documented key, Duplicates filter, "Skip duplicates" toggle, count shown before commit; Account column in v2                                            |
+| R3  | Transactions cache fingerprint misses same-length edits                                                                                            | Call `resetTransactionCache` after apply, or strengthen `computeFingerprint` with a content hash (owner of that change: this spec)                      |
+| R4  | Overwriting a corrupt or newer-schema JSON file                                                                                                    | Read with `readJSON(path, null)` plus `exists`; refuse to write when either is unexpected                                                               |
+| R5  | UI freeze on 50k rows                                                                                                                              | Chunked parsing, 100-row preview, hard limits                                                                                                           |
+| R6  | Dark-mode primary button contrast                                                                                                                  | Tinted button tokens (5.2), checked in PR2 review                                                                                                       |
+| R7  | Provider order drift between CONTRIBUTING.md and `App.tsx`                                                                                         | No new provider; CONTRIBUTING.md corrected in PR6                                                                                                       |
+| R8  | `persist` swallows write errors                                                                                                                    | `commitImport` awaits its own writes and reports failures                                                                                               |
+| R9  | Same-day identical rows edited in Transactions hit the first match (existing limitation, 2.6)                                                      | Not fixed here; apply-rules edits by row index, not by value matching                                                                                   |
+| R10 | `TextDecoder('windows-1252')` differs between runtimes (Node decodes the label as plain Latin-1, so the euro sign and smart quotes come out wrong) | `decodeBytes` decodes windows-1252 with its own byte table instead of the native label, so the browser and the Vitest runtime behave identically        |
 
 ## 8. Cross-feature dependencies
 
@@ -777,25 +812,25 @@ Fixtures with CRLF, BOM, UTF-16 and 50k rows are built programmatically in tests
 
 None of these block PR1. D1 should be approved before PR2 starts.
 
-| ID | Question | Recommendation | Blocks |
-| --- | --- | --- | --- |
-| D1 | One fallback category "Uncategorized" (the brief) or two split by sign? | Two: "Uncategorized" and "Uncategorized income". A mixed-sign category is treated as expense (2.3) and distorts income and savings rate | PR2 |
-| D2 | Should the budget wizard be gated by "Allow CSV imports & resets"? | No. That setting only guards the Data page (2.7). Gating budget import would be a regression. Keep the Data gate as is | No |
-| D3 | `schemaVersion` (the brief) versus `version` (existing files)? | Use `schemaVersion` in the two new files. Leave `categories.json` alone | No |
-| D4 | File names and locations? | `budget/category-rules.json` and `budget/import-formats.json`. `budget/` is not scanned by `loadBudgetStore`; `transactions/` is, so never put JSON there | No |
-| D5 | Account column in v1? | No. No account field exists and `buildCsv` would drop it. Revisit with a v2 data model | No |
-| D6 | Append to existing month text or rebuild via parse and serialize? | Append. It never loses rows the legacy parser hides and never rewrites untouched months | No |
-| D7 | Dedupe key? | `date|amountCents|normalizedDescription` with the occurrence counter. Exclude category. Do not strip digits | No |
-| D8 | Keep "Replace existing months"? | Yes, default off, with a warning and undo. Preserves today's replace behavior for people who want it | No |
-| D9 | Non-English month names? | Out of scope for v1. Numeric dates cover European exports (F04) | No |
-| D10 | Depend on data-safety-net for a pre-import backup? | Define the `PreImportSnapshot` port now, default no-op, failure never blocks. The in-memory undo is the v1 safety net | No |
-| D11 | Dark-mode primary button style? | Tinted style (`--accent-light` background, `--accent-text-dark` text, 7.48:1) because white on `--accent` is 3.68:1 in dark | No |
-| D12 | Surface legacy-hidden blank-category rows in existing months? | No. It would change existing totals. The wizard only protects new imports | No |
-| D13 | Add axe-core? | No. Keep RTL role queries and Playwright keyboard tests, plus a manual screen-reader pass | No |
-| D14 | Flag rollout? | 0% in `feature-flags.json`, owner enables through `flag-overrides`, then 100%, then delete flag and legacy path in PR6. Decided: rolled out at 100% on 2026-11-22, then the flag was removed | No |
-| D15 | Transfers and card payments? | Out of scope. Document the pattern: a rule to a category in the "Remove from Budget" group | No |
-| D16 | Hard cap of 50,000 rows and 10 MB, or best effort? | Hard cap with a clear message. Predictable beats slow and partial | No |
-| D17 | Delete the legacy path at graduation? | Yes, in PR6, in one pass (`CSVPreviewModal`, `useCSVUpload`, upload logic in `useDriveUpload`, `getCSVFormatHelp`) | No |
-| D18 | Keep the click-to-exclude column feature of `CSVPreviewModal`? | No. Mapping replaces it; unmapped columns are ignored | No |
-| D19 | Rule target by category name or id? | Name, as month CSVs and `categories.json` do today. Revisit if category-budget-targets introduces ids | No |
-| D20 | Fix E3 in the legacy path now, independent of the wizard? | Yes if the owner confirms the no-op in a browser (verified by code reading only). It is a small separate PR | No |
+| ID  | Question                                                                | Recommendation                                                                                                                                                                               | Blocks      |
+| --- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| D1  | One fallback category "Uncategorized" (the brief) or two split by sign? | Two: "Uncategorized" and "Uncategorized income". A mixed-sign category is treated as expense (2.3) and distorts income and savings rate                                                      | PR2         |
+| D2  | Should the budget wizard be gated by "Allow CSV imports & resets"?      | No. That setting only guards the Data page (2.7). Gating budget import would be a regression. Keep the Data gate as is                                                                       | No          |
+| D3  | `schemaVersion` (the brief) versus `version` (existing files)?          | Use `schemaVersion` in the two new files. Leave `categories.json` alone                                                                                                                      | No          |
+| D4  | File names and locations?                                               | `budget/category-rules.json` and `budget/import-formats.json`. `budget/` is not scanned by `loadBudgetStore`; `transactions/` is, so never put JSON there                                    | No          |
+| D5  | Account column in v1?                                                   | No. No account field exists and `buildCsv` would drop it. Revisit with a v2 data model                                                                                                       | No          |
+| D6  | Append to existing month text or rebuild via parse and serialize?       | Append. It never loses rows the legacy parser hides and never rewrites untouched months                                                                                                      | No          |
+| D7  | Dedupe key?                                                             | `date                                                                                                                                                                                        | amountCents | normalizedDescription` with the occurrence counter. Exclude category. Do not strip digits | No  |
+| D8  | Keep "Replace existing months"?                                         | Yes, default off, with a warning and undo. Preserves today's replace behavior for people who want it                                                                                         | No          |
+| D9  | Non-English month names?                                                | Out of scope for v1. Numeric dates cover European exports (F04)                                                                                                                              | No          |
+| D10 | Depend on data-safety-net for a pre-import backup?                      | Define the `PreImportSnapshot` port now, default no-op, failure never blocks. The in-memory undo is the v1 safety net                                                                        | No          |
+| D11 | Dark-mode primary button style?                                         | Tinted style (`--accent-light` background, `--accent-text-dark` text, 7.48:1) because white on `--accent` is 3.68:1 in dark                                                                  | No          |
+| D12 | Surface legacy-hidden blank-category rows in existing months?           | No. It would change existing totals. The wizard only protects new imports                                                                                                                    | No          |
+| D13 | Add axe-core?                                                           | No. Keep RTL role queries and Playwright keyboard tests, plus a manual screen-reader pass                                                                                                    | No          |
+| D14 | Flag rollout?                                                           | 0% in `feature-flags.json`, owner enables through `flag-overrides`, then 100%, then delete flag and legacy path in PR6. Decided: rolled out at 100% on 2026-11-22, then the flag was removed | No          |
+| D15 | Transfers and card payments?                                            | Out of scope. Document the pattern: a rule to a category in the "Remove from Budget" group                                                                                                   | No          |
+| D16 | Hard cap of 50,000 rows and 10 MB, or best effort?                      | Hard cap with a clear message. Predictable beats slow and partial                                                                                                                            | No          |
+| D17 | Delete the legacy path at graduation?                                   | Yes, in PR6, in one pass (`CSVPreviewModal`, `useCSVUpload`, upload logic in `useDriveUpload`, `getCSVFormatHelp`)                                                                           | No          |
+| D18 | Keep the click-to-exclude column feature of `CSVPreviewModal`?          | No. Mapping replaces it; unmapped columns are ignored                                                                                                                                        | No          |
+| D19 | Rule target by category name or id?                                     | Name, as month CSVs and `categories.json` do today. Revisit if category-budget-targets introduces ids                                                                                        | No          |
+| D20 | Fix E3 in the legacy path now, independent of the wizard?               | Yes if the owner confirms the no-op in a browser (verified by code reading only). It is a small separate PR                                                                                  | No          |

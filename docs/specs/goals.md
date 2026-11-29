@@ -5,27 +5,31 @@
 - **Last updated:** 2025-06-09
 
 ## Page summary
+
 - **Purpose:** Help the user create retirement and wealth plans, compare scenarios, and understand the savings pace required to reach them.
 - **Primary user:** Someone planning for Financial Independence and optional Generational Wealth goals.
 - **When they use it:** When creating a new plan, comparing multiple plans, tuning assumptions, or reviewing one plan in depth.
 - **Success looks like:** The user can define a plan, understand required savings, track FI and GW progress, and adjust assumptions with confidence.
 
 ## What this page includes
-| Area / feature | One-line purpose |
-|---|---|
-| Header | Shows the **Planning** title and page actions. Sections (Goals, Leverage, Pay Down, FIRE Calculator, Taxes) are sub-items of Planning in the sidebar. |
-| Plans header actions | Opens Mix & Match and new-goal creation. |
-| Goal toolbar | Filters plans, counts results, enters compare mode, and switches grid/list view. |
-| Goal cards | Shows compact progress summaries for each plan. |
-| Compare mode | Lets the user select multiple plans and compare them side by side. |
-| Goal wizard | Creates or edits a plan through a five-step flow. |
-| Mix & Match modal | Combines one FI base plan with selected GW goals from other plans. |
-| Goal detail page | Shows a single plan with summary, FI, GW, settings, and analysis. |
-| Growth Settings | Adjusts global planning assumptions. |
-| Calculator tab | Opens the FI calculator tool. |
+
+| Area / feature       | One-line purpose                                                                                                                                      |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Header               | Shows the **Planning** title and page actions. Sections (Goals, Leverage, Pay Down, FIRE Calculator, Taxes) are sub-items of Planning in the sidebar. |
+| Plans header actions | Opens Mix & Match and new-goal creation.                                                                                                              |
+| Goal toolbar         | Filters plans, counts results, enters compare mode, and switches grid/list view.                                                                      |
+| Goal cards           | Shows compact progress summaries for each plan.                                                                                                       |
+| Compare mode         | Lets the user select multiple plans and compare them side by side.                                                                                    |
+| Goal wizard          | Creates or edits a plan through a five-step flow.                                                                                                     |
+| Mix & Match modal    | Combines one FI base plan with selected GW goals from other plans.                                                                                    |
+| Goal detail page     | Shows a single plan with summary, FI, GW, settings, and analysis.                                                                                     |
+| Growth Settings      | Adjusts global planning assumptions.                                                                                                                  |
+| Calculator tab       | Opens the FI calculator tool.                                                                                                                         |
 
 ## Core user workflows
+
 ### Create a new goal
+
 - **Start:** User opens Plans and clicks **+ New Goal**.
 - **User intent:** Define a new retirement plan.
 - **Steps:** 1. Name the goal. 2. Set the timeline. 3. Enter annual expenses. 4. Set growth assumptions. 5. Review and create.
@@ -33,6 +37,7 @@
 - **Notes:** The wizard can also start from a template.
 
 ### Filter, browse, and compare goals
+
 - **Start:** User has multiple saved plans.
 - **User intent:** Narrow choices or compare scenarios.
 - **Steps:** 1. Apply filters. 2. Switch grid or list view if helpful. 3. Click **Compare** or use modifier-click selection. 4. Review the comparison table.
@@ -40,6 +45,7 @@
 - **Notes:** Reordering is disabled while filtered or while compare mode is active.
 
 ### Review and adjust a goal in detail
+
 - **Start:** User opens a specific plan.
 - **User intent:** Understand the plan and refine assumptions.
 - **Steps:** 1. Review the summary card. 2. Review FI and GW sections. 3. Open **Growth Settings** if needed. 4. Optionally open **Analysis**.
@@ -47,6 +53,7 @@
 - **Notes:** The detail page supports previous/next goal navigation.
 
 ### Manage GW goals inside a plan
+
 - **Start:** User is on a goal detail page.
 - **User intent:** Add, edit, copy, or remove wealth-transfer goals tied to the plan.
 - **Steps:** 1. Open the GW section. 2. Add a new GW goal or copy one from another plan. 3. Edit or delete existing items. 4. Review progress.
@@ -54,6 +61,7 @@
 - **Notes:** Each GW goal can be undone for 10 seconds after deletion is triggered.
 
 ### Run what-if analysis
+
 - **Start:** User wants to understand pace and sustainability.
 - **User intent:** See whether current or planned savings can support the goal through end of life.
 - **Steps:** 1. Open **Analysis**. 2. Switch between **Projected** and **Planned**. 3. Change interval or switch between table and chart. 4. Review milestone points and balances.
@@ -61,7 +69,9 @@
 - **Notes:** Savings pace and analysis respond to budget history, balances, and global growth settings.
 
 ## Feature specs
+
 ### Header and top-level navigation
+
 - **What it is:** The top of the Planning page with the page title and actions. Switching between **Goals** and the **FIRE Calculator** happens in the sidebar (see `docs/specs/navigation.md`), not in the header.
 - **Why it exists:** It separates saved plans from the standalone planning tool.
 - **Who sees it:** Always visible on the Goals page.
@@ -74,6 +84,7 @@
 - **Related workflows:** Create a new goal; Run what-if analysis.
 
 ### Goal toolbar
+
 - **What it is:** The control row above the plan cards.
 - **Why it exists:** It helps the user count, filter, compare, and change the browsing layout.
 - **Who sees it:** Users on the **Goals** section.
@@ -86,6 +97,7 @@
 - **Related workflows:** Filter, browse, and compare goals.
 
 ### Goal cards
+
 - **What it is:** The saved-plan cards shown in grid or list view.
 - **Why it exists:** They give the user a compact way to browse plans and spot progress quickly.
 - **Who sees it:** Users with at least one saved goal.
@@ -98,6 +110,7 @@
 - **Related workflows:** Filter, browse, and compare goals.
 
 ### Compare mode
+
 - **What it is:** The side-by-side comparison experience for multiple plans.
 - **Why it exists:** It helps the user evaluate tradeoffs across scenarios.
 - **Who sees it:** Users who enter compare mode.
@@ -110,6 +123,7 @@
 - **Related workflows:** Filter, browse, and compare goals.
 
 ### Goal wizard
+
 - **What it is:** The five-step flow used to create or edit a plan.
 - **Why it exists:** It breaks long-term planning into manageable steps.
 - **Who sees it:** Users who click **+ New Goal**, edit an existing goal, or start from a template.
@@ -122,6 +136,7 @@
 - **Related workflows:** Create a new goal.
 
 ### Mix & Match modal
+
 - **What it is:** A planning modal titled **Mix & Match**.
 - **Why it exists:** It lets the user test a combined scenario using one FI base plan and GW goals from other plans.
 - **Who sees it:** Users with at least one FI goal and at least one GW goal who open the modal.
@@ -134,6 +149,7 @@
 - **Related workflows:** Create a new goal; Filter, browse, and compare goals.
 
 ### Goal detail page
+
 - **What it is:** The full-page view for one saved plan.
 - **Why it exists:** It gives the user the deepest planning detail and all plan-management actions.
 - **Who sees it:** Users who open a goal card.
@@ -146,6 +162,7 @@
 - **Related workflows:** Review and adjust a goal in detail; Manage GW goals inside a plan.
 
 ### Growth Settings
+
 - **What it is:** The expandable **Growth Settings** panel inside goal detail.
 - **Why it exists:** It lets the user adjust the planning assumptions that affect projections.
 - **Who sees it:** Users on a goal detail page.
@@ -158,6 +175,7 @@
 - **Related workflows:** Review and adjust a goal in detail; Run what-if analysis.
 
 ### GW section
+
 - **What it is:** The **Generational Wealth** section inside goal detail.
 - **Why it exists:** It lets the user add, track, and manage wealth-transfer targets tied to the plan.
 - **Who sees it:** Users on a goal detail page.
@@ -170,6 +188,7 @@
 - **Related workflows:** Manage GW goals inside a plan.
 
 ### Analysis section
+
 - **What it is:** The long-term projection area toggled by **Analysis** and **Close Analysis**.
 - **Why it exists:** It lets the user move beyond a single goal number and see the full lifecycle of a plan.
 - **Who sees it:** Users on a goal detail page who open the section.
@@ -182,6 +201,7 @@
 - **Related workflows:** Run what-if analysis.
 
 ### FIRE Calculator section
+
 - **What it is:** The FI calculator experience at `/goal/calculator`, the **FIRE Calculator** sub-item under Planning.
 - **Why it exists:** It gives the user a faster what-if tool separate from saved plans.
 - **Who sees it:** Users who open **FIRE Calculator** from the sidebar.
@@ -194,17 +214,20 @@
 - **Related workflows:** Run what-if analysis.
 
 ## Page-level states
+
 - **First-time / empty:** The Plans view shows **No goals created yet. Click "New Goal" to get started.**
 - **Returning / populated:** Plan cards, filters, compare mode, detail pages, and the calculator all become available.
 - **Error / blocked:** Invalid goal links show the dedicated not-found screen with a path back to Goals.
 
 ## Data and decisions
+
 - **User inputs captured:** Goal name, dates, retirement age, annual expense, growth, template choice, compare selections, grid/list view choice, goal order, rename actions, GW goal fields, growth settings, analysis toggles, year selector choice, and optional savings overrides.
 - **Derived values shown:** FI target, retirement date, FI and GW progress, monthly or yearly savings needed, GW present value at retirement, comparison metrics, on-track messaging, and lifecycle chart and table outputs.
 - **Saved choices / preferences:** Goal definitions, GW goal definitions, saved order, layout choice, growth settings, and any saved overrides the page exposes.
 - **Cross-page impact:** Goals pulls balances from Net Worth, budget history from Budget, and sends progress back to Home.
 
 ## Open questions / known gaps
+
 - The compare view shows each goal's stored **Growth Rate**, while detail math can also reflect the current global Growth Settings, so users can see two valid but different growth stories at once.
 - The UI exposes global Growth Settings clearly, but some deeper per-goal override behavior is not surfaced as clearly in the visible experience.
 - Some older labels, such as **Goal End Year**, remain in comparison even though the creation flow now asks a fuller end-date question.

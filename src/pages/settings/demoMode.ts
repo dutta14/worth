@@ -11,7 +11,7 @@ import type { CategoryGroup } from '../budget/types'
 import type { BudgetTargetsFile } from '../budget/utils/budgetTargets'
 import type { FileStore } from '../../utils/fileStoreTypes'
 import type { DomainApi } from '../../api'
-import type { FISim } from '../../api/modules/tools'
+import type { CustomRatio, FISim } from '../../api/modules/tools'
 import type { Result } from '../../api/result'
 import { compose } from '../../app/compose'
 import { systemClock } from '../../platform/clock'
@@ -364,7 +364,7 @@ function demoTaxTemplates() {
   ]
 }
 
-function demoAllocationRatios() {
+function demoAllocationRatios(): CustomRatio[] {
   return [
     {
       id: 'demo-1',
@@ -437,7 +437,7 @@ export async function seedDemoData(store: FileStore): Promise<void> {
   }
   await store.writeJSON('taxes/templates.json', demoTaxTemplates())
 
-  await store.writeJSON('allocation.json', demoAllocationRatios())
+  must(await api.tools.allocationRatios.replace(demoAllocationRatios()))
   // The demo simulation has never carried the inflation and boundary fields; the calculator supplies them on load.
   must(
     await api.tools.fiSimulations.replace([

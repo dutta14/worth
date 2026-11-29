@@ -18,9 +18,19 @@
     { "expect": { "ok": false, "code": "Corrupt" } },
     { "call": "tools.paydownLoans.replace", "args": [[]] },
     { "expect": { "ok": false } },
+    { "call": "tools.allocationRatios.get" },
+    { "expect": { "ok": false, "code": "Corrupt" } },
+    { "call": "tools.allocationRatios.replace", "args": [[]] },
+    { "expect": { "ok": false } },
     {
       "expectFiles": {
-        "present": ["fi-simulations.json", "savings-tracker-overrides.json", "leverage.json", "paydown-loans.json"]
+        "present": [
+          "fi-simulations.json",
+          "savings-tracker-overrides.json",
+          "leverage.json",
+          "paydown-loans.json",
+          "allocation.json"
+        ]
       }
     }
   ]

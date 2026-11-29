@@ -1,9 +1,11 @@
 # Taxes Page
 
 ## Overview
+
 The Taxes page is the app's document-prep workspace for a single tax year. Its primary job is to help the user assemble a year-specific checklist of tax documents, upload supporting files, organize items by owner (primary, partner, joint), and track completion based on file attachment. All data is stored as files in the user's chosen data folder via the `FileStore` interface.
 
 ## Layout
+
 The page lives at `/taxes` and renders inside the main app shell.
 
 1. **Header**
@@ -30,6 +32,7 @@ The page lives at `/taxes` and renders inside the main app shell.
 ## Features
 
 ### Tax year selection
+
 - **What it does**: Lets the user move between tax years. Each year has an independent checklist and file set.
 - **Components**: `src/pages/taxes/Taxes.tsx`
 - **Data sources**: `useTaxStore()` (`getYear`, `yearExists`)
@@ -47,6 +50,7 @@ The page lives at `/taxes` and renders inside the main app shell.
   - Existing years are auto-backfilled with missing default paystub items on mount
 
 ### Empty state and year creation
+
 - **What it does**: Creates tax prep for a year that does not yet exist.
 - **Components**: `src/pages/taxes/Taxes.tsx`
 - **Data sources**: `useProfile()`, `useTaxStore()`, `tax.templates`
@@ -64,6 +68,7 @@ The page lives at `/taxes` and renders inside the main app shell.
   - Import is only offered when at least one template exists
 
 ### Owner-based checklist sections
+
 - **What it does**: Groups checklist items by owner and shows per-section completion counts.
 - **Components**:
   - `src/pages/taxes/Taxes.tsx`
@@ -85,6 +90,7 @@ The page lives at `/taxes` and renders inside the main app shell.
   - Tax return items are excluded from owner sections and handled separately
 
 ### Owner badges
+
 - **What it does**: Visually marks ownership using initials or profile avatars.
 - **Components**: `src/pages/taxes/components/OwnerBadge.tsx`
 - **Data sources**: `useProfile()` names and avatar data URLs
@@ -100,6 +106,7 @@ The page lives at `/taxes` and renders inside the main app shell.
   - Joint badge uses both owners even when only initials are available
 
 ### Checklist row completion tracking
+
 - **What it does**: Marks an item complete when it has at least one uploaded file.
 - **Components**: `src/pages/taxes/components/ChecklistRow.tsx`
 - **Data sources**: `TaxChecklistItem.files`
@@ -116,6 +123,7 @@ The page lives at `/taxes` and renders inside the main app shell.
   - Completion is binary; there is no partial or in-review status
 
 ### Add custom checklist item
+
 - **What it does**: Adds a freeform checklist item to a specific owner section.
 - **Components**:
   - `src/pages/taxes/components/AddItemModal.tsx`
@@ -138,6 +146,7 @@ The page lives at `/taxes` and renders inside the main app shell.
   - New items are created with no files and no linked accounts
 
 ### Paystub shortcut and paystub backfill
+
 - **What it does**: Ensures owner sections can quickly add paystub checklist items and that legacy years are missing fewer defaults.
 - **Components**:
   - `src/pages/taxes/Taxes.tsx`
@@ -155,6 +164,7 @@ The page lives at `/taxes` and renders inside the main app shell.
   - Existing years are auto-backfilled with default primary and partner paystub items if missing
 
 ### Suggest from accounts
+
 - **What it does**: Creates account-linked checklist items from Net Worth/Data accounts.
 - **Components**:
   - `src/pages/taxes/components/SuggestModal.tsx`
@@ -176,10 +186,11 @@ The page lives at `/taxes` and renders inside the main app shell.
 - **Edge cases**:
   - Only unlinked accounts for that owner are shown
   - Joint uses `owner === 'joint'` accounts only
-  - Multi-select creates one consolidated `account` item whose label is joined with ` / `
+  - Multi-select creates one consolidated `account` item whose label is joined with `/`
   - Linked account names later appear beside the checklist label
 
 ### Linked account display
+
 - **What it does**: Shows the names of linked accounts inline on account-based checklist items.
 - **Components**: `src/pages/taxes/components/ChecklistRow.tsx`
 - **Data sources**: `TaxChecklistItem.accountIds`, `useData().accounts`
@@ -193,6 +204,7 @@ The page lives at `/taxes` and renders inside the main app shell.
   - Unknown account IDs are filtered out silently
 
 ### Rename checklist item
+
 - **What it does**: Renames a checklist item inline.
 - **Components**: `src/pages/taxes/components/ChecklistRow.tsx`
 - **Data sources**: `useTaxStore().updateItem`
@@ -211,6 +223,7 @@ The page lives at `/taxes` and renders inside the main app shell.
   - Rename updates only the item label, not existing uploaded file names
 
 ### Document upload and storage
+
 - **What it does**: Attaches one or more files to a checklist item and stores file metadata separately from file content.
 - **Components**:
   - `src/pages/taxes/Taxes.tsx`
@@ -236,6 +249,7 @@ The page lives at `/taxes` and renders inside the main app shell.
   - Storage errors are surfaced as a temporary alert and auto-clear after 5 seconds
 
 ### File management on the page
+
 - **What it does**: Lists attached files as chips and supports deleting individual file attachments.
 - **Components**:
   - `src/pages/taxes/components/ChecklistRow.tsx`
@@ -257,6 +271,7 @@ The page lives at `/taxes` and renders inside the main app shell.
   - **Current limitation**: the Taxes page itself does **not** provide inline file preview or download actions; it only lists and deletes files
 
 ### Tax return section and filing workflow
+
 - **What it does**: Tracks final filed return documents separately from source-document checklist items.
 - **Components**:
   - `src/pages/taxes/components/TaxReturnSection.tsx`
@@ -284,6 +299,7 @@ The page lives at `/taxes` and renders inside the main app shell.
   - Filing status is represented only by file presence; there is no explicit submitted/accepted/rejected state
 
 ### Template save, update, import, and delete
+
 - **What it does**: Lets the user reuse checklist structure across years.
 - **Components**:
   - `src/pages/taxes/components/SaveTemplateModal.tsx`
@@ -311,6 +327,7 @@ The page lives at `/taxes` and renders inside the main app shell.
   - Import only works for years that do not already exist
 
 ### Delete year workflow
+
 - **What it does**: Removes all checklist metadata and uploaded files for the selected year from the data folder.
 - **Components**:
   - `src/pages/taxes/Taxes.tsx`
@@ -330,6 +347,7 @@ The page lives at `/taxes` and renders inside the main app shell.
   - Deleting a year removes that year's JSON file and all files under `taxes/{year}/files/` in the data folder
 
 ### Storage usage indicator
+
 - **What it does**: Shows approximate file storage used by tax documents.
 - **Components**: `src/pages/taxes/Taxes.tsx`
 - **Data sources**: `getStorageEstimate()`
@@ -344,6 +362,7 @@ The page lives at `/taxes` and renders inside the main app shell.
   - UI shows used MB only, not quota
 
 ### Drive integration
+
 - **What it does**: Exposes tax documents to the Drive feature as a top-level `Taxes` folder grouped by year.
 - **Components**:
   - `src/pages/taxes/buildTaxTree.ts`
@@ -365,6 +384,7 @@ The page lives at `/taxes` and renders inside the main app shell.
 ## Data Model
 
 ### Core types
+
 - **`TaxDocOwner`**: `'primary' | 'partner' | 'joint'`
 - **`ChecklistCategory`**: `'paystub' | 'account' | 'tax-return' | 'custom'`
 - **`TaxDocFile`**
@@ -384,20 +404,24 @@ The page lives at `/taxes` and renders inside the main app shell.
 - **`TaxStore`**: `{ years: Record<number, TaxYear> }`
 
 ### Template types
+
 - **`TaxTemplateItem`**: `label`, `owner`, `category`
 - **`TaxTemplate`**: `id`, `name`, `items`
 
 ### Storage model
+
 - **Checklist metadata and templates**: stored in `taxes/{year}.json` and `taxes/templates.json` in the data folder via the `FileStore`
 - **File content**: stored as actual files at `taxes/{year}/files/{filename}` in the data folder
 
 ### Checklist structure rules
+
 - Year creation from scratch seeds default paystub rows
 - Imported templates create items with empty `accountIds` and empty `files`
 - Section completion is derived, not stored
 - Tax returns are just checklist items with category `tax-return`, but rendered in a dedicated section
 
 ## Navigation
+
 - The page is mounted at **`/taxes`**.
 - Users reach it from the main sidebar: **Taxes** is a sub-item of the **Planning** accordion.
 - From the page, users can:
@@ -406,16 +430,20 @@ The page lives at `/taxes` and renders inside the main app shell.
 - There are no page-local links to other routes inside the Taxes content area.
 
 ## Dependencies
+
 The Taxes page sits inside the app's provider stack and depends on both page-local state and app-level contexts.
 
 ### Direct dependencies used by the page
+
 - **`useProfile()`**: provides primary/partner names and avatars
 - **`useData()` / `DataProvider`**: provides account list for account suggestions and linked-account labels
 - **`useTaxStore()`**: owns year data, templates, file metadata, and all checklist mutations
 - **`useFileStore()`**: provides the active `FileStore` for reading and writing tax files
 
 ### Required app providers in practice
+
 From the app shell/provider stack, the Taxes page is expected to run inside:
+
 - `SettingsProvider`
 - `FileStoreProvider`
 - `LayoutProvider`

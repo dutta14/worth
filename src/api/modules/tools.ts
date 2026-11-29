@@ -143,11 +143,16 @@ export interface PaydownLoansApi extends ValueApi<readonly PaydownLoan[]> {
   newId(): number
 }
 
+export interface AllocationRatiosApi extends ValueApi<readonly CustomRatio[]> {
+  /** A fresh ratio id, unique within the file. */
+  newId(): string
+}
+
 export interface ToolsApi {
   fiSimulations: ValueApi<readonly FISim[]>
   savingsOverrides: ValueApi<Record<number, ManualYearLog>>
   leverage: ValueApi<LeverageSettings>
   paydownLoans: PaydownLoansApi
-  allocationRatios: ValueApi<readonly CustomRatio[]>
+  allocationRatios: AllocationRatiosApi
   growthSettings: GrowthSettingsApi
 }
