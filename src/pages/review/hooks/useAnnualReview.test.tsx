@@ -1,10 +1,11 @@
-import { act, renderHook, waitFor } from '@testing-library/react'
+import { act, waitFor } from '@testing-library/react'
+import { renderHook } from '../../../test/apiTestUtils'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FileStoreTestProvider } from '../../../test/fileStoreTestUtils'
 import { balancesFor, GROUPS, makeAccounts } from '../../../test/reviewFixtures'
 import { MemoryFileStore } from '../../../utils/memoryFileStore'
-import { OVERRIDES_PATH } from '../../tools/utils/savingsOverrides'
+import { PATHS } from '../../../data/format/paths'
 import { useAnnualReview } from './useAnnualReview'
 
 const { mockUseData, mockUseGoals } = vi.hoisted(() => ({ mockUseData: vi.fn(), mockUseGoals: vi.fn() }))
@@ -14,6 +15,8 @@ vi.mock('../../../contexts/GoalsContext', () => ({ useGoals: () => mockUseGoals(
 const accounts = makeAccounts({ goalType: 'fi' })
 const balances = [...balancesFor(1, { '2024-12': 400000, '2025-12': 460000 })]
 const HEADER = ['Date', 'Category', 'Amount']
+
+const OVERRIDES_PATH = PATHS.savingsOverrides
 
 let store: MemoryFileStore
 
@@ -216,13 +219,24 @@ describe('useAnnualReview', () => {
   })
 
   describe('reloading', () => {
-    it.each(['budget-changed', 'tools-changed', 'data-changed'])('reads the files again on %s', async eventName => {
+    it.each(['budget-changed', 'data-changed'])('reads the files again on %s', async eventName => {
       const { result } = renderHook(() => useAnnualReview(2025), { wrapper })
       await waitFor(() => expect(result.current.review?.cashflow.source).toBe('none'))
 
       await store.writeJSON(OVERRIDES_PATH, { '2025': { netIncome: 90000, savings: 18000 } })
       act(() => {
         window.dispatchEvent(new Event(eventName))
+      })
+
+      await waitFor(() => expect(result.current.review?.cashflow.source).toBe('manual'))
+    })
+
+    it('reads the files again when the savings overrides file changes', async () => {
+      const { result } = renderHook(() => useAnnualReview(2025), { wrapper })
+      await waitFor(() => expect(result.current.review?.cashflow.source).toBe('none'))
+
+      await act(async () => {
+        await store.writeJSON(OVERRIDES_PATH, { '2025': { netIncome: 90000, savings: 18000 } })
       })
 
       await waitFor(() => expect(result.current.review?.cashflow.source).toBe('manual'))
@@ -260,8 +274,8 @@ describe('useAnnualReview', () => {
       })
 
       act(() => {
-        window.dispatchEvent(new Event('tools-changed'))
-        window.dispatchEvent(new Event('tools-changed'))
+        void store.writeJSON(OVERRIDES_PATH, { '2025': { netIncome: 1, savings: 1 } })
+        void store.writeJSON(OVERRIDES_PATH, { '2025': { netIncome: 2, savings: 2 } })
       })
       await waitFor(() => expect(result.current.review?.cashflow.income).toBe(90000))
       await act(async () => {

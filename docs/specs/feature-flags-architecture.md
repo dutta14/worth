@@ -40,6 +40,7 @@
 ```
 
 **Key decisions:**
+
 - Flag config lives in a **JSON file committed to the repo** (`feature-flags.json` at root)
 - Fetched at runtime via GitHub Contents API (same auth path as existing sync)
 - Cached in localStorage with a TTL
@@ -155,6 +156,7 @@ interface FlagConfigFile {
 **Primary:** `feature-flags.json` in the repository root on `main` branch.
 
 **Why this approach:**
+
 - Versioned — every change is a git commit with history
 - Auditable — you can see who changed what and when
 - No new infrastructure — reuses existing GitHub Contents API + PAT
@@ -163,12 +165,13 @@ interface FlagConfigFile {
 - Survives deploys — it's data, not code
 
 **Rejected alternatives:**
-| Option | Why rejected |
-|--------|-------------|
-| GitHub Gist | No branch protection, harder to review, separate from repo |
-| localStorage only | Not remotely configurable — defeats the purpose |
-| Separate branch | Over-complicated; adds merge conflicts; can't protect without GitHub Enterprise |
-| GitHub environment variables | Only available at build time, not runtime configurable |
+
+| Option                       | Why rejected                                                                    |
+| ---------------------------- | ------------------------------------------------------------------------------- |
+| GitHub Gist                  | No branch protection, harder to review, separate from repo                      |
+| localStorage only            | Not remotely configurable — defeats the purpose                                 |
+| Separate branch              | Over-complicated; adds merge conflicts; can't protect without GitHub Enterprise |
+| GitHub environment variables | Only available at build time, not runtime configurable                          |
 
 ### Fetch strategy
 
@@ -181,6 +184,7 @@ App boot → check localStorage cache
 ```
 
 **Implementation details:**
+
 - TTL: **5 minutes** for production, **30 seconds** for staging
 - Cache key: `ff-cache` (the JSON) + `ff-cache-ts` (timestamp)
 - The fetch is **non-blocking** — app renders immediately with cached/default values, updates reactively when fresh data arrives
@@ -189,6 +193,7 @@ App boot → check localStorage cache
 ### Write strategy (Admin UI)
 
 When a flag is edited in the admin panel:
+
 1. Optimistic update to local state + cache
 2. PUT to GitHub Contents API (same as existing sync logic)
 3. On conflict (409): fetch latest, merge changes, retry
@@ -203,6 +208,7 @@ When a flag is edited in the admin panel:
 New section in the existing Settings modal: **"Feature Flags"** tab, positioned after "Labs" in the nav.
 
 **Why not a separate route?**
+
 - Consistent with existing patterns (all config lives in Settings)
 - The Settings modal already handles the sidebar nav pattern
 - No new routing infrastructure needed
@@ -222,18 +228,18 @@ const checkFlagAdminAccess = async (token: string, owner: string, repo: string):
   // Get authenticated user
   const userRes = await fetch('https://api.github.com/user', { headers: authHeaders(token) })
   const { login } = await userRes.json()
-  
+
   // Check if user has push access to this repo
-  const permRes = await fetch(
-    `https://api.github.com/repos/${owner}/${repo}/collaborators/${login}/permission`,
-    { headers: authHeaders(token) }
-  )
+  const permRes = await fetch(`https://api.github.com/repos/${owner}/${repo}/collaborators/${login}/permission`, {
+    headers: authHeaders(token),
+  })
   const { permission } = await permRes.json()
   return ['admin', 'write'].includes(permission)
 }
 ```
 
 **Why this works for security:**
+
 - Without a valid PAT that has push access, you can't see or edit flags
 - The file in the repo is the source of truth — even if someone edits localStorage, the next fetch overwrites it
 - This is appropriate security for a personal/small-team app
@@ -255,12 +261,12 @@ SettingsModal
 
 ### CRUD operations
 
-| Operation | Implementation |
-|-----------|---------------|
-| **List** | Read from FlagProvider context (already fetched) |
-| **Create** | Add to flags array, PUT entire file |
-| **Update** | Modify in-place, PUT entire file |
-| **Delete** | Remove from array, PUT entire file |
+| Operation  | Implementation                                   |
+| ---------- | ------------------------------------------------ |
+| **List**   | Read from FlagProvider context (already fetched) |
+| **Create** | Add to flags array, PUT entire file              |
+| **Update** | Modify in-place, PUT entire file                 |
+| **Delete** | Remove from array, PUT entire file               |
 
 All writes go through a single `saveFlagConfig()` function that handles the GitHub API PUT with conflict resolution.
 
@@ -320,23 +326,19 @@ const layoutConfig = useFlag('home-layout', { columns: 2, density: 'normal' })
 ### Resolution logic
 
 ```typescript
-function resolveFlag<T extends FlagValue>(
-  flag: FlagDefinition | undefined,
-  environment: Environment,
-  fallback: T
-): T {
+function resolveFlag<T extends FlagValue>(flag: FlagDefinition | undefined, environment: Environment, fallback: T): T {
   if (!flag) return fallback
-  
+
   // Check environment-specific override
   const envConfig = flag.environments?.[environment]
   if (envConfig) {
     // Handle percentage rollout for booleans
     if (flag.type === 'boolean' && envConfig.percentage !== undefined) {
-      return (evaluatePercentage(flag.id, envConfig.percentage) as unknown as T)
+      return evaluatePercentage(flag.id, envConfig.percentage) as unknown as T
     }
     return envConfig.value as T
   }
-  
+
   // Fall back to default
   return flag.defaultValue as T
 }
@@ -357,7 +359,7 @@ function evaluatePercentage(flagId: string, percentage: number): boolean {
   // Hash the flag ID + a stable user identifier
   const userId = localStorage.getItem('user-profile-id') || 'default'
   const hash = simpleHash(`${flagId}:${userId}`)
-  return (hash % 100) < percentage
+  return hash % 100 < percentage
 }
 ```
 
@@ -374,10 +376,10 @@ type Environment = 'production' | 'staging'
 
 function detectEnvironment(): Environment {
   const hostname = window.location.hostname
-  
+
   // Production: GitHub Pages canonical URL
   if (hostname === 'dutta14.github.io') return 'production'
-  
+
   // Staging: any other deployment (PR previews, Vercel previews, etc.)
   // Also: localhost is treated as staging for development
   return 'staging'
@@ -385,12 +387,14 @@ function detectEnvironment(): Environment {
 ```
 
 **Why URL-based:**
+
 - Zero configuration — no build-time variables needed
 - Works with future PR preview deploys (any non-production URL = staging)
 - `localhost` is naturally staging, which means developers see staging flags during development
 - No need for a "flag to control flags" chicken-and-egg problem
 
 **How this ties to #42:** Issue #42 proposes PR preview deploys. Once those exist:
+
 - Preview URL (e.g., `dutta14.github.io/worth/pr-42/`) → detected as `staging`
 - Flags with `staging` overrides automatically apply on previews
 - You can test flag-gated features on preview deploys before merging
@@ -413,14 +417,14 @@ environments?: {
 
 ### Current state to migrate
 
-| Current mechanism | Location | Migration target |
-|-------------------|----------|-----------------|
-| `darkMode` localStorage | SettingsContext | Stays as-is (not a feature flag — it's a user preference) |
-| `accentTheme` localStorage | SettingsContext | Stays as-is (user preference) |
-| `allowCsvImport` localStorage | SettingsContext | Stays as-is (user preference) |
-| `lab-pdf-to-csv` localStorage | LabsPane | → `pdf-to-csv` flag |
-| Demo Mode | LabsPane | Stays as-is (runtime-only state, not configurable remotely) |
-| **Issue #19 "Modern Design"** | Not yet implemented | → `modern-design` flag |
+| Current mechanism             | Location            | Migration target                                            |
+| ----------------------------- | ------------------- | ----------------------------------------------------------- |
+| `darkMode` localStorage       | SettingsContext     | Stays as-is (not a feature flag — it's a user preference)   |
+| `accentTheme` localStorage    | SettingsContext     | Stays as-is (user preference)                               |
+| `allowCsvImport` localStorage | SettingsContext     | Stays as-is (user preference)                               |
+| `lab-pdf-to-csv` localStorage | LabsPane            | → `pdf-to-csv` flag                                         |
+| Demo Mode                     | LabsPane            | Stays as-is (runtime-only state, not configurable remotely) |
+| **Issue #19 "Modern Design"** | Not yet implemented | → `modern-design` flag                                      |
 
 ### Migration steps
 
@@ -438,17 +442,18 @@ environments?: {
 ## 8. Tie-in with Issue #42 (Staging)
 
 Issue #42 proposes:
+
 - PR preview deploys
 - E2E tests in CI
 - Stripping debug logs
 
 **How feature flags integrate:**
 
-| #42 Proposal | Flag system benefit |
-|--------------|---------------------|
-| PR preview deploys | Previews auto-detect as `staging` environment → flags with staging overrides are active |
-| E2E tests in CI | E2E tests can run with flags in specific states (set via `feature-flags.json` or test fixture) |
-| Future "canary" deploys | Flag system already supports per-environment overrides — just add a new environment key |
+| #42 Proposal            | Flag system benefit                                                                            |
+| ----------------------- | ---------------------------------------------------------------------------------------------- |
+| PR preview deploys      | Previews auto-detect as `staging` environment → flags with staging overrides are active        |
+| E2E tests in CI         | E2E tests can run with flags in specific states (set via `feature-flags.json` or test fixture) |
+| Future "canary" deploys | Flag system already supports per-environment overrides — just add a new environment key        |
 
 **Practical workflow once both #19 and #42 are done:**
 
@@ -463,13 +468,13 @@ Issue #42 proposes:
 
 ## 9. Effort Estimate
 
-| Phase | Scope | Effort |
-|-------|-------|--------|
+| Phase                            | Scope                                                                                            | Effort            |
+| -------------------------------- | ------------------------------------------------------------------------------------------------ | ----------------- |
 | **Phase 1: Core infrastructure** | FlagContext, useFlag hook, fetch/cache logic, environment detection, `feature-flags.json` schema | **M** (4–6 hours) |
-| **Phase 2: Admin UI** | FlagAdminPane in Settings, list/edit/create/delete, permission check | **L** (6–8 hours) |
-| **Phase 3: Modern Design flag** | Wire `modern-design` flag → `body.modern-design` class (replaces Issue #19 original scope) | **S** (1–2 hours) |
-| **Phase 4: Migrate Labs** | Move `pdf-to-csv` to flag system, LabsPane reads from flags | **S** (2–3 hours) |
-| **Phase 5: Tests** | Unit tests for resolution logic, context, admin panel; E2E for flag toggle flow | **M** (4–5 hours) |
+| **Phase 2: Admin UI**            | FlagAdminPane in Settings, list/edit/create/delete, permission check                             | **L** (6–8 hours) |
+| **Phase 3: Modern Design flag**  | Wire `modern-design` flag → `body.modern-design` class (replaces Issue #19 original scope)       | **S** (1–2 hours) |
+| **Phase 4: Migrate Labs**        | Move `pdf-to-csv` to flag system, LabsPane reads from flags                                      | **S** (2–3 hours) |
+| **Phase 5: Tests**               | Unit tests for resolution logic, context, admin panel; E2E for flag toggle flow                  | **M** (4–5 hours) |
 
 **Total: ~17–24 hours across 5 phases**
 
@@ -481,13 +486,13 @@ Phases 1–3 can ship together as the MVP. Phases 4–5 follow immediately after
 
 ### Chose: JSON file in repo via Contents API
 
-| Pro | Con |
-|-----|-----|
-| Zero new infrastructure | Writes require a full file PUT (no partial updates) |
-| Full git history of every flag change | 5000 req/hr GitHub API limit (but conditional requests are free) |
-| Works offline via cache | ~200ms latency on cold fetch |
-| Editable via GitHub UI as escape hatch | File conflicts possible if edited simultaneously from two places |
-| Naturally fits existing auth model | Requires repo push access to edit (but that's the security model we want) |
+| Pro                                    | Con                                                                       |
+| -------------------------------------- | ------------------------------------------------------------------------- |
+| Zero new infrastructure                | Writes require a full file PUT (no partial updates)                       |
+| Full git history of every flag change  | 5000 req/hr GitHub API limit (but conditional requests are free)          |
+| Works offline via cache                | ~200ms latency on cold fetch                                              |
+| Editable via GitHub UI as escape hatch | File conflicts possible if edited simultaneously from two places          |
+| Naturally fits existing auth model     | Requires repo push access to edit (but that's the security model we want) |
 
 ### Chose: Single file (not one file per flag)
 
@@ -561,7 +566,9 @@ The `FlagProvider` wraps inside `GitHubSyncProvider` (needs the active token) bu
 <SettingsProvider>
   <GoalsProvider>
     <GitHubSyncProvider>
-      <FlagProvider>          {/* ← NEW */}
+      <FlagProvider>
+        {' '}
+        {/* ← NEW */}
         <BudgetSyncProvider>
           <TaxSyncProvider>
             <DataProvider>

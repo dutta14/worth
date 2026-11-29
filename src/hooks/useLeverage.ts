@@ -1,8 +1,13 @@
-import { useCallback, useEffect, useMemo, useState, SetStateAction } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, SetStateAction } from 'react'
+import type { DomainApi } from '../api'
+import { useApi } from '../app/ApiContext'
+import { useModuleSnapshot } from '../app/useModuleSnapshot'
 import { useData } from '../contexts/DataContext'
-import { useFileStore } from '../contexts/FileStoreContext'
 import type { AssetAllocation } from '../pages/data/types'
+import type { AcquisitionResult } from '../api/modules/calculations'
 import type { LeverageAllocation, LeverageScenario, LeverageSettings } from '../api/modules/tools'
+
+export type { AcquisitionResult }
 
 export type AssetBreakdown = Record<AssetAllocation, number>
 
@@ -11,16 +16,6 @@ export interface LeverageData {
   totalLiabilities: number
   netWorth: number
   currentRatio: number | null
-}
-
-export interface AcquisitionResult {
-  acquisitionAmount: number
-  purchasePrice: number
-  downPayment: number
-  newAssets: number
-  newLiabilities: number
-  newRatio: number
-  netWorth: number
 }
 
 export interface RatioDataPoint {
@@ -44,6 +39,7 @@ const formatMonthLabel = (month: string) => {
 }
 
 export function useLeverage() {
+  const { calculations } = useApi()
   const { accounts, balances, allMonths } = useData()
 
   const natureById = useMemo(() => {
@@ -85,9 +81,9 @@ export function useLeverage() {
       totalAssets,
       totalLiabilities,
       netWorth: totalAssets - totalLiabilities,
-      currentRatio: totalLiabilities > 0 ? totalAssets / totalLiabilities : null,
+      currentRatio: calculations.leverageRatio(totalAssets, totalLiabilities),
     }
-  }, [allMonths, totalsByMonth])
+  }, [allMonths, totalsByMonth, calculations])
 
   const assetBreakdown = useMemo<AssetBreakdown>(() => {
     const breakdown: AssetBreakdown = {
@@ -175,32 +171,9 @@ export function useLeverage() {
   }, [accounts, allMonths, balances])
 
   const computeAcquisition = useCallback(
-    (targetRatio: number, downPaymentPct: number): AcquisitionResult | null => {
-      const { totalAssets, totalLiabilities, netWorth, currentRatio } = leverageData
-
-      if (currentRatio === null || targetRatio <= 1 || targetRatio >= currentRatio) return null
-      if (downPaymentPct < 0 || downPaymentPct >= 1) return null
-
-      const acquisitionAmount = (totalAssets - targetRatio * totalLiabilities) / (targetRatio - 1)
-      if (!Number.isFinite(acquisitionAmount) || acquisitionAmount <= 0) return null
-
-      const purchasePrice = acquisitionAmount / (1 - downPaymentPct)
-      const downPayment = purchasePrice * downPaymentPct
-      const newAssets = totalAssets + acquisitionAmount
-      const newLiabilities = totalLiabilities + acquisitionAmount
-      const newRatio = newAssets / newLiabilities
-
-      return {
-        acquisitionAmount,
-        purchasePrice,
-        downPayment,
-        newAssets,
-        newLiabilities,
-        newRatio,
-        netWorth,
-      }
-    },
-    [leverageData],
+    (targetRatio: number, downPaymentPct: number): AcquisitionResult | null =>
+      calculations.leverageAcquisition(leverageData, targetRatio, downPaymentPct),
+    [calculations, leverageData],
   )
 
   const getRatioHistory = useCallback(
@@ -211,13 +184,13 @@ export function useLeverage() {
         return {
           month,
           label: formatMonthLabel(month),
-          ratio: totals.liabilities > 0 ? totals.assets / totals.liabilities : null,
+          ratio: calculations.leverageRatio(totals.assets, totals.liabilities),
           assets: totals.assets,
           liabilities: totals.liabilities,
         }
       })
     },
-    [allMonths, totalsByMonth],
+    [allMonths, totalsByMonth, calculations],
   )
 
   return {
@@ -234,8 +207,6 @@ export default useLeverage
 
 /* ── Leverage planner persistence ──────────────────────────── */
 
-export const LEVERAGE_PATH = 'leverage.json'
-
 export type LeverageAllocationType = 'loan' | 'mortgage'
 
 export type { LeverageAllocation, LeverageScenario, LeverageSettings }
@@ -248,47 +219,55 @@ export const EMPTY_LEVERAGE_SETTINGS: LeverageSettings = {
   chartStart: '',
 }
 
-/** Reads and writes the whole leverage planner state as a single `leverage.json`. */
+const selectLeverage = (api: DomainApi) => api.tools.leverage.get()
+
+/**
+ * Reads and writes the whole leverage planner state. Edits show immediately and are saved in the background;
+ * a file that cannot be read shows the defaults and refuses to be overwritten.
+ */
 export function useLeverageSettings() {
-  const { fileStore } = useFileStore()
+  const api = useApi()
+  const snapshot = useModuleSnapshot('tools', selectLeverage)
   const [settings, setSettingsState] = useState<LeverageSettings>(EMPTY_LEVERAGE_SETTINGS)
   const [loaded, setLoaded] = useState(false)
+  const latest = useRef(settings)
+  const pending = useRef(0)
+  const { reload } = snapshot
+  const value = snapshot.status === 'ready' ? snapshot.value : null
 
   useEffect(() => {
-    let cancelled = false
-
-    const refresh = () => {
-      fileStore
-        .readJSON<Partial<LeverageSettings>>(LEVERAGE_PATH, EMPTY_LEVERAGE_SETTINGS)
-        .then(next => {
-          if (cancelled) return
-          setSettingsState({ ...EMPTY_LEVERAGE_SETTINGS, ...next })
-          setLoaded(true)
-        })
-        .catch(err => {
-          console.error('Failed to load leverage settings:', err)
-          setLoaded(true)
-        })
+    if (value && pending.current === 0) {
+      latest.current = value
+      setSettingsState(value)
     }
+  }, [value])
 
-    refresh()
-    const unsubscribe = fileStore.subscribe(LEVERAGE_PATH, refresh)
-    return () => {
-      cancelled = true
-      unsubscribe()
-    }
-  }, [fileStore])
+  useEffect(() => {
+    if (snapshot.status === 'loading') return
+    if (snapshot.status === 'error') console.error('Failed to load leverage settings:', snapshot.error.message)
+    setLoaded(true)
+  }, [snapshot.status, snapshot.error])
 
   const setSettings = useCallback(
     (update: SetStateAction<LeverageSettings>) => {
-      setSettingsState(prev => {
-        const next = typeof update === 'function' ? update(prev) : update
-        fileStore.writeJSON(LEVERAGE_PATH, next).catch(console.error)
-        return next
-      })
-      window.dispatchEvent(new Event('tools-changed'))
+      const next = typeof update === 'function' ? update(latest.current) : update
+      latest.current = next
+      setSettingsState(next)
+      pending.current++
+      api.tools.leverage
+        .replace(next)
+        .then(result => {
+          if (!result.ok) {
+            console.error('Failed to save leverage settings:', result.error.message)
+            reload()
+          }
+        })
+        .catch(console.error)
+        .finally(() => {
+          pending.current--
+        })
     },
-    [fileStore],
+    [api, reload],
   )
 
   return { settings, setSettings, loaded }

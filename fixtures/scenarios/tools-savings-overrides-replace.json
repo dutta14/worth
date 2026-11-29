@@ -1,0 +1,13 @@
+{
+  "name": "tools.savingsOverrides stores a year's figures and reads them back",
+  "vault": "legacy-v0",
+  "steps": [
+    { "call": "tools.savingsOverrides.get" },
+    { "expect": { "ok": true } },
+    { "call": "tools.savingsOverrides.replace", "args": [{ "2025": { "netIncome": 100, "savings": 20 } }] },
+    { "expect": { "ok": true } },
+    { "call": "tools.savingsOverrides.get" },
+    { "expect": { "at": "value.value.2025.netIncome", "equals": 100 } },
+    { "expect": { "at": "value.value.2025.savings", "equals": 20 } }
+  ]
+}

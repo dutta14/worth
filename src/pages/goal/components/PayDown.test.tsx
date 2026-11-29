@@ -1,6 +1,8 @@
-import { ReactNode } from 'react'
+import { ReactNode, useEffect } from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, waitFor, within, fireEvent } from '@testing-library/react'
+import { screen, waitFor, within, fireEvent } from '@testing-library/react'
+import { render } from '../../../test/apiTestUtils'
+import { useApi } from '../../../app/ApiContext'
 import PayDown from './PayDown'
 import type { Account, BalanceEntry } from '../../data/types'
 
@@ -44,6 +46,7 @@ vi.mock('../../../contexts/FileStoreContext', () => ({
     fileStore: {
       readJSON: mockReadJSON,
       writeJSON: mockWriteJSON,
+      exists: () => Promise.resolve(false),
       subscribe: mockSubscribe,
     },
   }),
@@ -148,8 +151,8 @@ const completedCard: MockLoan = {
 }
 
 const setLoans = (loans: MockLoan[]) => {
-  mockReadJSON.mockImplementation(async (_path: string, fallback: unknown) =>
-    Array.isArray(fallback) ? loans : fallback,
+  mockReadJSON.mockImplementation(async (path: string, fallback: unknown) =>
+    path === 'paydown-loans.json' ? loans : fallback,
   )
 }
 
@@ -260,6 +263,31 @@ describe('PayDown', () => {
       )
     })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('tells tools subscribers when a loan is saved', async () => {
+    const onChange = vi.fn()
+    const Listener = () => {
+      const api = useApi()
+      useEffect(() => api.subscribe(onChange, { modules: ['tools'] }), [api])
+      return null
+    }
+    setLoans([completedCard])
+    render(
+      <>
+        <Listener />
+        <PayDown />
+      </>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Completed' }))
+    fireEvent.click(getCompletedRowButton('Visa'))
+    fireEvent.click(
+      within(screen.getByText('Paid to date').closest('article')!).getByRole('button', { name: 'Delete' }),
+    )
+
+    await waitFor(() =>
+      expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ module: 'tools', scope: 'paydownLoans' })),
+    )
   })
 
   it('renders ongoing and completed cards, and supports edit and delete', async () => {

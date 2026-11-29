@@ -8,7 +8,7 @@ import RebalancePanel from './RebalancePanel'
 interface GoalSectionProps {
   activeRatio: CustomRatio
   profile: Profile
-  allocMap: Map<string, Map<AssetAllocation, number>>
+  allocMap: ReadonlyMap<string, ReadonlyMap<AssetAllocation, number>>
   computeGoalPcts: (goal: RatioGoal, numGroups: number) => number[] | null
   onSetGoal: (scopeKey: Scope, goal: RatioGoal | null) => void
 }

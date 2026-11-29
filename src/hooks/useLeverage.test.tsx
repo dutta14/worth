@@ -1,6 +1,12 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { renderHook, waitFor, act } from '@testing-library/react'
-import { useLeverage, useLeverageSettings, EMPTY_LEVERAGE_SETTINGS, LEVERAGE_PATH } from './useLeverage'
+import { useEffect } from 'react'
+import { waitFor, act } from '@testing-library/react'
+import { useApi } from '../app/ApiContext'
+import { renderHook } from '../test/apiTestUtils'
+import { PATHS } from '../data/format/paths'
+import { useLeverage, useLeverageSettings, EMPTY_LEVERAGE_SETTINGS } from './useLeverage'
+
+const LEVERAGE_PATH = PATHS.leverage
 import { makeAccount, makeBalanceEntry } from '../test/factories'
 import type { Account, BalanceEntry } from '../pages/data/types'
 import type { LeverageSettings } from './useLeverage'
@@ -26,6 +32,7 @@ vi.mock('../contexts/FileStoreContext', () => ({
     fileStore: {
       readJSON: mockReadJSON,
       writeJSON: mockWriteJSON,
+      exists: () => Promise.resolve(false),
       subscribe: mockSubscribe,
     },
   }),
@@ -201,7 +208,7 @@ describe('useLeverageSettings', () => {
     await waitFor(() => expect(result.current.loaded).toBe(true))
 
     expect(result.current.settings).toEqual({ ...EMPTY_LEVERAGE_SETTINGS, ...savedSettings })
-    expect(mockReadJSON).toHaveBeenCalledWith(LEVERAGE_PATH, EMPTY_LEVERAGE_SETTINGS)
+    expect(mockReadJSON).toHaveBeenCalledWith(LEVERAGE_PATH, expect.anything())
     expect(mockSubscribe).toHaveBeenCalledWith(LEVERAGE_PATH, expect.any(Function))
   })
 
@@ -218,9 +225,13 @@ describe('useLeverageSettings', () => {
     consoleErrorSpy.mockRestore()
   })
 
-  it('writes updated settings and dispatches a tools-changed event', async () => {
-    const dispatchEventSpy = vi.spyOn(window, 'dispatchEvent')
-    const { result } = renderHook(() => useLeverageSettings())
+  it('writes updated settings and tells tools subscribers about the change', async () => {
+    const onChange = vi.fn()
+    const { result } = renderHook(() => {
+      const api = useApi()
+      useEffect(() => api.subscribe(onChange, { modules: ['tools'] }), [api])
+      return useLeverageSettings()
+    })
 
     await waitFor(() => expect(result.current.loaded).toBe(true))
 
@@ -233,8 +244,9 @@ describe('useLeverageSettings', () => {
     })
 
     expect(mockWriteJSON).toHaveBeenCalledWith(LEVERAGE_PATH, expect.objectContaining({ chartStart: '2026-03' }))
-    expect(dispatchEventSpy).toHaveBeenCalledWith(expect.objectContaining({ type: 'tools-changed' }))
-    dispatchEventSpy.mockRestore()
+    await waitFor(() =>
+      expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ module: 'tools', scope: 'leverage' })),
+    )
   })
 
   it('unsubscribes on unmount', async () => {

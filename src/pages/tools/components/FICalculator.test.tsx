@@ -1,20 +1,27 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
+import { render } from '../../../test/apiTestUtils'
 import userEvent from '@testing-library/user-event'
 import FICalculator from './FICalculator'
 import { useProfile } from '../../../hooks/useProfile'
 
 /* ─── Hoisted mock refs ─── */
 
-const { mockReadJSON, mockWriteJSON, stableFileStore } = vi.hoisted(() => {
-  const mockReadJSON = vi.fn((_p: string, fb: unknown) => Promise.resolve(fb))
-  const mockWriteJSON = vi.fn(() => Promise.resolve())
+const { mockReadJSON, mockWriteJSON, stableFileStore, written } = vi.hoisted(() => {
+  const written = new Map<string, unknown>()
+  const mockReadJSON = vi.fn((p: string, fb: unknown) => Promise.resolve(written.has(p) ? written.get(p) : fb))
+  const mockWriteJSON = vi.fn((p: string, data: unknown) => {
+    written.set(p, data)
+    return Promise.resolve()
+  })
   return {
+    written,
     mockReadJSON,
     mockWriteJSON,
     stableFileStore: {
       readJSON: mockReadJSON,
       writeJSON: mockWriteJSON,
+      exists: vi.fn(() => Promise.resolve(false)),
       subscribe: vi.fn(() => () => {}),
     },
   }
@@ -65,8 +72,8 @@ vi.mock('../../../styles/FICalculator.css', () => ({}))
 
 beforeEach(() => {
   vi.clearAllMocks()
-  mockReadJSON.mockImplementation((_p: string, fb: unknown) => Promise.resolve(fb))
-  mockWriteJSON.mockResolvedValue(undefined)
+  written.clear()
+  mockReadJSON.mockImplementation((p: string, fb: unknown) => Promise.resolve(written.has(p) ? written.get(p) : fb))
   mockUseData.mockReturnValue({
     accounts: [],
     balances: [],
@@ -517,6 +524,17 @@ describe('FICalculator', () => {
       'fi-simulations.json',
       expect.arrayContaining([expect.objectContaining({ name: 'My Sim' })]),
     )
+  })
+
+  it('turns saving off and says why when the saved simulations cannot be read', async () => {
+    mockReadJSON.mockImplementation((key: string, fb: unknown) =>
+      key === 'fi-simulations.json' ? Promise.reject(new Error('permission denied')) : Promise.resolve(fb),
+    )
+    renderCalc()
+
+    expect(await screen.findByText(/saved simulations could not be read/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /save as new/i })).toBeDisabled()
+    expect(mockWriteJSON).not.toHaveBeenCalled()
   })
 
   it('loads a saved simulation', async () => {

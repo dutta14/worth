@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { render } from '../../../test/apiTestUtils'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
@@ -6,13 +7,23 @@ import SavingsGrowthTracker from './SavingsGrowthTracker'
 import { loadBudgetStore } from '../../budget/utils/budgetStorage'
 import { parseCSV } from '../../budget/utils/csvParser'
 
-const { mockReadJSON, mockWriteJSON, stableFileStore } = vi.hoisted(() => {
-  const r = vi.fn((_p: string, fb: unknown) => Promise.resolve(fb))
-  const w = vi.fn(() => Promise.resolve())
+const { mockReadJSON, mockWriteJSON, stableFileStore, written } = vi.hoisted(() => {
+  const written = new Map<string, unknown>()
+  const r = vi.fn((p: string, fb: unknown) => Promise.resolve(written.has(p) ? written.get(p) : fb))
+  const w = vi.fn((p: string, data: unknown) => {
+    written.set(p, data)
+    return Promise.resolve()
+  })
   return {
+    written,
     mockReadJSON: r,
     mockWriteJSON: w,
-    stableFileStore: { readJSON: r, writeJSON: w, subscribe: vi.fn(() => () => {}) },
+    stableFileStore: {
+      readJSON: r,
+      writeJSON: w,
+      exists: vi.fn(() => Promise.resolve(false)),
+      subscribe: vi.fn(() => () => {}),
+    },
   }
 })
 const mockUseData = vi.fn(() => ({
@@ -55,8 +66,8 @@ vi.mock('../../../styles/SavingsGrowthTracker.css', () => ({}))
 beforeEach(() => {
   localStorage.clear()
   vi.clearAllMocks()
-  mockReadJSON.mockImplementation((_p: string, fb: unknown) => Promise.resolve(fb))
-  mockWriteJSON.mockResolvedValue(undefined)
+  written.clear()
+  mockReadJSON.mockImplementation((p: string, fb: unknown) => Promise.resolve(written.has(p) ? written.get(p) : fb))
   vi.mocked(loadBudgetStore).mockResolvedValue({ csvs: {}, categoryGroups: [], configs: {}, years: [] })
   vi.mocked(parseCSV).mockReturnValue([])
   mockUseData.mockReturnValue({
@@ -397,6 +408,36 @@ describe('SavingsGrowthTracker', () => {
     await user.tab()
 
     expect(mockWriteJSON).toHaveBeenCalled()
+  })
+
+  it('turns editing off and says why when the saved yearly figures cannot be read', async () => {
+    mockReadJSON.mockImplementation((key: string, fb: unknown) =>
+      key === 'savings-tracker-overrides.json' ? Promise.reject(new Error('permission denied')) : Promise.resolve(fb),
+    )
+    mockUseData.mockReturnValue({
+      accounts: [
+        {
+          id: 1,
+          name: 'A',
+          type: 'liquid',
+          owner: 'primary',
+          status: 'active',
+          goalType: 'gw',
+          nature: 'asset',
+          allocation: 'cash',
+        },
+      ],
+      balances: [{ id: 1, accountId: 1, month: '2024-12', balance: 100 }],
+      allMonths: ['2024-12'],
+      setAccounts: vi.fn(),
+      setBalances: vi.fn(),
+    })
+
+    renderTracker('/net-worth/growth/income')
+
+    expect(await screen.findByText(/yearly figures could not be read/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '—' })).not.toBeInTheDocument()
+    expect(mockWriteJSON).not.toHaveBeenCalled()
   })
 
   it('cancels edit when Escape is pressed', async () => {

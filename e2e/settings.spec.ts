@@ -377,33 +377,21 @@ test.describe('Settings — Non-Security E2E', () => {
       await expect(page.getByRole('button', { name: 'Import from CSV' })).toHaveCount(0)
     })
 
-    test('18. Labs toggle dispatches `labs-changed` event and updates feature visibility', async ({ page }) => {
-      // (was #60 test 35) — register the listener BEFORE the toggle action,
-      // then read the flag AFTER. Verify all three: event fired AND
-      // localStorage updated AND toggle visibility (aria-checked) flipped.
+    test('18. Labs toggle persists the preference and updates feature visibility', async ({ page }) => {
+      // (was #60 test 35) — the `labs-changed` window event is gone (preferences notify through the
+      // PreferenceStore now), so verify localStorage updated AND toggle visibility (aria-checked) flipped.
       await seedEmpty(page)
       const settings = new SettingsPage(page)
       await settings.open()
       await settings.navTo('labs')
 
-      await page.evaluate(() => {
-        ;(window as unknown as { __labsFired: boolean }).__labsFired = false
-        window.addEventListener('labs-changed', () => {
-          ;(window as unknown as { __labsFired: boolean }).__labsFired = true
-        })
-      })
-
       // Toggle the PDF→CSV lab. Pre: off.
       await expect(settings.labPdfToCsvToggle).toHaveAttribute('aria-checked', 'false')
       await settings.labPdfToCsvToggle.click()
 
-      // (1) Event fired.
-      await expect
-        .poll(() => page.evaluate(() => (window as unknown as { __labsFired: boolean }).__labsFired))
-        .toBe(true)
-      // (2) localStorage updated.
+      // (1) localStorage updated.
       await expect.poll(() => page.evaluate(() => localStorage.getItem('lab-pdf-to-csv'))).toBe('1')
-      // (3) UI state reflects the change.
+      // (2) UI state reflects the change.
       await expect(settings.labPdfToCsvToggle).toHaveAttribute('aria-checked', 'true')
     })
   })

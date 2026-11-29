@@ -1,11 +1,10 @@
 import React, { FC, useState, useMemo, useCallback, useRef, useEffect } from 'react'
-import { loadBudgetStore, getIncomeGroups } from '../../budget/utils/budgetStorage'
-import { parseCSV } from '../../budget/utils/csvParser'
 import { useData } from '../../../contexts/DataContext'
 import type { Account, BalanceEntry } from '../../data/types'
-import { useFileStore } from '../../../contexts/FileStoreContext'
+import { useFiSimulations } from '../hooks/useFiSimulations'
 import { useProfile } from '../../../hooks/useProfile'
-import { calculateFI, type FICalcProjectionRow } from '../utils/fiCalculations'
+import { useApi } from '../../../app/ApiContext'
+import type { FICalcProjectionRow } from '../../../api/modules/calculations'
 import { useGrowthSettings } from '../../../hooks/useGrowthSettings'
 import type { FISim } from '../../../api/modules/tools'
 import {
@@ -20,37 +19,6 @@ import {
   ReferenceLine,
 } from 'recharts'
 import '../../../styles/FICalculator.css'
-
-/** Load last year's total expense from budget store, using group-membership classification (same as Budget page) */
-async function getLastYearExpense(fileStore: import('../../../utils/fileStoreTypes').FileStore): Promise<number> {
-  try {
-    const store = await loadBudgetStore(fileStore)
-    const lastYear = new Date().getFullYear() - 1
-    const groups = store.categoryGroups || []
-    const removedCats = new Set(groups.find(g => g.id === 'removed')?.categories || [])
-    const incomeCats = new Set(getIncomeGroups(groups).flatMap(g => (g.id !== 'removed' ? g.categories : [])))
-
-    const catSums: Record<string, number> = {}
-    for (let m = 1; m <= 12; m++) {
-      const key = `${lastYear}-${String(m).padStart(2, '0')}`
-      const csvData = store.csvs[key]
-      if (!csvData) continue
-      try {
-        const parsed = parseCSV(csvData.csv)
-        for (const t of parsed) {
-          if (removedCats.has(t.category) || incomeCats.has(t.category)) continue
-          catSums[t.category] = (catSums[t.category] || 0) + t.amount
-        }
-      } catch {
-        /* skip bad CSV */
-      }
-    }
-
-    return Math.abs(Object.values(catSums).reduce((s, v) => s + v, 0))
-  } catch {
-    return 0
-  }
-}
 
 function getLatestBalancesByFilter(
   accounts: Account[],
@@ -210,8 +178,6 @@ const ProjectionTooltip: FC<ProjectionTooltipProps> = ({ active, payload, label,
   )
 }
 
-const SIMS_PATH = 'fi-simulations.json'
-
 /** Button that fires once on click, then repeats (accelerating) while held */
 const StepBtn: FC<{ onStep: () => void; children: React.ReactNode }> = ({ onStep, children }) => {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -256,34 +222,23 @@ const StepBtn: FC<{ onStep: () => void; children: React.ReactNode }> = ({ onStep
 
 const FICalculator: FC = () => {
   const thisYear = new Date().getFullYear()
-  const { fileStore } = useFileStore()
+  const api = useApi()
   const { profile: rawProfile } = useProfile()
   const { accounts, balances } = useData()
   const { settings, updateSettings } = useGrowthSettings()
 
   const [lastYearExpense, setLastYearExpense] = useState<number>(0)
-  const [savedSims, setSavedSims] = useState<FISim[]>([])
+  const { sims: savedSims, saveSims, loadFailed: simsLoadFailed } = useFiSimulations()
 
   useEffect(() => {
-    getLastYearExpense(fileStore)
-      .then(setLastYearExpense)
-      .catch(() => setLastYearExpense(0))
-  }, [fileStore])
-
-  useEffect(() => {
-    fileStore
-      .readJSON<FISim[]>(SIMS_PATH, [])
-      .then(setSavedSims)
-      .catch(() => setSavedSims([]))
-  }, [fileStore])
-
-  const saveSims = useCallback(
-    (sims: FISim[]) => {
-      fileStore.writeJSON(SIMS_PATH, sims).catch(console.error)
-      window.dispatchEvent(new Event('tools-changed'))
-    },
-    [fileStore],
-  )
+    let cancelled = false
+    api.calculations.lastYearExpense(thisYear - 1).then(result => {
+      if (!cancelled) setLastYearExpense(result.ok ? result.value : 0)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [api, thisYear])
 
   const profile = useMemo(
     () => ({
@@ -428,7 +383,6 @@ const FICalculator: FC = () => {
         gap: resultRef.current?.gap,
       }
       const next = [...savedSims.filter(s => s.name !== name), sim]
-      setSavedSims(next)
       saveSims(next)
       setActiveSim(name)
       setShowSaveInput(false)
@@ -453,7 +407,6 @@ const FICalculator: FC = () => {
   const handleDeleteSim = useCallback(
     (name: string) => {
       const next = savedSims.filter(s => s.name !== name)
-      setSavedSims(next)
       saveSims(next)
       if (activeSim === name) setActiveSim(null)
       setSimToDelete(null)
@@ -473,7 +426,6 @@ const FICalculator: FC = () => {
         return
       }
       const next = savedSims.map(s => (s.name === oldName ? { ...s, name: trimmed } : s))
-      setSavedSims(next)
       saveSims(next)
       if (activeSim === oldName) setActiveSim(trimmed)
       setSimRenaming(null)
@@ -487,7 +439,6 @@ const FICalculator: FC = () => {
       const next = [...savedSims]
       const [moved] = next.splice(fromIndex, 1)
       next.splice(toIndex, 0, moved)
-      setSavedSims(next)
       saveSims(next)
     },
     [savedSims, saveSims],
@@ -526,7 +477,7 @@ const FICalculator: FC = () => {
     const yearsToRetire = retireYear - thisYear
     const yearsInRetirement = lastYear - retireYear
 
-    return calculateFI({
+    return api.calculations.fiProjection({
       annualExpense,
       inflationRate,
       growthRate,
@@ -569,6 +520,7 @@ const FICalculator: FC = () => {
     partner401kEarliestMonth,
     profile.primaryName,
     profile.partnerName,
+    api,
   ])
 
   const resultRef = useRef(result)
@@ -918,10 +870,10 @@ const FICalculator: FC = () => {
           {/* Save/Update actions */}
           {activeSim ? (
             <div className="fi-calc-save-actions">
-              <button className="action-btn" onClick={() => handleSave(activeSim)}>
+              <button className="action-btn" disabled={simsLoadFailed} onClick={() => handleSave(activeSim)}>
                 Update
               </button>
-              <button className="action-btn" onClick={() => setShowSaveInput(true)}>
+              <button className="action-btn" disabled={simsLoadFailed} onClick={() => setShowSaveInput(true)}>
                 Save as new…
               </button>
             </div>
@@ -929,6 +881,11 @@ const FICalculator: FC = () => {
         </div>
         <div className="fi-sim-panel">
           <h3 className="fi-sim-panel-title">Saved Simulations</h3>
+          {simsLoadFailed && (
+            <p className="fi-sim-panel-note" role="status">
+              Your saved simulations could not be read, so saving is turned off to keep them safe.
+            </p>
+          )}
           <div className="fi-sim-panel-cards">
             {savedSims.map((s, idx) => {
               const isActive = activeSim === s.name
@@ -1062,7 +1019,7 @@ const FICalculator: FC = () => {
                 onChange={e => setSaveNameInput(e.target.value)}
                 autoFocus
               />
-              <button type="submit" className="fi-sim-save-btn" disabled={!saveNameInput.trim()}>
+              <button type="submit" className="fi-sim-save-btn" disabled={!saveNameInput.trim() || simsLoadFailed}>
                 Save
               </button>
               <button
@@ -1081,7 +1038,7 @@ const FICalculator: FC = () => {
               Reset
             </button>
           ) : (
-            <button className="action-btn" onClick={() => setShowSaveInput(true)}>
+            <button className="action-btn" disabled={simsLoadFailed} onClick={() => setShowSaveInput(true)}>
               Save as new…
             </button>
           )}

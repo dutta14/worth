@@ -1,6 +1,6 @@
 /** Pure FI calculation functions extracted from FICalculator for testability */
 
-import type { FICalcInput, FICalcProjectionRow, FICalcResult } from '../../../api/modules/calculations'
+import type { FICalcInput, FICalcProjectionRow, FICalcResult } from '../../api/modules/calculations'
 
 export type { FICalcInput, FICalcProjectionRow, FICalcResult }
 

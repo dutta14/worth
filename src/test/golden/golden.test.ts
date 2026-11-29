@@ -5,7 +5,10 @@ import { loadBudgetStoreStrict, saveBudgetStore } from '../../pages/budget/utils
 import { loadBudgetTargets, saveBudgetTargets } from '../../pages/budget/utils/budgetTargetsStorage'
 import { loadFormats, saveFormatUpdates, loadRules, saveRules } from '../../pages/budget/import/importStorage'
 import { loadGoalsFile, saveGoalsFile } from '../../pages/goal/utils/localStorageService'
-import { loadCustomRatios, saveCustomRatios } from '../../pages/allocation/utils'
+import { compose } from '../../app/compose'
+import { systemClock } from '../../platform/clock'
+import { createIdGenerator } from '../../platform/idGenerator'
+import { createPreferenceStore } from '../../platform/preferenceStore'
 import { loadTaxStore, loadTemplates, saveTaxYear, saveTemplates } from '../../pages/taxes/types'
 import { diffFiles, openVault, readVaultFiles, snapshotFiles } from './vault'
 
@@ -45,7 +48,25 @@ async function roundTrip(store: FileStore): Promise<void> {
   for (const [year, data] of Object.entries(taxes.years)) await saveTaxYear(store, Number(year), data)
   await saveTemplates(store, await loadTemplates(store))
 
-  await saveCustomRatios(store, await loadCustomRatios(store))
+  // The tools files go back through the Domain API as well, which is the path the app now writes them by.
+  const { tools } = compose({
+    fileStore: store,
+    clock: systemClock,
+    ids: createIdGenerator(systemClock),
+    prefs: createPreferenceStore(),
+  })
+  const resave = async <T>(api: {
+    get(): Promise<{ ok: boolean; value?: { value: T } }>
+    replace(value: T): Promise<{ ok: boolean }>
+  }) => {
+    const read = await api.get()
+    if (read.ok && read.value) await api.replace(read.value.value)
+  }
+  await resave(tools.allocationRatios)
+  await resave(tools.fiSimulations)
+  await resave(tools.savingsOverrides)
+  await resave(tools.leverage)
+  await resave(tools.paydownLoans)
 }
 
 describe('golden vaults', () => {

@@ -1,6 +1,6 @@
 import { getIncomeGroups } from '../../budget/utils/budgetStorage'
 import type { CategoryGroup, Transaction } from '../../budget/types'
-import type { ManualYearLog } from '../../tools/utils/savingsOverrides'
+import type { ManualYearLog } from '../../../api/modules/tools'
 import type { CashflowReview } from '../types'
 import { roundCents } from './math'
 import { monthsOfYear } from './netWorth'

@@ -1,0 +1,37 @@
+{
+  "name": "a failed load of the tools files makes replace refuse and leaves the files alone",
+  "vault": "corrupt-tools",
+  "steps": [
+    { "call": "tools.fiSimulations.get" },
+    { "expect": { "ok": false, "code": "Corrupt" } },
+    { "call": "tools.fiSimulations.replace", "args": [[{ "name": "Lean" }]] },
+    { "expect": { "ok": false } },
+    { "call": "tools.savingsOverrides.get" },
+    { "expect": { "ok": false, "code": "Corrupt" } },
+    { "call": "tools.savingsOverrides.replace", "args": [{ "2025": { "savings": 1 } }] },
+    { "expect": { "ok": false } },
+    { "call": "tools.leverage.get" },
+    { "expect": { "ok": false, "code": "Corrupt" } },
+    { "call": "tools.leverage.replace", "args": [{ "target": "1" }] },
+    { "expect": { "ok": false } },
+    { "call": "tools.paydownLoans.get" },
+    { "expect": { "ok": false, "code": "Corrupt" } },
+    { "call": "tools.paydownLoans.replace", "args": [[]] },
+    { "expect": { "ok": false } },
+    { "call": "tools.allocationRatios.get" },
+    { "expect": { "ok": false, "code": "Corrupt" } },
+    { "call": "tools.allocationRatios.replace", "args": [[]] },
+    { "expect": { "ok": false } },
+    {
+      "expectFiles": {
+        "present": [
+          "fi-simulations.json",
+          "savings-tracker-overrides.json",
+          "leverage.json",
+          "paydown-loans.json",
+          "allocation.json"
+        ]
+      }
+    }
+  ]
+}

@@ -36,11 +36,65 @@ describe('compose', () => {
     expect(result.ok).toBe(false)
   })
 
+  it('hands out new ids for loans (milliseconds) and ratios (unique strings)', () => {
+    const { tools } = build()
+    expect(tools.paydownLoans.newId()).toBeGreaterThan(1_600_000_000_000)
+    const ratioIds = new Set([tools.allocationRatios.newId(), tools.allocationRatios.newId()])
+    expect(ratioIds.size).toBe(2)
+  })
+
   it('wires subscribe to a working change feed', () => {
     const handler = vi.fn()
     const unsubscribe = build().subscribe(handler)
     expect(typeof unsubscribe).toBe('function')
     unsubscribe()
+  })
+
+  it('tells unfiltered subscribers when growth settings change, and module-filtered ones nothing', () => {
+    localStorage.clear()
+    const api = build()
+    const all = vi.fn()
+    const toolsOnly = vi.fn()
+    const offAll = api.subscribe(all)
+    const offTools = api.subscribe(toolsOnly, { modules: ['tools'] })
+    api.tools.growthSettings.update({ inflation: 4 })
+    expect(all).toHaveBeenCalledWith(expect.objectContaining({ module: 'preferences', scope: 'goal-growth-settings' }))
+    expect(toolsOnly).not.toHaveBeenCalled()
+    offAll()
+    offTools()
+    api.tools.growthSettings.update({ inflation: 5 })
+    expect(all).toHaveBeenCalledTimes(1)
+    localStorage.clear()
+  })
+
+  it('reports a profile change made behind its back to subscribers, only while someone listens', async () => {
+    const fileStore = new MemoryFileStore()
+    const api = compose({
+      fileStore,
+      clock: systemClock,
+      ids: createIdGenerator(systemClock),
+      prefs: createPreferenceStore(),
+    })
+    const handler = vi.fn()
+    const off = api.subscribe(handler, { modules: ['profile'] })
+    await fileStore.writeJSON('profile.json', { name: 'Remote', avatarDataUrl: '', birthday: '' })
+    await vi.waitFor(() =>
+      expect(handler).toHaveBeenCalledWith(expect.objectContaining({ module: 'profile', cause: 'external' })),
+    )
+    off()
+    handler.mockClear()
+    await fileStore.writeJSON('profile.json', { name: 'Later', avatarDataUrl: '', birthday: '' })
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('tells subscribers about a profile update made through the API', async () => {
+    const api = build()
+    const handler = vi.fn()
+    const off = api.subscribe(handler, { modules: ['profile'] })
+    await api.profile.update({ name: 'Jordan' })
+    expect(handler).toHaveBeenCalledWith(expect.objectContaining({ module: 'profile', cause: 'local' }))
+    off()
   })
 })
 

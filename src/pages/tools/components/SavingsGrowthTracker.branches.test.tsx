@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
+import { render } from '../../../test/apiTestUtils'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import SavingsGrowthTracker from './SavingsGrowthTracker'
@@ -12,7 +13,12 @@ const { mockReadJSON, mockWriteJSON, stableFileStore } = vi.hoisted(() => {
   return {
     mockReadJSON: r,
     mockWriteJSON: w,
-    stableFileStore: { readJSON: r, writeJSON: w, subscribe: vi.fn(() => () => {}) },
+    stableFileStore: {
+      readJSON: r,
+      writeJSON: w,
+      exists: vi.fn(() => Promise.resolve(false)),
+      subscribe: vi.fn(() => () => {}),
+    },
   }
 })
 

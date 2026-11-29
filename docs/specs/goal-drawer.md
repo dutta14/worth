@@ -18,6 +18,7 @@ Full-width overlay drawer that opens when a user clicks a goal card. Replaces bo
 ## Layout
 
 Two-column, equal 50/50 split:
+
 - **Left**: GoalDetailedCard + Dive Deep + GwSection
 - **Right**: SavingsPlan
 
@@ -49,8 +50,8 @@ interface GoalDrawerProps {
 
 ## Keyboard Shortcuts
 
-| Key | Action |
-|-----|--------|
+| Key | Action                                      |
+| --- | ------------------------------------------- |
 | Esc | Close drawer (or cancel rename if renaming) |
-| ← | Previous goal |
-| → | Next goal |
+| ←   | Previous goal                               |
+| →   | Next goal                                   |

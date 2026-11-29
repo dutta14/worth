@@ -1,0 +1,21 @@
+{
+  "name": "tools.allocationRatios reads the legacy file and replace round-trips a new list",
+  "vault": "legacy-v0",
+  "steps": [
+    { "call": "tools.allocationRatios.get" },
+    { "expect": { "ok": true } },
+    { "expect": { "at": "value.value.0.name", "equals": "Stock vs Bond" } },
+    { "expect": { "at": "value.value", "minLength": 2 } },
+    {
+      "call": "tools.allocationRatios.replace",
+      "args": [[{ "id": "r1", "name": "Mine", "scope": "total", "groups": [{ "label": "A", "classes": [] }] }]]
+    },
+    { "expect": { "ok": true } },
+    { "call": "tools.allocationRatios.get" },
+    { "expect": { "at": "value.value.0.name", "equals": "Mine" } },
+    { "expect": { "at": "value.value", "minLength": 1 } },
+    { "call": "tools.allocationRatios.replace", "args": [[]] },
+    { "call": "tools.allocationRatios.get" },
+    { "expect": { "at": "value.value", "equals": [] } }
+  ]
+}

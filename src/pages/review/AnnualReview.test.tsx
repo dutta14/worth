@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { render } from '../../test/apiTestUtils'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -6,7 +7,7 @@ import { makeGoal } from '../../test/factories'
 import { FileStoreTestProvider } from '../../test/fileStoreTestUtils'
 import { balancesFor, GROUPS, makeAccounts } from '../../test/reviewFixtures'
 import { MemoryFileStore } from '../../utils/memoryFileStore'
-import { OVERRIDES_PATH } from '../tools/utils/savingsOverrides'
+import { PATHS } from '../../data/format/paths'
 import AnnualReview from './AnnualReview'
 
 const { mockUseData, mockUseGoals } = vi.hoisted(() => ({ mockUseData: vi.fn(), mockUseGoals: vi.fn() }))
@@ -14,6 +15,7 @@ vi.mock('../../contexts/DataContext', () => ({ useData: () => mockUseData() }))
 vi.mock('../../contexts/GoalsContext', () => ({ useGoals: () => mockUseGoals() }))
 
 const accounts = makeAccounts({ goalType: 'fi' })
+const OVERRIDES_PATH = PATHS.savingsOverrides
 const FULL_YEARS = balancesFor(1, { '2023-12': 300000, '2024-12': 400000, '2025-12': 460000 })
 
 let store: MemoryFileStore
@@ -262,9 +264,8 @@ describe('AnnualReview year changes and live region', () => {
     renderPage('/net-worth/review/2025')
     await waitFor(() => expect(liveRegion()).toHaveTextContent('Review for 2025 is ready.'))
 
-    await store.writeJSON(OVERRIDES_PATH, { '2025': { netIncome: 1, savings: 1 } })
-    act(() => {
-      window.dispatchEvent(new Event('tools-changed'))
+    await act(async () => {
+      await store.writeJSON(OVERRIDES_PATH, { '2025': { netIncome: 1, savings: 1 } })
     })
 
     await waitFor(() => expect(liveRegion()).toHaveTextContent('Review for 2025 is ready.'))

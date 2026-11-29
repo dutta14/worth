@@ -1,8 +1,27 @@
 import type { DomainApi } from '../api'
+import type { ChangeEvent } from '../api/events'
+import type { CalculationsApi } from '../api/modules/calculations'
 import { err } from '../api/result'
 import { InMemoryChangeFeed } from '../data/changeFeed'
+import { createLegacyBudgetBridge } from '../data/legacy/budgetBridge'
+import { loadBudgetStore } from '../pages/budget/utils/budgetStorage'
+import { parseCSV } from '../pages/budget/utils/csvParser'
+import { createProfileRepository } from '../data/repositories/profile'
+import {
+  createFiSimulationsRepository,
+  createLeverageRepository,
+  createAllocationRatiosRepository,
+  createPaydownLoansRepository,
+  createSavingsOverridesRepository,
+} from '../data/repositories/tools'
+import { FileStoreAdapter } from '../data/storage/adapters/fileStoreAdapter'
+import { createCalculations } from '../domain/calculations/calculations'
+import { createProfileApi } from '../domain/modules/profile/profile'
 import type { Clock } from '../domain/ports/clock'
 import type { IdGenerator } from '../domain/ports/idGenerator'
+import type { GrowthPreferences } from '../domain/ports/preferences'
+import { createGrowthSettings, GROWTH_SETTINGS_KEY } from '../domain/modules/tools/growthSettings'
+import { createValueApi, validateFiSimulations, validateSavingsOverrides } from '../domain/modules/tools/valueApi'
 import type { FileStore } from '../utils/fileStoreTypes'
 import type { PreferenceStore } from '../platform/preferenceStore'
 
@@ -28,23 +47,101 @@ export const notMigrated = <T extends object>(module: string): T => {
   return make(module) as T
 }
 
-/** The only place that knows every implementation. In M2 no module is implemented yet. */
-export const compose = (_deps: ComposeDeps): DomainApi => {
+/**
+ * A module that is migrated in part: the listed members are real, every other member answers like a
+ * notMigrated stub. Replaced by the plain implementation when the module is finished.
+ */
+const partlyMigrated = <T extends object>(module: string, impl: Partial<T>): T => {
+  const stub = notMigrated<Record<string, unknown>>(module)
+  return new Proxy(impl as Record<string, unknown>, {
+    get: (target, prop) => (prop in target ? target[prop as string] : stub[prop as string]),
+  }) as T
+}
+
+/** Exposes the typed preference store to the Domain as the narrow port it asks for. */
+const growthPreferences = (prefs: PreferenceStore): GrowthPreferences => ({
+  read: key => prefs.get(key, undefined),
+  write: (key, value) => prefs.set(key, value),
+  remove: key => prefs.remove(key),
+})
+
+/** The only place that knows every implementation. */
+export const compose = ({ fileStore, prefs, ids }: ComposeDeps): DomainApi => {
   const feed = new InMemoryChangeFeed()
+  const storage = new FileStoreAdapter(fileStore)
+  const emit = (event: ChangeEvent): void => feed.emit(event)
+  const profileStore = createProfileRepository({ storage, emit })
+  const fiSimulationsStore = createFiSimulationsRepository({ storage, emit })
+  const savingsOverridesStore = createSavingsOverridesRepository({ storage, emit })
+  const leverageStore = createLeverageRepository({ storage, emit })
+  const paydownLoansStore = createPaydownLoansRepository({ storage, emit })
+  const allocationRatiosStore = createAllocationRatiosRepository({ storage, emit })
+  const legacyBudget = createLegacyBudgetBridge(() => loadBudgetStore(fileStore))
+
+  // Files are watched only while someone listens, so an idle API holds no store subscriptions.
+  const watchers = [
+    profileStore.watch,
+    fiSimulationsStore.watch,
+    savingsOverridesStore.watch,
+    leverageStore.watch,
+    paydownLoansStore.watch,
+    allocationRatiosStore.watch,
+  ]
+  let listeners = 0
+  let stopWatching: (() => void)[] = []
+  const retain = (): (() => void) => {
+    if (listeners++ === 0) stopWatching = watchers.map(watch => watch())
+    let released = false
+    return () => {
+      if (released) return
+      released = true
+      if (--listeners === 0) stopWatching.forEach(stop => stop())
+    }
+  }
+
+  const growthSettings = createGrowthSettings(growthPreferences(prefs))
   return {
-    profile: notMigrated('profile'),
+    profile: createProfileApi(profileStore),
     accounts: notMigrated('accounts'),
     balances: notMigrated('balances'),
     transactions: notMigrated('transactions'),
     budget: notMigrated('budget'),
     goals: notMigrated('goals'),
     taxes: notMigrated('taxes'),
-    tools: notMigrated('tools'),
-    calculations: notMigrated('calculations'),
+    tools: {
+      growthSettings,
+      fiSimulations: createValueApi(fiSimulationsStore, 'tools', validateFiSimulations),
+      savingsOverrides: createValueApi(savingsOverridesStore, 'tools', validateSavingsOverrides),
+      leverage: createValueApi(leverageStore, 'tools'),
+      paydownLoans: { ...createValueApi(paydownLoansStore, 'tools'), newId: () => ids.numeric() },
+      allocationRatios: { ...createValueApi(allocationRatiosStore, 'tools'), newId: () => ids.unique() },
+    },
+    calculations: partlyMigrated<CalculationsApi>(
+      'calculations',
+      createCalculations({ ...legacyBudget, parse: csv => parseCSV(csv) }),
+    ),
     search: notMigrated('search'),
     drive: notMigrated('drive'),
     backups: notMigrated('backups'),
     health: notMigrated('health'),
-    subscribe: (handler, filter) => feed.subscribe(handler, filter),
+    subscribe: (handler, filter) => {
+      const release = retain()
+      const unsubscribeFeed = feed.subscribe(handler, filter)
+      if (filter?.modules) {
+        return () => {
+          unsubscribeFeed()
+          release()
+        }
+      }
+      // Growth settings are device-local, so their changes arrive from the PreferenceStore, not the feed.
+      const unsubscribePrefs = prefs.subscribe(GROWTH_SETTINGS_KEY, () =>
+        handler({ module: 'preferences', scope: GROWTH_SETTINGS_KEY, cause: 'local', revision: String(Date.now()) }),
+      )
+      return () => {
+        unsubscribeFeed()
+        unsubscribePrefs()
+        release()
+      }
+    },
   }
 }

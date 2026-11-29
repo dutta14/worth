@@ -8,6 +8,15 @@ import { GoalsProvider } from '../contexts/GoalsContext'
 import { DataProvider } from '../contexts/DataContext'
 import { FlagProvider } from '../flags/FlagContext'
 import { composeProviders } from '../utils/composeProviders'
+import { DomainApiProvider } from '../app/ApiContext'
+import { useFileStore } from '../contexts/FileStoreContext'
+import type { FC, ReactNode } from 'react'
+
+/** Composes the Domain API over whatever FileStore the surrounding FileStoreContext provides, as App.tsx does. */
+const FileStoreApiProvider: FC<{ children: ReactNode }> = ({ children }) => {
+  const { fileStore } = useFileStore()
+  return <DomainApiProvider fileStore={fileStore}>{children}</DomainApiProvider>
+}
 
 /**
  * All app providers composed in dependency order, wrapped in MemoryRouter
@@ -16,6 +25,7 @@ import { composeProviders } from '../utils/composeProviders'
 const AllProviders = composeProviders(
   MemoryRouter,
   FileStoreProvider,
+  FileStoreApiProvider,
   SettingsProvider,
   LayoutProvider,
   GoalsProvider,

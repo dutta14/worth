@@ -1,5 +1,6 @@
 import { parseCSV, serializeCSV } from '../../../utils/csvUtils'
 import type { FileStore } from '../../../utils/fileStoreTypes'
+import { StorageError, storageErrorCode } from '../errors'
 import type { StorageCapabilities, StoragePort } from '../port'
 
 const MISSING = Symbol('missing')
@@ -29,22 +30,38 @@ export class FileStoreAdapter implements StoragePort {
 
   constructor(private readonly fileStore: FileStore) {}
 
+  /**
+   * A JSON file that exists but cannot be parsed throws StorageError('Corrupt'); a missing file reads as null.
+   * The file kind is chosen by extension first, because readBinary would replace the store's parsed cache entry.
+   */
   async read(path: string): Promise<Uint8Array | null> {
-    const binary = await this.fileStore.readBinary(path)
-    if (binary) return toBytes(binary)
-    if (!(await this.fileStore.exists(path))) return null
-    if (path.endsWith('.json')) {
-      const value = await this.fileStore.readJSON<unknown>(path, MISSING)
-      return value === MISSING ? null : encoder.encode(JSON.stringify(value, null, 2))
+    try {
+      if (path.endsWith('.json')) {
+        const value = await this.fileStore.readJSON<unknown>(path, MISSING)
+        if (value !== MISSING) return encoder.encode(JSON.stringify(value, null, 2))
+        if (await this.fileStore.exists(path)) throw new StorageError('Corrupt', `${path} is not valid JSON`)
+        return null
+      }
+      if (path.endsWith('.csv')) {
+        if (!(await this.fileStore.exists(path))) return null
+        return encoder.encode(serializeCSV(await this.fileStore.readCSV(path)))
+      }
+      const binary = await this.fileStore.readBinary(path)
+      return binary ? toBytes(binary) : null
+    } catch (cause) {
+      if (cause instanceof StorageError) throw cause
+      throw new StorageError(storageErrorCode(cause), cause instanceof Error ? cause.message : String(cause))
     }
-    if (path.endsWith('.csv')) return encoder.encode(serializeCSV(await this.fileStore.readCSV(path)))
-    return null
   }
 
   async write(path: string, bytes: Uint8Array): Promise<void> {
-    if (path.endsWith('.json')) return this.fileStore.writeJSON(path, JSON.parse(decoder.decode(bytes)))
-    if (path.endsWith('.csv')) return this.fileStore.writeCSV(path, parseCSV(decoder.decode(bytes)))
-    return this.fileStore.writeBinary(path, toBuffer(bytes))
+    try {
+      if (path.endsWith('.json')) return await this.fileStore.writeJSON(path, JSON.parse(decoder.decode(bytes)))
+      if (path.endsWith('.csv')) return await this.fileStore.writeCSV(path, parseCSV(decoder.decode(bytes)))
+      return await this.fileStore.writeBinary(path, toBuffer(bytes))
+    } catch (cause) {
+      throw new StorageError(storageErrorCode(cause), cause instanceof Error ? cause.message : String(cause))
+    }
   }
 
   delete(path: string): Promise<void> {

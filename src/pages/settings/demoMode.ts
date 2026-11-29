@@ -10,6 +10,13 @@ import type { Account, BalanceEntry } from '../data/types'
 import type { CategoryGroup } from '../budget/types'
 import type { BudgetTargetsFile } from '../budget/utils/budgetTargets'
 import type { FileStore } from '../../utils/fileStoreTypes'
+import type { DomainApi } from '../../api'
+import type { CustomRatio, FISim } from '../../api/modules/tools'
+import type { Result } from '../../api/result'
+import { compose } from '../../app/compose'
+import { systemClock } from '../../platform/clock'
+import { createIdGenerator } from '../../platform/idGenerator'
+import { createPreferenceStore } from '../../platform/preferenceStore'
 
 function demoProfile() {
   return {
@@ -357,7 +364,7 @@ function demoTaxTemplates() {
   ]
 }
 
-function demoAllocationRatios() {
+function demoAllocationRatios(): CustomRatio[] {
   return [
     {
       id: 'demo-1',
@@ -380,9 +387,19 @@ function demoAllocationRatios() {
   ]
 }
 
+/** A throwaway Domain API over the store being seeded, for the modules that are already behind the API. */
+const seedApi = (store: FileStore): DomainApi =>
+  compose({ fileStore: store, clock: systemClock, ids: createIdGenerator(systemClock), prefs: createPreferenceStore() })
+
+const must = <T>(result: Result<T>): T => {
+  if (!result.ok) throw new Error(`Demo seeding failed: ${result.error.message}`)
+  return result.value
+}
+
 /** Writes the full demo dataset into the given (in-memory) store. */
 export async function seedDemoData(store: FileStore): Promise<void> {
-  await store.writeJSON('profile.json', demoProfile())
+  const api = seedApi(store)
+  must(await api.profile.update(demoProfile()))
   await store.writeJSON('goals.json', demoGoals())
   await store.writeJSON('accounts.json', demoAccounts())
 
@@ -420,18 +437,21 @@ export async function seedDemoData(store: FileStore): Promise<void> {
   }
   await store.writeJSON('taxes/templates.json', demoTaxTemplates())
 
-  await store.writeJSON('allocation.json', demoAllocationRatios())
-  await store.writeJSON('fi-simulations.json', [
-    {
-      name: 'Base Case',
-      annualExpense: 60000,
-      growthRate: 8,
-      lastYear: new Date().getFullYear() - 1,
-      retireYear: 2042,
-      primary401kYear: 2052,
-      partner401kYear: 2054,
-      includeGwLiquid: false,
-    },
-  ])
-  await store.writeJSON('savings-tracker-overrides.json', {})
+  must(await api.tools.allocationRatios.replace(demoAllocationRatios()))
+  // The demo simulation has never carried the inflation and boundary fields; the calculator supplies them on load.
+  must(
+    await api.tools.fiSimulations.replace([
+      {
+        name: 'Base Case',
+        annualExpense: 60000,
+        growthRate: 8,
+        lastYear: new Date().getFullYear() - 1,
+        retireYear: 2042,
+        primary401kYear: 2052,
+        partner401kYear: 2054,
+        includeGwLiquid: false,
+      } as FISim,
+    ]),
+  )
+  must(await api.tools.savingsOverrides.replace({}))
 }

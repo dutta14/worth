@@ -1,0 +1,11 @@
+{
+  "name": "profile.get on a corrupt file answers Corrupt and profile.update does not overwrite it",
+  "vault": "corrupt-tools",
+  "steps": [
+    { "call": "profile.get" },
+    { "expect": { "ok": false, "code": "Corrupt" } },
+    { "call": "profile.update", "args": [{ "name": "Jordan" }] },
+    { "expect": { "ok": false, "code": "Corrupt" } },
+    { "expectFiles": { "present": ["profile.json"] } }
+  ]
+}

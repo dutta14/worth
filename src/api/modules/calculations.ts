@@ -4,7 +4,7 @@ import type { Account, AssetAllocation } from './accounts'
 import type { Balance } from './balances'
 import type { BudgetStore, BudgetTargetsFile, CategoryGroup } from './budget'
 import type { FinancialGoal, GwGoal } from './goals'
-import type { GrowthSettings, PaydownLoan } from './tools'
+import type { GrowthSettings, PaydownLoan, RatioGoal, Scope } from './tools'
 import type { Transaction } from './transactions'
 
 export type MonthKey = string // 'YYYY-MM', validated by isMonthKey
@@ -287,11 +287,56 @@ export interface SpendingTargetsArgs {
 /** Balance per asset class for the latest month. Finalized when the calculation moves (M4). */
 export type AllocationBreakdown = Partial<Record<AssetAllocation, number>>
 
+/** Latest-month value per asset class for the whole portfolio and for each goal type; empty without balances. */
+export type AllocationByScope = ReadonlyMap<Scope, ReadonlyMap<AssetAllocation, number>>
+
+export interface AllocationOwnerNames {
+  primary: string
+  partner: string
+}
+
+export interface AllocationAccountRow {
+  id: number
+  name: string
+  value: number
+  isDebt: boolean
+  owner: string
+  ownerName: string
+}
+
+export interface AllocationHistoryPoint {
+  month: Month
+  value: number
+}
+
 /** Finalized when the calculation moves (M6). */
 export interface Cashflow {
   income: number
   expenses: number
   savings: number
+}
+
+export interface BudgetYearTotals {
+  totalIncome: number
+  /** Each expense category's net spend counts as a positive number, then they are added. */
+  totalExpense: number
+}
+
+/** The latest month's totals the leverage planner works from. */
+export interface LeverageTotals {
+  totalAssets: number
+  totalLiabilities: number
+  netWorth: number
+}
+
+export interface AcquisitionResult {
+  acquisitionAmount: number
+  purchasePrice: number
+  downPayment: number
+  newAssets: number
+  newLiabilities: number
+  newRatio: number
+  netWorth: number
 }
 
 export type CashflowPeriod = 'month' | 'quarter' | 'half'
@@ -316,11 +361,39 @@ export interface CalculationsApi {
   goalMetrics(goal: FinancialGoal, ctx: GoalContext): GoalMetrics
   lifecycle(goal: FinancialGoal, ctx: GoalContext): Lifecycle
   fiProjection(input: FICalcInput): FICalcResult | null
+  /** Year-over-year percent change against the absolute previous value; null when `prev` is 0. */
+  yoyDelta(cur: number, prev: number): number | null
   expectedSchedule(loan: PaydownLoan): ExpectedSchedule
+  /** Assets divided by liabilities; null when there are no liabilities. */
+  leverageRatio(totalAssets: number, totalLiabilities: number): number | null
+  /** What to acquire to reach `targetRatio`; null when the target is not reachable by borrowing. */
+  leverageAcquisition(totals: LeverageTotals, targetRatio: number, downPaymentPct: number): AcquisitionResult | null
   spendingTargetsLine(args: SpendingTargetsArgs): SpendingTargetsLine | null
   allocationBreakdown(accounts: readonly Account[], balances: readonly Balance[]): AllocationBreakdown
+  allocationByScope(accounts: readonly Account[], balances: readonly Balance[]): AllocationByScope
+  /** The active accounts behind one asset class in the latest month, largest first. */
+  allocationAccountsForClass(
+    accounts: readonly Account[],
+    balances: readonly Balance[],
+    scope: Scope,
+    cls: AssetAllocation,
+    names: AllocationOwnerNames,
+  ): AllocationAccountRow[]
+  /** One asset class's value in every month; liabilities subtract. */
+  allocationClassHistory(
+    accounts: readonly Account[],
+    balances: readonly Balance[],
+    scope: Scope,
+    cls: AssetAllocation,
+  ): AllocationHistoryPoint[]
+  /** Whole years old on `now`; null for a missing or unparseable birthday. */
+  ageOn(birthday: string | undefined, now: Date): number | null
+  /** Target percentage per group on a ratio goal; gradual goals interpolate by age. Null when it does not fit. */
+  goalPercentages(goal: RatioGoal, numGroups: number, age: number | null): number[] | null
   cashflow(store: BudgetStore, period: CashflowPeriod): Cashflow
   // read use cases
   annualReview(year: number): Promise<Result<AnnualReview>>
   lastYearExpense(year: number): Promise<Result<number>>
+  /** Income and expense totals per calendar year that has readable transactions. */
+  budgetYearTotals(): Promise<Result<ReadonlyMap<number, BudgetYearTotals>>>
 }

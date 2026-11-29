@@ -26,26 +26,26 @@
 
 Each row was checked in the code on 2026-11-08.
 
-| # | Claim | Evidence |
-|---|---|---|
-| 1 | Writes are debounced 300 ms per path and resolve only after the disk write finishes. | `src/utils/fileStore.ts` L5 `WRITE_DEBOUNCE_MS`, `queueWrite` L252-268, `flushPath` L270-281 |
-| 2 | `flush()` exists but nothing calls it outside `fileStore.test.ts` (L318). No `beforeunload`, `pagehide`, `visibilitychange` or focus listener exists anywhere in `src/` or `e2e/` (grep). | `fileStore.ts` L172-183 |
-| 3 | `flush()` is not on the `FileStore` interface, so it is only reachable on the concrete `FileSystemFileStore`. | `src/utils/fileStoreTypes.ts` L13-26 |
-| 4 | Write errors reject the waiter promises, and callers swallow them. 31 non-test `.catch(console.error)` sites, e.g. `DataContext.setAccounts` L36 and `setBalances` L44, `useProfile` L47, `useLeverage` L308, `PayDown` L682, `FICalculator` L297. `saveGoalsPart` logs and swallows (`src/pages/goal/utils/localStorageService.ts` L84). | files cited |
-| 5 | `readJSON` returns the caller's fallback when `JSON.parse` throws and does not cache it, so the file stays corrupt on disk until something writes. `MemoryFileStore.readJSON` does the same. | `fileStore.ts` L68-79; `memoryFileStore.ts` L34-41 |
-| 6 | The overwrite follows directly. `loadGoalsFile` falls back to `EMPTY_FILE`; the next `saveGoalsPart` reads the fallback and writes `{financialGoals:[x], gwGoals:[]}` over the corrupt file. | `localStorageService.ts` L50-58 and `saveGoalsPart` (read-modify-write); `useFinancialGoals.ts` L39-46 |
-| 7 | Cross-tab: a `BroadcastChannel('filestore-sync')` message `{path}` drops that path from the cache and notifies subscribers. Nothing compares disk state to what the tab loaded, and `File.lastModified` is never read (grep). Edits from another machine are invisible until a reload, and a stale tab overwrites them. | `fileStore.ts` L4, L187-196 |
-| 8 | Writes take a `navigator.locks` lock named `filestore:${path}`, so tabs on one browser do not interleave. The architecture HTML says `filestore-write-` + path; that doc is stale. | `fileStore.ts` L26-30, L165, L286; `docs/filesystem-storage-architecture.html` (Write locking) |
-| 9 | `balanceStorage.saveBalances` awaits `listFiles` before queuing anything, then `await`s each `writeCSV` inside a `for` loop. Each await resolves only after its debounce and disk write, so year N is queued roughly N x 300 ms late. | `src/utils/balanceStorage.ts` L46-62 |
-| 10 | `saveBalances` deletes every `balances/YYYY.csv` that is absent from in-memory state. A stale tab deletes a year file another machine just created. | `balanceStorage.ts` L51, L59-60 |
-| 11 | `DataContext` subscribes only to `accounts.json`. Balances reload only on a `window` `data-changed` event, which no non-test code dispatches (grep). | `src/contexts/DataContext.tsx` L72-77 |
-| 12 | On startup the saved handle is re-used via `requestPermission` with no user gesture. Anything other than `granted` shows `FolderPicker`. No `queryPermission` call exists, and nothing handles permission loss after startup. | `src/contexts/FileStoreContext.tsx` L406-414; `vite-env.d.ts` L14-15 typings only |
-| 13 | Demo mode and e2e mode use `MemoryFileStore` (`getHandle()` returns `null`). | `FileStoreContext.tsx` L80-94, L145-394; `memoryFileStore.ts` L17-19 |
-| 14 | No `_backups`, `.corrupt` or snapshot concept exists (grep of `src/`). The README and Guide say "there is no recycle bin" and point to the user's own backup tool. | `src/pages/guide/sections/PrivacyAndData.tsx` L52-56 |
-| 15 | Folder-listing callers only touch specific subfolders (`balances`, `taxes`, `taxes/{y}/files`, `transactions`, `transactions/{y}`) and filter by regex or `.csv` suffix. Drive builds from `loadBudgetStore` and `loadTaxStore`, never from the root listing. A root `_backups/` folder and sibling `*.corrupt-*` files are therefore invisible to the app. | `balanceStorage.ts` L25, L51; `taxes/types.ts` L57, L67, L116; `budgetStorage.ts` L205-212; `drive/buildBudgetTree.ts` L14 |
-| 16 | Flags: `defineFlag` in `src/flags/flagDefinitions.ts`, consumed with `useFlag(FLAGS.X)`; rollout in `feature-flags.json`. `FlagProvider` sits inside `FileStoreGate`, so it is not available to `FileStoreProvider`. | `App.tsx` L42-44, L218-228; `flagDefinitions.ts` |
-| 17 | Existing banner patterns: sticky `.demo-banner` above the routes (`App.tsx` L132-137, CSS in root `styles/app.css` L184-210) and `UndoToast` (`role="alert"`). Settings > Data Folder is `DataFolderPane.tsx`. | files cited |
-| 18 | e2e specs run against `MemoryFileStore` via `_e2eMode`, so no current Playwright test exercises `FileSystemFileStore`. Unit tests use hand-written fake handles (`fileStore.test.ts` L7-62) whose `getFile()` returns a new `File` each call, so `lastModified` is not stable. | `e2e/fixtures/base.ts`; `fileStore.test.ts` |
+| #   | Claim                                                                                                                                                                                                                                                                                                                                                       | Evidence                                                                                                                   |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Writes are debounced 300 ms per path and resolve only after the disk write finishes.                                                                                                                                                                                                                                                                        | `src/utils/fileStore.ts` L5 `WRITE_DEBOUNCE_MS`, `queueWrite` L252-268, `flushPath` L270-281                               |
+| 2   | `flush()` exists but nothing calls it outside `fileStore.test.ts` (L318). No `beforeunload`, `pagehide`, `visibilitychange` or focus listener exists anywhere in `src/` or `e2e/` (grep).                                                                                                                                                                   | `fileStore.ts` L172-183                                                                                                    |
+| 3   | `flush()` is not on the `FileStore` interface, so it is only reachable on the concrete `FileSystemFileStore`.                                                                                                                                                                                                                                               | `src/utils/fileStoreTypes.ts` L13-26                                                                                       |
+| 4   | Write errors reject the waiter promises, and callers swallow them. 31 non-test `.catch(console.error)` sites, e.g. `DataContext.setAccounts` L36 and `setBalances` L44, `useProfile` L47, `useLeverage` L308, `PayDown` L682, `FICalculator` L297. `saveGoalsPart` logs and swallows (`src/pages/goal/utils/localStorageService.ts` L84).                   | files cited                                                                                                                |
+| 5   | `readJSON` returns the caller's fallback when `JSON.parse` throws and does not cache it, so the file stays corrupt on disk until something writes. `MemoryFileStore.readJSON` does the same.                                                                                                                                                                | `fileStore.ts` L68-79; `memoryFileStore.ts` L34-41                                                                         |
+| 6   | The overwrite follows directly. `loadGoalsFile` falls back to `EMPTY_FILE`; the next `saveGoalsPart` reads the fallback and writes `{financialGoals:[x], gwGoals:[]}` over the corrupt file.                                                                                                                                                                | `localStorageService.ts` L50-58 and `saveGoalsPart` (read-modify-write); `useFinancialGoals.ts` L39-46                     |
+| 7   | Cross-tab: a `BroadcastChannel('filestore-sync')` message `{path}` drops that path from the cache and notifies subscribers. Nothing compares disk state to what the tab loaded, and `File.lastModified` is never read (grep). Edits from another machine are invisible until a reload, and a stale tab overwrites them.                                     | `fileStore.ts` L4, L187-196                                                                                                |
+| 8   | Writes take a `navigator.locks` lock named `filestore:${path}`, so tabs on one browser do not interleave. The architecture HTML says `filestore-write-` + path; that doc is stale.                                                                                                                                                                          | `fileStore.ts` L26-30, L165, L286; `docs/filesystem-storage-architecture.html` (Write locking)                             |
+| 9   | `balanceStorage.saveBalances` awaits `listFiles` before queuing anything, then `await`s each `writeCSV` inside a `for` loop. Each await resolves only after its debounce and disk write, so year N is queued roughly N x 300 ms late.                                                                                                                       | `src/utils/balanceStorage.ts` L46-62                                                                                       |
+| 10  | `saveBalances` deletes every `balances/YYYY.csv` that is absent from in-memory state. A stale tab deletes a year file another machine just created.                                                                                                                                                                                                         | `balanceStorage.ts` L51, L59-60                                                                                            |
+| 11  | `DataContext` subscribes only to `accounts.json`. Balances reload only on a `window` `data-changed` event, which no non-test code dispatches (grep).                                                                                                                                                                                                        | `src/contexts/DataContext.tsx` L72-77                                                                                      |
+| 12  | On startup the saved handle is re-used via `requestPermission` with no user gesture. Anything other than `granted` shows `FolderPicker`. No `queryPermission` call exists, and nothing handles permission loss after startup.                                                                                                                               | `src/contexts/FileStoreContext.tsx` L406-414; `vite-env.d.ts` L14-15 typings only                                          |
+| 13  | Demo mode and e2e mode use `MemoryFileStore` (`getHandle()` returns `null`).                                                                                                                                                                                                                                                                                | `FileStoreContext.tsx` L80-94, L145-394; `memoryFileStore.ts` L17-19                                                       |
+| 14  | No `_backups`, `.corrupt` or snapshot concept exists (grep of `src/`). The README and Guide say "there is no recycle bin" and point to the user's own backup tool.                                                                                                                                                                                          | `src/pages/guide/sections/PrivacyAndData.tsx` L52-56                                                                       |
+| 15  | Folder-listing callers only touch specific subfolders (`balances`, `taxes`, `taxes/{y}/files`, `transactions`, `transactions/{y}`) and filter by regex or `.csv` suffix. Drive builds from `loadBudgetStore` and `loadTaxStore`, never from the root listing. A root `_backups/` folder and sibling `*.corrupt-*` files are therefore invisible to the app. | `balanceStorage.ts` L25, L51; `taxes/types.ts` L57, L67, L116; `budgetStorage.ts` L205-212; `drive/buildBudgetTree.ts` L14 |
+| 16  | Flags: `defineFlag` in `src/flags/flagDefinitions.ts`, consumed with `useFlag(FLAGS.X)`; rollout in `feature-flags.json`. `FlagProvider` sits inside `FileStoreGate`, so it is not available to `FileStoreProvider`.                                                                                                                                        | `App.tsx` L42-44, L218-228; `flagDefinitions.ts`                                                                           |
+| 17  | Existing banner patterns: sticky `.demo-banner` above the routes (`App.tsx` L132-137, CSS in root `styles/app.css` L184-210) and `UndoToast` (`role="alert"`). Settings > Data Folder is `DataFolderPane.tsx`.                                                                                                                                              | files cited                                                                                                                |
+| 18  | e2e specs run against `MemoryFileStore` via `_e2eMode`, so no current Playwright test exercises `FileSystemFileStore`. Unit tests use hand-written fake handles (`fileStore.test.ts` L7-62) whose `getFile()` returns a new `File` each call, so `lastModified` is not stable.                                                                              | `e2e/fixtures/base.ts`; `fileStore.test.ts`                                                                                |
 
 **PM evidence corrections.** All five PM claims hold. Additions found: row 6 (corrupt-then-overwrite is a concrete code path), rows 9-11 (balances ordering, stale year-file deletion, balances never refresh), and row 3 (flush is not on the interface).
 
@@ -60,17 +60,17 @@ Each row was checked in the code on 2026-11-08.
 
 ### 3.2 Components
 
-| Module | Status | Responsibility |
-|---|---|---|
-| `src/utils/safetyNet.ts` | NEW | Pure helpers and types: `FileStoreError`, `SafetySnapshot`, `Fingerprint`, `fingerprintBytes`, `compareFingerprint`, `stampFor`, `backupPathFor`, `corruptPathFor`, `isBackupEligible`, `pruneList`, `errorKind`. No I/O. |
-| `src/utils/backupManager.ts` | NEW | Snapshot, list, prune and restore over a small `RawIO` interface (read bytes, write bytes, list, remove). Unit-testable with a Map-backed `RawIO`. |
-| `src/utils/fileStore.ts` | MODIFIED | Baselines, pre-write guard, failure tracking, corrupt quarantine, held writes, snapshot hook, safety events, `hasUnsavedWork()`. |
-| `src/utils/fileStoreTypes.ts` | MODIFIED | Add `SafetyNetStore` interface and `isSafetyNetStore()` type guard. The `FileStore` contract is unchanged, so `MemoryFileStore` and test doubles are untouched. |
-| `src/hooks/usePageHideFlush.ts` | NEW | Registers `pagehide`, `visibilitychange`, `beforeunload` for a `SafetyNetStore`. |
-| `src/contexts/SafetyNetContext.tsx` | NEW | Reads the flag, configures the store, exposes snapshot and actions via `useSyncExternalStore`, triggers the focus check, owns the remount `epoch`. |
-| `src/components/DataSafetyBanner.tsx` | NEW | Single-row sticky alert region. |
-| `src/pages/settings/components/BackupsSection.tsx` | NEW | Backups list and restore, rendered inside `DataFolderPane`. |
-| `src/styles/DataSafetyNet.css` | NEW | Styles, prefix `dsn-`. |
+| Module                                             | Status   | Responsibility                                                                                                                                                                                                            |
+| -------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/utils/safetyNet.ts`                           | NEW      | Pure helpers and types: `FileStoreError`, `SafetySnapshot`, `Fingerprint`, `fingerprintBytes`, `compareFingerprint`, `stampFor`, `backupPathFor`, `corruptPathFor`, `isBackupEligible`, `pruneList`, `errorKind`. No I/O. |
+| `src/utils/backupManager.ts`                       | NEW      | Snapshot, list, prune and restore over a small `RawIO` interface (read bytes, write bytes, list, remove). Unit-testable with a Map-backed `RawIO`.                                                                        |
+| `src/utils/fileStore.ts`                           | MODIFIED | Baselines, pre-write guard, failure tracking, corrupt quarantine, held writes, snapshot hook, safety events, `hasUnsavedWork()`.                                                                                          |
+| `src/utils/fileStoreTypes.ts`                      | MODIFIED | Add `SafetyNetStore` interface and `isSafetyNetStore()` type guard. The `FileStore` contract is unchanged, so `MemoryFileStore` and test doubles are untouched.                                                           |
+| `src/hooks/usePageHideFlush.ts`                    | NEW      | Registers `pagehide`, `visibilitychange`, `beforeunload` for a `SafetyNetStore`.                                                                                                                                          |
+| `src/contexts/SafetyNetContext.tsx`                | NEW      | Reads the flag, configures the store, exposes snapshot and actions via `useSyncExternalStore`, triggers the focus check, owns the remount `epoch`.                                                                        |
+| `src/components/DataSafetyBanner.tsx`              | NEW      | Single-row sticky alert region.                                                                                                                                                                                           |
+| `src/pages/settings/components/BackupsSection.tsx` | NEW      | Backups list and restore, rendered inside `DataFolderPane`.                                                                                                                                                               |
+| `src/styles/DataSafetyNet.css`                     | NEW      | Styles, prefix `dsn-`.                                                                                                                                                                                                    |
 
 **Mount point.** `InnerProviders` becomes `composeProviders(GoalsProvider, DataProvider, FlagProvider, SafetyNetProvider)`. It must be inside `FlagProvider` (flag) and inside `FileStoreGate` (a ready store). `FileStoreProvider` cannot read flags, which is why the store is configured from a child instead of deciding itself.
 
@@ -105,9 +105,18 @@ Rules:
 ```ts
 export type WriteFailureKind = 'permission' | 'disk-full' | 'other'
 export class FileStoreError extends Error {
-  constructor(public code: 'corrupt-blocked' | 'stale-blocked' | 'unseen-file' | 'write-failed', message: string) { super(message) }
+  constructor(
+    public code: 'corrupt-blocked' | 'stale-blocked' | 'unseen-file' | 'write-failed',
+    message: string,
+  ) {
+    super(message)
+  }
 }
-export interface Fingerprint { lastModified: number; size: number; hash: string }
+export interface Fingerprint {
+  lastModified: number
+  size: number
+  hash: string
+}
 export interface SafetySnapshot {
   failed: { path: string; kind: WriteFailureKind }[]
   corrupt: { path: string; copyPath: string | null; hasBackup: boolean }[]
@@ -116,20 +125,26 @@ export interface SafetySnapshot {
   pendingCount: number
   backupsHealthy: boolean
 }
-export interface BackupEntry { path: string; backupPath: string; stamp: string; unsaved: boolean; size: number }
+export interface BackupEntry {
+  path: string
+  backupPath: string
+  stamp: string
+  unsaved: boolean
+  size: number
+}
 
 export interface SafetyNetStore {
   configureSafety(opts: { enabled: boolean }): void
-  getSafetySnapshot(): SafetySnapshot            // referentially stable until something changes
+  getSafetySnapshot(): SafetySnapshot // referentially stable until something changes
   subscribeSafety(cb: () => void): () => void
   flush(): Promise<void>
-  hasUnsavedWork(): boolean                      // pending || in flight || held || failed
+  hasUnsavedWork(): boolean // pending || in flight || held || failed
   retryFailed(): Promise<void>
-  checkExternalChanges(): Promise<void>          // throttled, no-op when hidden or disabled
-  reloadFromDisk(): Promise<void>                // drops cache and baseline of stale paths, keeps unsaved edits as backups
-  keepLocal(): Promise<void>                     // snapshots disk, then writes held payloads
+  checkExternalChanges(): Promise<void> // throttled, no-op when hidden or disabled
+  reloadFromDisk(): Promise<void> // drops cache and baseline of stale paths, keeps unsaved edits as backups
+  keepLocal(): Promise<void> // snapshots disk, then writes held payloads
   resolveCorrupt(path: string, action: 'restore-latest' | 'start-fresh'): Promise<void>
-  requestReconnect(): Promise<PermissionState>   // must run inside a user gesture
+  requestReconnect(): Promise<PermissionState> // must run inside a user gesture
   listBackups(): Promise<BackupEntry[]>
   restoreBackup(entry: BackupEntry): Promise<void>
 }
@@ -141,6 +156,7 @@ Constants: `SAFE_WRITE_DEBOUNCE_MS = 120` (used only when enabled; legacy stays 
 ### 3.5 Flows
 
 **A. Normal save (enabled).** `writeJSON` sets the cache and queues a 120 ms debounce (unchanged shape). `flushPath` -> `persist`, now inside the existing `filestore:${path}` lock:
+
 1. `getFileHandle(name)` without `create`. If missing, create and write (no guard needed).
 2. Existing file: `getFile()`; compare `lastModified` and `size` to the path's baseline. Equal means safe. If only `lastModified` differs, read bytes and compare `hash`: equal means a sync tool touched it, so re-baseline silently; different means **stale**. Different `size` means stale without reading.
 3. **No baseline** (this tab never read it) and the file exists: snapshot it, then write. Never block on content we have never seen.
@@ -150,6 +166,7 @@ Constants: `SAFE_WRITE_DEBOUNCE_MS = 120` (used only when enabled; legacy stays 
 Cost: two extra metadata calls per write, one extra read only on mtime-only mismatch or on a snapshot. There is an unavoidable check-then-write race (another machine writes between step 2 and `close()`); no browser API closes it. The snapshot in step 5 limits the damage to one recoverable version.
 
 **B. Page hide, close, tab switch.** Browser guarantee: none. `visibilitychange` to `hidden` is the most reliable lifecycle signal and normally fires before `pagehide` on close; neither lets the page await async work, and `FileSystemWritableFileStream` has no `keepalive` equivalent. So the design is layered best effort:
+
 1. Shorter window: 120 ms debounce when enabled (was 300 ms).
 2. On `visibilitychange` (hidden) and `pagehide`, call `store.flush()` without awaiting. This starts the writes immediately. On a tab switch or minimize the page stays alive and the writes complete; this is the common case and is reliable. On a true close the writes race the renderer teardown and may or may not finish.
 3. On `beforeunload`, also call `flush()`, then `preventDefault()` and set `returnValue = ''` only if `hasUnsavedWork()` is true. Chrome then shows its generic leave-page dialog (text not customizable, and shown only if the page has had a user gesture). The page stays alive while the dialog is open, so the writes started in step 2 normally complete.
@@ -196,17 +213,17 @@ No change to its write handlers. `data-changed` is an existing, currently unused
 
 ### 3.10 Failure-mode analysis
 
-| Failure | Behavior |
-|---|---|
-| Backup copy fails (disk full) | Log, set `backupsHealthy=false`, still write. Settings shows "Last backup failed" in the Backups section only; no banner (the user's edit matters more than the copy). |
-| Corrupt copy fails | Original left untouched, writes to the path held, banner says no copy could be saved. |
-| Stat hangs (cloud placeholder) | 10 s timeout, path skipped this round. |
-| `getFile()` throws `NotAllowedError` | Sets `permissionLost`. |
-| mtime coarse (2 s on FAT/exFAT) | A same-size external edit within the granularity can go undetected. Accepted; the backup limits the damage. |
-| Sync tool rewrites with same content | Hash equal, silent re-baseline, no banner. |
-| Sync tool preserves mtime but changes content at a different size | Caught by size. Same mtime and same size is undetectable; accepted. |
-| Held payloads when tab closes | `hasUnsavedWork()` is true, so the leave-page prompt appears. |
-| Performance | Reads unchanged. Writes: +2 metadata calls. Focus check: under 40 metadata calls every 5 s at most. Hash: 53-bit non-cryptographic (cyrb53) over bytes, synchronous, runs only on mtime-only mismatch. It detects change; it is not a security control, and it avoids `crypto.subtle`, which jsdom may lack. |
+| Failure                                                           | Behavior                                                                                                                                                                                                                                                                                                     |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Backup copy fails (disk full)                                     | Log, set `backupsHealthy=false`, still write. Settings shows "Last backup failed" in the Backups section only; no banner (the user's edit matters more than the copy).                                                                                                                                       |
+| Corrupt copy fails                                                | Original left untouched, writes to the path held, banner says no copy could be saved.                                                                                                                                                                                                                        |
+| Stat hangs (cloud placeholder)                                    | 10 s timeout, path skipped this round.                                                                                                                                                                                                                                                                       |
+| `getFile()` throws `NotAllowedError`                              | Sets `permissionLost`.                                                                                                                                                                                                                                                                                       |
+| mtime coarse (2 s on FAT/exFAT)                                   | A same-size external edit within the granularity can go undetected. Accepted; the backup limits the damage.                                                                                                                                                                                                  |
+| Sync tool rewrites with same content                              | Hash equal, silent re-baseline, no banner.                                                                                                                                                                                                                                                                   |
+| Sync tool preserves mtime but changes content at a different size | Caught by size. Same mtime and same size is undetectable; accepted.                                                                                                                                                                                                                                          |
+| Held payloads when tab closes                                     | `hasUnsavedWork()` is true, so the leave-page prompt appears.                                                                                                                                                                                                                                                |
+| Performance                                                       | Reads unchanged. Writes: +2 metadata calls. Focus check: under 40 metadata calls every 5 s at most. Hash: 53-bit non-cryptographic (cyrb53) over bytes, synchronous, runs only on mtime-only mismatch. It detects change; it is not a security control, and it avoids `crypto.subtle`, which jsdom may lack. |
 
 ### 3.11 Rollout (history), flag, migration
 
@@ -229,12 +246,14 @@ No change to its write handlers. `data-changed` is an existing, currently unused
 ### 4.2 Acceptance criteria
 
 Flush and unload
+
 - **AC-1** A pending write is started (its `createWritable` is called) after a `pagehide` event without advancing timers.
 - **AC-2** Same for `visibilitychange` when `document.visibilityState === 'hidden'`; a `visible` event starts nothing.
 - **AC-3** `beforeunload` is cancelled (`defaultPrevented`) only when `hasUnsavedWork()` is true (pending, in flight, held or failed); with nothing outstanding it is not cancelled. It also calls `flush()`.
 - **AC-3a** `saveBalances` with 3 changed years queues 3 writes before the first resolves.
 
 Write failure
+
 - **AC-4** When `writable.close()` rejects, a `role="alert"` banner naming the file appears within 1 s.
 - **AC-5** The edited value is still displayed and the store cache still holds it.
 - **AC-6** "Try again" re-persists the payload; on success the banner is removed and "All changes saved." is announced once. On failure the banner stays with the updated cause.
@@ -242,11 +261,13 @@ Write failure
 - **AC-8** Closing the tab while a failed or held payload exists triggers the leave-page prompt.
 
 Corrupt file
+
 - **AC-9** If `accounts.json` does not parse, zero writes reach that path, an identical `.corrupt-<stamp>` copy exists, and the banner appears. The app still loads with the fallback state.
 - **AC-10** Edits to a corrupt path are held, not written. Resolving with "Restore latest backup" writes the newest valid backup; "Start fresh" writes the held payload (or nothing). Either clears the banner.
 - **AC-11** A zero-byte file is treated as missing: no banner, no `.corrupt` copy.
 
 External changes
+
 - **AC-12** After a file changes on disk (different size, or different content with a new mtime), focusing the window within 5 s shows "Files changed on disk." (role `status`).
 - **AC-13** An mtime-only change with identical content shows nothing and does not block writes.
 - **AC-14** "Reload" refreshes visible data to the disk version; any unsaved local edit is kept as `-unsaved` in `_backups/`.
@@ -256,11 +277,13 @@ External changes
 - **AC-17a** A deleted file shows the deleted wording; Reload shows the empty state, Keep my version recreates it.
 
 Permission
+
 - **AC-18** When write permission is lost, the banner shows "Reconnect folder"; pressing it calls `requestPermission` from the click handler. `granted` retries failed writes and clears the banner.
 - **AC-19** `denied` changes the banner to "Choose folder again" with a warning that unsaved edits may be lost.
 - **AC-20** Focus triggers `queryPermission` and shows the banner before any edit.
 
 Backups
+
 - **AC-21** The first overwrite of an eligible file in a session creates `_backups/<path-without-ext>/<stamp>.<ext>` containing the previous bytes; a second overwrite within 6 h creates none; the 11th copy deletes the oldest.
 - **AC-22** Identical bytes to the newest copy are not duplicated.
 - **AC-23** Binary files, `budget/summary-cache.json` and `_backups/**` are never snapshotted.
@@ -268,6 +291,7 @@ Backups
 - **AC-25** If a backup write fails, the user's save still succeeds and the Backups section shows the warning.
 
 Scope and safety
+
 - **AC-26** Demo mode and e2e mode register no listeners and write no `_backups/` files.
 - **AC-27** (Retired with the flag, 2026-11-22.) With the flag off, every existing unit and e2e test passes unmodified and the store behaves as before.
 - **AC-28** Only the highest-priority issue is shown (priority: permission, write failure, corrupt, external change); "N more" text shows the rest.
@@ -279,14 +303,15 @@ Scope and safety
 **IN:** flush on hide and unload prompt; save-failure banner with retry; permission-loss reconnect; corrupt JSON quarantine with restore or start-fresh; external-change detection on focus and before write; per-file rolling backups in `_backups/`; Backups list and restore in Settings; flag, tests, docs.
 
 **OUT (and why):**
-- *Merge or conflict resolution:* needs a data-aware merge per file type; the user chooses a side and the other is kept in `_backups/`.
-- *Encryption:* separate concern; would change the human-readable promise.
-- *Full version history or diffing:* 10 snapshots is a safety net, not history.
-- *CSV corruption detection:* no reliable definition (3.5 E).
-- *Backup of tax PDFs and other binaries:* size; they are not edited in place.
-- *Cloud or off-disk backup, scheduled export:* breaks "nowhere else".
-- *Watching new files appearing in a directory:* no portable watch API; follow-up.
-- *"Saving..." or last-saved indicator:* extra chrome; open question Q9.
+
+- _Merge or conflict resolution:_ needs a data-aware merge per file type; the user chooses a side and the other is kept in `_backups/`.
+- _Encryption:_ separate concern; would change the human-readable promise.
+- _Full version history or diffing:_ 10 snapshots is a safety net, not history.
+- _CSV corruption detection:_ no reliable definition (3.5 E).
+- _Backup of tax PDFs and other binaries:_ size; they are not edited in place.
+- _Cloud or off-disk backup, scheduled export:_ breaks "nowhere else".
+- _Watching new files appearing in a directory:_ no portable watch API; follow-up.
+- _"Saving..." or last-saved indicator:_ extra chrome; open question Q9.
 
 ### 4.4 States
 
@@ -351,30 +376,30 @@ Backups (inside `DataFolderPane`, after the existing description, using `setting
 
 ### 5.2 Visual spec (existing variables only, from `src/styles/colorThemes.css`)
 
-| Element | Light and dark via variables |
-|---|---|
-| Banner container | `margin: 0; padding: 12px 16px; gap: 12px; border-bottom: 1px solid`; radius 0 at full width |
-| Error banner | background `--color-negative-light`; border `--color-negative-border`; icon `--color-negative`; text `--color-text` |
-| Warning banner (external change) | background `--color-warning-light`; border `--color-warning`; icon `--color-warning-text`; text `--color-text` |
-| Title | `--fs-sm`, `--fw-semibold`, line-height 1.4 |
-| Body | `--fs-sm`, `--fw-normal`, color `--color-text-secondary`, line-height 1.5, max-width 68ch |
-| "N more" | `--fs-xs`, `--color-text-muted` |
-| Buttons | height 32px (44px at 768 and below), padding 0 14px, `--fs-sm`, `--fw-semibold`, radius `--radius`; primary: surface background `--color-surface`, 2px border `--accent`, text `--color-text`; secondary: transparent, 1px `--color-border-light`, text `--color-text` |
-| Backups row | padding 8px 0, bottom border `--color-border`; date `--fs-md`, size `--fs-sm` `--color-text-muted` |
+| Element                          | Light and dark via variables                                                                                                                                                                                                                                           |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Banner container                 | `margin: 0; padding: 12px 16px; gap: 12px; border-bottom: 1px solid`; radius 0 at full width                                                                                                                                                                           |
+| Error banner                     | background `--color-negative-light`; border `--color-negative-border`; icon `--color-negative`; text `--color-text`                                                                                                                                                    |
+| Warning banner (external change) | background `--color-warning-light`; border `--color-warning`; icon `--color-warning-text`; text `--color-text`                                                                                                                                                         |
+| Title                            | `--fs-sm`, `--fw-semibold`, line-height 1.4                                                                                                                                                                                                                            |
+| Body                             | `--fs-sm`, `--fw-normal`, color `--color-text-secondary`, line-height 1.5, max-width 68ch                                                                                                                                                                              |
+| "N more"                         | `--fs-xs`, `--color-text-muted`                                                                                                                                                                                                                                        |
+| Buttons                          | height 32px (44px at 768 and below), padding 0 14px, `--fs-sm`, `--fw-semibold`, radius `--radius`; primary: surface background `--color-surface`, 2px border `--accent`, text `--color-text`; secondary: transparent, 1px `--color-border-light`, text `--color-text` |
+| Backups row                      | padding 8px 0, bottom border `--color-border`; date `--fs-md`, size `--fs-sm` `--color-text-muted`                                                                                                                                                                     |
 
 Do not use `--accent` as a button fill with white text: in dark mode `#3b82f6` on white is about 3.7:1 and fails 1.4.3. Accent is used for borders and focus only.
 
 ### 5.3 States
 
-| State | Treatment |
-|---|---|
-| Default | as above |
-| Hover | button background `--color-surface-hover` |
-| Focus | `outline: 2px solid var(--accent); outline-offset: 2px` (same as `.settings-modal-nav-item:focus-visible`) |
-| Active | button background `--accent-light` |
-| Disabled / loading | `aria-disabled`/`disabled`, opacity 0.6, label swaps to "Trying again..." with `aria-busy="true"` on the banner |
-| Empty | Backups: muted description line; banner not rendered |
-| Error (inside Backups) | text `--color-negative`, `role="alert"` |
+| State                  | Treatment                                                                                                       |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Default                | as above                                                                                                        |
+| Hover                  | button background `--color-surface-hover`                                                                       |
+| Focus                  | `outline: 2px solid var(--accent); outline-offset: 2px` (same as `.settings-modal-nav-item:focus-visible`)      |
+| Active                 | button background `--accent-light`                                                                              |
+| Disabled / loading     | `aria-disabled`/`disabled`, opacity 0.6, label swaps to "Trying again..." with `aria-busy="true"` on the banner |
+| Empty                  | Backups: muted description line; banner not rendered                                                            |
+| Error (inside Backups) | text `--color-negative`, `role="alert"`                                                                         |
 
 ### 5.4 Responsive
 
@@ -408,74 +433,74 @@ Variable swaps are sufficient (`body.dark` redefines `--color-negative-light` as
 
 Voice: plain, calm, direct. No exclamation marks. File names appear as written on disk.
 
-| Surface | String | Notes |
-|---|---|---|
-| Banner, save failed (1 file) title | Couldn't save changes to {file}. | `{file}` e.g. `balances/2026.csv` |
-| Banner, save failed (n files) title | Couldn't save changes to {n} files. | |
-| Save failed body | Your changes are still on screen but not on disk. Check that your data folder is available, then try again. | `other` |
-| Save failed body, disk full | Your changes are still on screen but not on disk. The disk looks full. Free some space, then try again. | `disk-full` |
-| Save failed button | Try again | |
-| Retrying | Trying again... | button label while busy |
-| Retry still failing | Still couldn't save {file}. Your changes are safe on screen; leaving this tab would lose them. | replaces body |
-| Saved status | All changes saved. | `role="status"`, once |
-| Permission title | Access to your data folder was lost. | |
-| Permission body | Your changes are still on screen but not saved. Reconnect to keep them. | |
-| Permission button | Reconnect folder | |
-| Permission denied body | Access wasn't granted. Choosing the folder again reloads it from disk, so unsaved changes on screen may be lost. | |
-| Permission denied button | Choose folder again | existing `pickFolder` |
-| Corrupt title | Couldn't read {file}. | |
-| Corrupt body (copy saved) | The file isn't valid JSON, so the app left it untouched and saved a copy as {copyName}. Changes to it won't be saved until you choose how to continue. | |
-| Corrupt body (copy failed) | The file isn't valid JSON and a copy couldn't be saved, so the app left it untouched. Changes to it won't be saved until you choose how to continue. | |
-| Corrupt buttons | Restore latest backup / Start fresh | Restore hidden if no valid backup |
-| Corrupt resolved status | {file} restored from the backup of {date}. / {file} replaced. The unreadable copy is still in your folder. | `role="status"` |
-| External title (1 file) | {file} changed on disk. | |
-| External title (n files) | Files changed on disk. | PM wording kept for n > 1 |
-| External body | They were changed outside this tab, maybe on another computer or by a sync tool. Saving to them is paused so nothing gets overwritten. | `{n}` > 1 uses "They"; 1 file uses "It was changed ... Saving to it is paused ..." |
-| External deleted body | {file} was deleted outside this tab. Saving to it is paused. Reload to see what's on disk, or keep your version to create it again. | |
-| External buttons | Reload / Keep my version | |
-| Reload status | Reloaded from disk. Any unsaved edits were kept in _backups. | |
-| Keep status | Saved your version. The previous version is in _backups. | |
-| More issues | {n} more issues need attention. | |
-| Region label | Data safety | `aria-label` |
-| Backups heading | Backups | |
-| Backups description | Before a file is changed, the app keeps a copy in the _backups folder inside your data folder. The newest 10 copies of each file are kept. Your sync and backup tools will see this folder too. | |
-| Backups empty | No backups yet. Copies appear the first time a file is changed. | |
-| Backups loading | Reading backups... | |
-| Backups file label | File | |
-| Backups row unsaved | Unsaved edit, {date} | |
-| Backups restore button | Restore | `aria-label`: Restore {file} from {date} |
-| Backups confirm | Replace the current {file} with this copy? The current version is backed up first. | |
-| Backups confirm buttons | Restore this copy / Cancel | |
-| Backups restored | Restored {file} from {date}. | |
-| Backups restore error | Couldn't restore that copy. The current file was not changed. Check that your data folder is connected, then try again. | |
-| Backups list error | Couldn't read the _backups folder. Check that your data folder is connected. | |
-| Backups warning | The last backup copy couldn't be saved. Your changes were saved normally. | when `backupsHealthy` is false |
-| README Privacy | Before it changes a file, the app copies the old version into a _backups folder inside your data folder. | exact README wording in 7.4 |
+| Surface                             | String                                                                                                                                                                                          | Notes                                                                              |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Banner, save failed (1 file) title  | Couldn't save changes to {file}.                                                                                                                                                                | `{file}` e.g. `balances/2026.csv`                                                  |
+| Banner, save failed (n files) title | Couldn't save changes to {n} files.                                                                                                                                                             |                                                                                    |
+| Save failed body                    | Your changes are still on screen but not on disk. Check that your data folder is available, then try again.                                                                                     | `other`                                                                            |
+| Save failed body, disk full         | Your changes are still on screen but not on disk. The disk looks full. Free some space, then try again.                                                                                         | `disk-full`                                                                        |
+| Save failed button                  | Try again                                                                                                                                                                                       |                                                                                    |
+| Retrying                            | Trying again...                                                                                                                                                                                 | button label while busy                                                            |
+| Retry still failing                 | Still couldn't save {file}. Your changes are safe on screen; leaving this tab would lose them.                                                                                                  | replaces body                                                                      |
+| Saved status                        | All changes saved.                                                                                                                                                                              | `role="status"`, once                                                              |
+| Permission title                    | Access to your data folder was lost.                                                                                                                                                            |                                                                                    |
+| Permission body                     | Your changes are still on screen but not saved. Reconnect to keep them.                                                                                                                         |                                                                                    |
+| Permission button                   | Reconnect folder                                                                                                                                                                                |                                                                                    |
+| Permission denied body              | Access wasn't granted. Choosing the folder again reloads it from disk, so unsaved changes on screen may be lost.                                                                                |                                                                                    |
+| Permission denied button            | Choose folder again                                                                                                                                                                             | existing `pickFolder`                                                              |
+| Corrupt title                       | Couldn't read {file}.                                                                                                                                                                           |                                                                                    |
+| Corrupt body (copy saved)           | The file isn't valid JSON, so the app left it untouched and saved a copy as {copyName}. Changes to it won't be saved until you choose how to continue.                                          |                                                                                    |
+| Corrupt body (copy failed)          | The file isn't valid JSON and a copy couldn't be saved, so the app left it untouched. Changes to it won't be saved until you choose how to continue.                                            |                                                                                    |
+| Corrupt buttons                     | Restore latest backup / Start fresh                                                                                                                                                             | Restore hidden if no valid backup                                                  |
+| Corrupt resolved status             | {file} restored from the backup of {date}. / {file} replaced. The unreadable copy is still in your folder.                                                                                      | `role="status"`                                                                    |
+| External title (1 file)             | {file} changed on disk.                                                                                                                                                                         |                                                                                    |
+| External title (n files)            | Files changed on disk.                                                                                                                                                                          | PM wording kept for n > 1                                                          |
+| External body                       | They were changed outside this tab, maybe on another computer or by a sync tool. Saving to them is paused so nothing gets overwritten.                                                          | `{n}` > 1 uses "They"; 1 file uses "It was changed ... Saving to it is paused ..." |
+| External deleted body               | {file} was deleted outside this tab. Saving to it is paused. Reload to see what's on disk, or keep your version to create it again.                                                             |                                                                                    |
+| External buttons                    | Reload / Keep my version                                                                                                                                                                        |                                                                                    |
+| Reload status                       | Reloaded from disk. Any unsaved edits were kept in _backups.                                                                                                                                    |                                                                                    |
+| Keep status                         | Saved your version. The previous version is in _backups.                                                                                                                                        |                                                                                    |
+| More issues                         | {n} more issues need attention.                                                                                                                                                                 |                                                                                    |
+| Region label                        | Data safety                                                                                                                                                                                     | `aria-label`                                                                       |
+| Backups heading                     | Backups                                                                                                                                                                                         |                                                                                    |
+| Backups description                 | Before a file is changed, the app keeps a copy in the _backups folder inside your data folder. The newest 10 copies of each file are kept. Your sync and backup tools will see this folder too. |                                                                                    |
+| Backups empty                       | No backups yet. Copies appear the first time a file is changed.                                                                                                                                 |                                                                                    |
+| Backups loading                     | Reading backups...                                                                                                                                                                              |                                                                                    |
+| Backups file label                  | File                                                                                                                                                                                            |                                                                                    |
+| Backups row unsaved                 | Unsaved edit, {date}                                                                                                                                                                            |                                                                                    |
+| Backups restore button              | Restore                                                                                                                                                                                         | `aria-label`: Restore {file} from {date}                                           |
+| Backups confirm                     | Replace the current {file} with this copy? The current version is backed up first.                                                                                                              |                                                                                    |
+| Backups confirm buttons             | Restore this copy / Cancel                                                                                                                                                                      |                                                                                    |
+| Backups restored                    | Restored {file} from {date}.                                                                                                                                                                    |                                                                                    |
+| Backups restore error               | Couldn't restore that copy. The current file was not changed. Check that your data folder is connected, then try again.                                                                         |                                                                                    |
+| Backups list error                  | Couldn't read the _backups folder. Check that your data folder is connected.                                                                                                                    |                                                                                    |
+| Backups warning                     | The last backup copy couldn't be saved. Your changes were saved normally.                                                                                                                       | when `backupsHealthy` is false                                                     |
+| README Privacy                      | Before it changes a file, the app copies the old version into a _backups folder inside your data folder.                                                                                        | exact README wording in 7.4                                                        |
 
 ## 7. Engineering plan
 
 ### 7.1 File-by-file
 
-| File | Status | Change |
-|---|---|---|
-| `src/utils/safetyNet.ts` and `.test.ts` | NEW | types and pure helpers (3.4) |
-| `src/utils/backupManager.ts` and `.test.ts` | NEW | `snapshot(path, bytes, tag?)`, `list()`, `prune(path)`, `restore(entry)` over `RawIO` |
-| `src/utils/fileStore.ts` | MODIFIED | `configureSafety`; baseline map; guard in `persist`; failure and held maps; corrupt quarantine in `readJSON`; `readText` records baselines (read bytes, then decode); `delete` guard; `hasUnsavedWork`; safety subscribers; read-after-write baseline |
-| `src/utils/fileStore.test.ts` | MODIFIED | fake handles get stable `lastModified` and `queryPermission`/`requestPermission`; add safety suites; existing 32 `it` blocks unchanged |
-| `src/utils/fileStoreTypes.ts` | MODIFIED | `SafetyNetStore`, `isSafetyNetStore` |
-| `src/utils/balanceStorage.ts` | MODIFIED | queue-then-clean-up ordering |
-| `src/utils/balanceStorage.test.ts` | NEW | none exists today (verified); covers ordering, year grouping, deletion |
-| `src/hooks/usePageHideFlush.ts` and `.test.ts` | NEW | listeners and cleanup |
-| `src/contexts/SafetyNetContext.tsx` and `.test.tsx` | NEW | provider and `useSafetyNet()` (inert default so tests without a provider work, like `useFileStore`) |
-| `src/components/DataSafetyBanner.tsx` and `.test.tsx` | NEW | |
-| `src/pages/settings/components/BackupsSection.tsx` and `.test.tsx` | NEW | |
-| `src/pages/settings/components/DataFolderPane.tsx` | MODIFIED | render `BackupsSection` when `useSafetyNet().enabled` |
-| `src/pages/settings/components/DataFolderPane.test.tsx` | MODIFIED | add a case; existing mock of `useFileStore` keeps working |
-| `src/styles/DataSafetyNet.css` | NEW | imported by the banner and section |
-| `src/App.tsx` | MODIFIED | add `SafetyNetProvider` to `InnerProviders`; render `<DataSafetyBanner />` above `<Suspense>`; update the provider-order comment |
-| `src/flags/flagDefinitions.ts`, `feature-flags.json` | MODIFIED | flag (3.11) |
-| `e2e/fixtures/fake-fsa.ts` | NEW | in-page fake `FileSystemDirectoryHandle` with controllable `lastModified`, failure injection, permission state; installs `window.showDirectoryPicker` |
-| `e2e/data-safety-net.spec.ts` | NEW | scenarios in 7.3; uses plain `@playwright/test` (the shared fixture forces `_e2eMode`), re-adding the feature-flags route mock and the `flag-overrides` init script |
+| File                                                               | Status   | Change                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/utils/safetyNet.ts` and `.test.ts`                            | NEW      | types and pure helpers (3.4)                                                                                                                                                                                                                          |
+| `src/utils/backupManager.ts` and `.test.ts`                        | NEW      | `snapshot(path, bytes, tag?)`, `list()`, `prune(path)`, `restore(entry)` over `RawIO`                                                                                                                                                                 |
+| `src/utils/fileStore.ts`                                           | MODIFIED | `configureSafety`; baseline map; guard in `persist`; failure and held maps; corrupt quarantine in `readJSON`; `readText` records baselines (read bytes, then decode); `delete` guard; `hasUnsavedWork`; safety subscribers; read-after-write baseline |
+| `src/utils/fileStore.test.ts`                                      | MODIFIED | fake handles get stable `lastModified` and `queryPermission`/`requestPermission`; add safety suites; existing 32 `it` blocks unchanged                                                                                                                |
+| `src/utils/fileStoreTypes.ts`                                      | MODIFIED | `SafetyNetStore`, `isSafetyNetStore`                                                                                                                                                                                                                  |
+| `src/utils/balanceStorage.ts`                                      | MODIFIED | queue-then-clean-up ordering                                                                                                                                                                                                                          |
+| `src/utils/balanceStorage.test.ts`                                 | NEW      | none exists today (verified); covers ordering, year grouping, deletion                                                                                                                                                                                |
+| `src/hooks/usePageHideFlush.ts` and `.test.ts`                     | NEW      | listeners and cleanup                                                                                                                                                                                                                                 |
+| `src/contexts/SafetyNetContext.tsx` and `.test.tsx`                | NEW      | provider and `useSafetyNet()` (inert default so tests without a provider work, like `useFileStore`)                                                                                                                                                   |
+| `src/components/DataSafetyBanner.tsx` and `.test.tsx`              | NEW      |                                                                                                                                                                                                                                                       |
+| `src/pages/settings/components/BackupsSection.tsx` and `.test.tsx` | NEW      |                                                                                                                                                                                                                                                       |
+| `src/pages/settings/components/DataFolderPane.tsx`                 | MODIFIED | render `BackupsSection` when `useSafetyNet().enabled`                                                                                                                                                                                                 |
+| `src/pages/settings/components/DataFolderPane.test.tsx`            | MODIFIED | add a case; existing mock of `useFileStore` keeps working                                                                                                                                                                                             |
+| `src/styles/DataSafetyNet.css`                                     | NEW      | imported by the banner and section                                                                                                                                                                                                                    |
+| `src/App.tsx`                                                      | MODIFIED | add `SafetyNetProvider` to `InnerProviders`; render `<DataSafetyBanner />` above `<Suspense>`; update the provider-order comment                                                                                                                      |
+| `src/flags/flagDefinitions.ts`, `feature-flags.json`               | MODIFIED | flag (3.11)                                                                                                                                                                                                                                           |
+| `e2e/fixtures/fake-fsa.ts`                                         | NEW      | in-page fake `FileSystemDirectoryHandle` with controllable `lastModified`, failure injection, permission state; installs `window.showDirectoryPicker`                                                                                                 |
+| `e2e/data-safety-net.spec.ts`                                      | NEW      | scenarios in 7.3; uses plain `@playwright/test` (the shared fixture forces `_e2eMode`), re-adding the feature-flags route mock and the `flag-overrides` init script                                                                                   |
 
 `MemoryFileStore`, `DataContext.tsx`, `GoalsContext.tsx` and the 31 `.catch(console.error)` sites are not modified.
 
@@ -494,6 +519,7 @@ Review gates follow `.github/copilot-instructions.md`: branch review by Alex and
 ### 7.3 Test plan
 
 **Unit (vitest, `MemoryFileStore` or the fake handle):**
+
 - `safetyNet.ts`: fingerprint determinism, `compareFingerprint` matrix, stamp format and sort, `backupPathFor` for each path shape in section 3.3, eligibility table, prune keeps 10 newest, `errorKind` mapping.
 - `backupManager`: snapshot, dedupe by hash, 6 h rule with fake timers, prune, restore snapshots current first, README written once, list parsing of `-unsaved`.
 - `fileStore` safety: flush on demand; guard matrix (no baseline, same, mtime-only same content, mtime-only different content, size changed, deleted); held payloads; `retryFailed`; error injection at `getFileHandle`, `createWritable`, `write`, `close`; 20 malformed JSON inputs (AC-9); zero-byte; delete guard (AC-17); inert when not configured (AC-27).
@@ -503,6 +529,7 @@ Review gates follow `.github/copilot-instructions.md`: branch review by Alex and
 - `BackupsSection`: loading, empty, error, select filter, confirm flow focus, restore success and failure.
 
 **Playwright e2e (real `FileSystemFileStore` over `fake-fsa.ts`; flag forced on; no `_e2eMode`):**
+
 1. Edit a balance, fail the next `close()`: alert shows; edit still visible; clear the fault; "Try again"; reload page and value persists (repo anti-pattern 5: assert after reload).
 2. Edit then `page.close({ runBeforeUnload: true })` with a slow fake writer: dialog appears; register the dialog handler before triggering (anti-pattern 3).
 3. Seed corrupt `accounts.json`: banner; original bytes unchanged; `.corrupt-` copy identical; add an account; assert no write to the path; "Restore latest backup" restores.
@@ -530,17 +557,17 @@ Review gates follow `.github/copilot-instructions.md`: branch review by Alex and
 
 ### 7.5 Risks and mitigations
 
-| Risk | Mitigation |
-|---|---|
-| Touches the write path | Flag, inert default, guard logic isolated and unit-tested against a fake, five slices, dogfood on the author's real folder first |
-| False "changed on disk" alarms from sync tools | Content hash on mtime-only change; throttle; watch set limited to loaded files |
-| False negatives (coarse mtime, same size) | Documented; snapshots limit damage |
-| Held writes make the app feel stuck | Banner always offers a resolution; leave-page prompt protects unsaved work |
-| Remount on Reload loses UI state | Only on explicit user action; documented trade-off |
-| `_backups/` surprises users or bloats a synced folder | README.txt in the folder, Settings copy, 10-copy cap, JSON/CSV only |
-| Backup read/write adds latency to the first save per session | One extra read and write per file per session; measure during dogfood |
-| Chrome behavior differs from my assumptions (swap-file atomicity of `createWritable`, name rules for `_backups`, `getFile()` blocking on cloud placeholders) | Not verified in this repo; covered by the manual protocol, and nothing relies on them for correctness beyond the snapshot |
-| Fake FSA diverges from real Chrome | Keep it minimal; the manual protocol is the real check |
+| Risk                                                                                                                                                         | Mitigation                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Touches the write path                                                                                                                                       | Flag, inert default, guard logic isolated and unit-tested against a fake, five slices, dogfood on the author's real folder first |
+| False "changed on disk" alarms from sync tools                                                                                                               | Content hash on mtime-only change; throttle; watch set limited to loaded files                                                   |
+| False negatives (coarse mtime, same size)                                                                                                                    | Documented; snapshots limit damage                                                                                               |
+| Held writes make the app feel stuck                                                                                                                          | Banner always offers a resolution; leave-page prompt protects unsaved work                                                       |
+| Remount on Reload loses UI state                                                                                                                             | Only on explicit user action; documented trade-off                                                                               |
+| `_backups/` surprises users or bloats a synced folder                                                                                                        | README.txt in the folder, Settings copy, 10-copy cap, JSON/CSV only                                                              |
+| Backup read/write adds latency to the first save per session                                                                                                 | One extra read and write per file per session; measure during dogfood                                                            |
+| Chrome behavior differs from my assumptions (swap-file atomicity of `createWritable`, name rules for `_backups`, `getFile()` blocking on cloud placeholders) | Not verified in this repo; covered by the manual protocol, and nothing relies on them for correctness beyond the snapshot        |
+| Fake FSA diverges from real Chrome                                                                                                                           | Keep it minimal; the manual protocol is the real check                                                                           |
 
 ## 8. Cross-feature dependencies
 
@@ -552,18 +579,18 @@ Review gates follow `.github/copilot-instructions.md`: branch review by Alex and
 
 ## 9. Open questions and decisions
 
-| # | Question | Recommendation | Blocks implementation |
-|---|---|---|---|
-| Q1 (a) | Can the API detect external changes cheaply on focus? | Yes: `FileSystemFileHandle.getFile()` returns a `File` with `lastModified` and `size` without reading content. Compare both, and hash content only on mtime-only changes. Sync tools that rewrite with identical content are absorbed silently. Same size plus same mtime is undetectable (accepted). No file-watch API is relied on. Approve. | No |
-| Q2 (b) | `_backups/` inside the data folder? | Yes (3.6). No impact on Drive or loaders; synced and backed up by the user's tools; documented. Approve. | No |
-| Q3 | How many backups and what rotation? | 10 per file, one per session plus one per 6 h in long sessions, deduplicated by hash (3.7). Approve. | No |
-| Q4 | Detect corrupt CSV? | No in v1. Revisit if balances files ever get a header checksum. | No |
-| Q5 | Is unload flushing guaranteed? | No. Browser gives no guarantee. Ship the layered best effort (3.5 B) and say so in the PR and docs. Approve the wording. | No |
-| Q6 | Banner dismissible? | PM draft had dismiss-for-stale. Recommend not dismissible: it is a non-blocking strip, and dismissal would leave writes silently paused. Reload or Keep my version are the only exits. Approve. | Yes (UI shape) |
-| Q7 | Two tabs on one folder | Keep the existing lock and channel; rely on the pre-write guard for stale baselines (3.5 H). No new coordination. Approve. | No |
-| Q8 | Subscribe `DataContext` to balances files so changes refresh without Reload | Follow-up spec; `data-changed` is enough for this feature. | No |
-| Q9 | Add a "Saving... / Saved" indicator | Not now; revisit after dogfooding, since the loud failure path covers the real risk. | No |
-| Q10 | Quarantine copy location | Sibling `*.corrupt-<stamp>` for discoverability, not inside `_backups/`. Approve. | No |
-| Q11 | Startup reconnect: `FolderPicker` shown whenever `requestPermission` is not `granted` (no user gesture) | Separate small spec: add a "Reconnect {folderName}" button using the stored handle. Out of scope here. | No |
-| Q12 | Flag rollout schedule | Author-only override for 1 week, 10% for 1 week, 100%, remove flag after 2 weeks. Decided: rolled out at 100% and the flag removed on 2026-11-22. | No |
-| Q13 | Backup failure should not block saves | Yes (3.10). Approve. | No |
+| #      | Question                                                                                                | Recommendation                                                                                                                                                                                                                                                                                                                                 | Blocks implementation |
+| ------ | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| Q1 (a) | Can the API detect external changes cheaply on focus?                                                   | Yes: `FileSystemFileHandle.getFile()` returns a `File` with `lastModified` and `size` without reading content. Compare both, and hash content only on mtime-only changes. Sync tools that rewrite with identical content are absorbed silently. Same size plus same mtime is undetectable (accepted). No file-watch API is relied on. Approve. | No                    |
+| Q2 (b) | `_backups/` inside the data folder?                                                                     | Yes (3.6). No impact on Drive or loaders; synced and backed up by the user's tools; documented. Approve.                                                                                                                                                                                                                                       | No                    |
+| Q3     | How many backups and what rotation?                                                                     | 10 per file, one per session plus one per 6 h in long sessions, deduplicated by hash (3.7). Approve.                                                                                                                                                                                                                                           | No                    |
+| Q4     | Detect corrupt CSV?                                                                                     | No in v1. Revisit if balances files ever get a header checksum.                                                                                                                                                                                                                                                                                | No                    |
+| Q5     | Is unload flushing guaranteed?                                                                          | No. Browser gives no guarantee. Ship the layered best effort (3.5 B) and say so in the PR and docs. Approve the wording.                                                                                                                                                                                                                       | No                    |
+| Q6     | Banner dismissible?                                                                                     | PM draft had dismiss-for-stale. Recommend not dismissible: it is a non-blocking strip, and dismissal would leave writes silently paused. Reload or Keep my version are the only exits. Approve.                                                                                                                                                | Yes (UI shape)        |
+| Q7     | Two tabs on one folder                                                                                  | Keep the existing lock and channel; rely on the pre-write guard for stale baselines (3.5 H). No new coordination. Approve.                                                                                                                                                                                                                     | No                    |
+| Q8     | Subscribe `DataContext` to balances files so changes refresh without Reload                             | Follow-up spec; `data-changed` is enough for this feature.                                                                                                                                                                                                                                                                                     | No                    |
+| Q9     | Add a "Saving... / Saved" indicator                                                                     | Not now; revisit after dogfooding, since the loud failure path covers the real risk.                                                                                                                                                                                                                                                           | No                    |
+| Q10    | Quarantine copy location                                                                                | Sibling `*.corrupt-<stamp>` for discoverability, not inside `_backups/`. Approve.                                                                                                                                                                                                                                                              | No                    |
+| Q11    | Startup reconnect: `FolderPicker` shown whenever `requestPermission` is not `granted` (no user gesture) | Separate small spec: add a "Reconnect {folderName}" button using the stored handle. Out of scope here.                                                                                                                                                                                                                                         | No                    |
+| Q12    | Flag rollout schedule                                                                                   | Author-only override for 1 week, 10% for 1 week, 100%, remove flag after 2 weeks. Decided: rolled out at 100% and the flag removed on 2026-11-22.                                                                                                                                                                                              | No                    |
+| Q13    | Backup failure should not block saves                                                                   | Yes (3.10). Approve.                                                                                                                                                                                                                                                                                                                           | No                    |

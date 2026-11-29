@@ -5,26 +5,30 @@
 - **Last updated:** 2026-11-22
 
 ## Page summary
+
 - **Purpose:** Serve as the source of truth for accounts and monthly balances, then turn that data into charts, allocation analysis, and yearly growth views.
 - **Primary user:** Someone entering balance history, managing account structure, and reviewing net worth trends.
 - **When they use it:** During initial setup, monthly updates, account cleanup, allocation review, and annual savings review.
 - **Success looks like:** The user can maintain clean account records, record balances quickly, and use the same data across Accounts, Allocation, and Growth views.
 
 ## What this page includes
-| Area / feature | One-line purpose |
-|---|---|
-| Page header | Confirms the user is in Net Worth and explains the page job. |
-| Sections | Dashboard, Allocation, Growth and Review are sub-items of Wealth in the sidebar. |
-| Header actions | Imports, exports, resets, and opens account management. |
-| Empty states | Guides first-time setup when accounts or balances are missing. |
-| Accounts manager | Manages account details, groups, filters, and bulk updates. |
-| Charts view | Visualizes FI, GW, net worth, and assets versus liabilities over time. |
-| Spreadsheet view | Shows balances by month and account in a grid. |
-| Allocation view | Analyzes latest-month allocation and custom target ratios. |
-| Growth view | Converts net worth and budget data into yearly savings or income views. |
+
+| Area / feature   | One-line purpose                                                                 |
+| ---------------- | -------------------------------------------------------------------------------- |
+| Page header      | Confirms the user is in Net Worth and explains the page job.                     |
+| Sections         | Dashboard, Allocation, Growth and Review are sub-items of Wealth in the sidebar. |
+| Header actions   | Imports, exports, resets, and opens account management.                          |
+| Empty states     | Guides first-time setup when accounts or balances are missing.                   |
+| Accounts manager | Manages account details, groups, filters, and bulk updates.                      |
+| Charts view      | Visualizes FI, GW, net worth, and assets versus liabilities over time.           |
+| Spreadsheet view | Shows balances by month and account in a grid.                                   |
+| Allocation view  | Analyzes latest-month allocation and custom target ratios.                       |
+| Growth view      | Converts net worth and budget data into yearly savings or income views.          |
 
 ## Core user workflows
+
 ### Add accounts from scratch
+
 - **Start:** User opens Net Worth with no accounts.
 - **User intent:** Create the account structure needed for tracking.
 - **Steps:** 1. Click **+ Add Account**. 2. Enter account details. 3. Save. 4. Repeat or import more data.
@@ -32,6 +36,7 @@
 - **Notes:** CSV import may also be available, depending on settings.
 
 ### Record a new month of balances
+
 - **Start:** User already has accounts.
 - **User intent:** Add or update the latest monthly balances.
 - **Steps:** 1. Switch to **Spreadsheet**. 2. Click **+ Add Entry** or **Copy Last Month**. 3. Enter values by account. 4. Save.
@@ -39,6 +44,7 @@
 - **Notes:** Only active accounts can be filled in the inline entry row.
 
 ### Complete a monthly check-in
+
 - **Start:** The Home check-in strip says a month is missing balances or ready to record, or the user opens **Details** and clicks **+ Add Entry**.
 - **User intent:** Bring the latest month up to date and be sure no account was forgotten.
 - **Steps:** 1. Click **Finish {Month}** or **Start {Month} check-in** on Home. 2. Details opens in edit mode with focus on the first balance field. 3. Review each account: copied values say **Copied from {Month}**, blank ones say **No balance yet** with the last recorded amount. 4. Click **Save**.
@@ -46,6 +52,7 @@
 - **Notes:** Blank fields are never written and existing entries are never deleted. Escape or **Cancel** leaves the data unchanged. Reloading or pressing Back does not reopen the form.
 
 ### Manage account metadata in bulk
+
 - **Start:** User opens **View Accounts (N)**.
 - **User intent:** Clean up or reorganize multiple accounts at once.
 - **Steps:** 1. Filter or sort the list. 2. Select multiple rows. 3. Use bulk controls like **Goal…**, **Owner…**, **Status…**, or **Group…**. 4. Clear the selection when done.
@@ -53,6 +60,7 @@
 - **Notes:** Bulk actions only appear when at least two visible accounts are selected.
 
 ### Review balance history visually
+
 - **Start:** User has balance history.
 - **User intent:** Understand trends quickly.
 - **Steps:** 1. Stay in **Charts** or switch back to it. 2. Pick a chart type. 3. Pick a date range. 4. Review the resulting chart.
@@ -60,6 +68,7 @@
 - **Notes:** Custom range uses year and month selectors.
 
 ### Review allocation and yearly growth
+
 - **Start:** User switches tabs.
 - **User intent:** See asset mix or yearly savings and income patterns.
 - **Steps:** 1. Open **Allocation** or **Growth**. 2. Review current breakdown, targets, or year-over-year rows. 3. Adjust assumptions or overrides where available.
@@ -67,7 +76,9 @@
 - **Notes:** These views depend on the same accounts and balances entered on the Accounts tab.
 
 ## Feature specs
+
 ### Page header and sections
+
 - **What it is:** The top of the page with the **Wealth** title. Its sections, **Dashboard**, **Allocation**, **Growth** and **Review**, are sub-items of Wealth in the sidebar (see `docs/specs/navigation.md`); the page header only holds controls for the current section.
 - **Why it exists:** It orients the user and separates the three major jobs on the page.
 - **Who sees it:** Always visible.
@@ -80,6 +91,7 @@
 - **Related workflows:** Review balance history visually; Review allocation and yearly growth.
 
 ### Header actions on Accounts
+
 - **What it is:** The action row on the Accounts tab.
 - **Why it exists:** It gives the user the main ways to add, export, reset, and manage account data.
 - **Who sees it:** Users on the Accounts tab.
@@ -92,6 +104,7 @@
 - **Related workflows:** Add accounts from scratch; Manage account metadata in bulk.
 
 ### Empty states on Accounts
+
 - **What it is:** The first-time messages shown when the user does not yet have enough data.
 - **Why it exists:** They tell the user exactly how to begin.
 - **Who sees it:** Users with no accounts or with accounts but no balance history.
@@ -104,6 +117,7 @@
 - **Related workflows:** Add accounts from scratch; Record a new month of balances.
 
 ### Accounts manager
+
 - **What it is:** The account-management workspace opened from **View Accounts (N)**.
 - **Why it exists:** It lets the user create, edit, filter, group, sort, and bulk-edit accounts.
 - **Who sees it:** Users with at least one account, or users who choose to create their first account.
@@ -116,6 +130,7 @@
 - **Related workflows:** Add accounts from scratch; Manage account metadata in bulk.
 
 ### Account form
+
 - **What it is:** The form used when adding or editing an account.
 - **Why it exists:** It captures the information needed to organize and analyze an account correctly.
 - **Who sees it:** Users creating or editing an account.
@@ -128,6 +143,7 @@
 - **Related workflows:** Add accounts from scratch; Manage account metadata in bulk.
 
 ### Charts view
+
 - **What it is:** The visual history view on the Accounts tab.
 - **Why it exists:** It helps the user understand trends faster than reading a grid.
 - **Who sees it:** Users on **Accounts** when **Charts** is selected.
@@ -140,6 +156,7 @@
 - **Related workflows:** Review balance history visually.
 
 ### Spreadsheet view
+
 - **What it is:** The grid-based balance entry and review view on the Accounts tab.
 - **Why it exists:** It makes monthly balance maintenance fast and compact.
 - **Who sees it:** Users on **Accounts** when **Spreadsheet** is selected.
@@ -152,6 +169,7 @@
 - **Related workflows:** Record a new month of balances.
 
 ### Details check-in mode and partial months
+
 - **What it is:** The Details tab's edit mode when opened from the Home strip, plus a marker for months with missing balances.
 - **Why it exists:** A forgotten account otherwise looks like a net worth drop, and the entry form gave no sign of what was left.
 - **Who sees it:** Everyone.
@@ -162,6 +180,7 @@
 - **Related workflows:** Complete a monthly check-in.
 
 ### Allocation view
+
 - **What it is:** The portfolio-allocation workspace under the **Allocation** tab.
 - **Why it exists:** It shows how current holdings are distributed and lets the user compare them to custom target ratios.
 - **Who sees it:** Users who open **Allocation**.
@@ -174,6 +193,7 @@
 - **Related workflows:** Review allocation and yearly growth.
 
 ### Growth view
+
 - **What it is:** The yearly savings and income analysis workspace under the **Growth** tab.
 - **Why it exists:** It helps the user explain how net worth changed from year to year.
 - **Who sees it:** Users who open **Growth**.
@@ -186,17 +206,20 @@
 - **Related workflows:** Review allocation and yearly growth.
 
 ## Page-level states
+
 - **First-time / empty:** The page starts with a no-accounts or no-balance state and clear setup actions.
 - **Returning / populated:** The page shows Accounts, Allocation, and Growth views with charts, grids, account tools, and yearly analysis.
 - **Error / blocked:** Reset Data and month deletion both require confirmation, and some imports may fail quietly enough that the user only notices by reviewing the resulting data.
 
 ## Data and decisions
+
 - **User inputs captured:** Account details, group names, account status, bulk updates, balance values, month selections, chart filters, spreadsheet filters, custom ratios, allocation goals, rebalance inputs, and yearly income and tax overrides.
 - **Derived values shown:** Total balances, grouped totals, FI/GW chart series, net worth, assets versus liabilities, allocation percentages and values, ratio variances, yearly savings, yearly growth, tax rate, and year-over-year changes.
 - **Saved choices / preferences:** Accounts, groups, balances, custom ratios, ratio goals, yearly growth overrides, and imported data.
 - **Cross-page impact:** Net Worth data powers Home, goal progress, allocation summaries, and yearly growth analysis.
 
 ## Open questions / known gaps
+
 - Goal, allocation, and leverage totals still treat a missing balance in the latest month as 0, so they can dip while a month is partial. Only the Net Worth card, Details, and the trend charts are partial-aware.
 - CSV import does not surface much row-level error detail, which makes troubleshooting hard.
 - The Growth view uses budget-derived naming that can be confusing because the visible labels do not fully explain how **Net Income**, **Savings**, and **Growth** relate.

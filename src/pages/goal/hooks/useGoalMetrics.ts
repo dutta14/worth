@@ -7,32 +7,9 @@ import { calcMonthlySaving, getRetirementMonth, monthsBetween } from '../utils/g
 import { getBudgetSaveRate } from '../../budget/utils/budgetStorage'
 import { useFileStore } from '../../../contexts/FileStoreContext'
 import type { GoalMetrics } from '../../../api/modules/calculations'
+import { useGrowthSettings } from '../../../hooks/useGrowthSettings'
 
 export type { GoalMetrics }
-
-interface GrowthSettings {
-  preBoundaryGrowth: number
-  postBoundaryGrowth: number
-  ageBoundary: number
-  gwGrowth: number
-  inflation: number
-}
-
-const GROWTH_DEFAULTS: GrowthSettings = {
-  preBoundaryGrowth: 8,
-  postBoundaryGrowth: 6,
-  ageBoundary: 60,
-  gwGrowth: 8,
-  inflation: 3,
-}
-
-function loadGrowthSettings(): GrowthSettings {
-  try {
-    const raw = localStorage.getItem('goal-growth-settings')
-    if (raw) return { ...GROWTH_DEFAULTS, ...JSON.parse(raw) }
-  } catch {}
-  return { ...GROWTH_DEFAULTS }
-}
 
 function getTotalForMonth(accounts: Account[], balances: BalanceEntry[], month: string, goalType: 'fi' | 'gw'): number {
   const balMap = new Map<number, number>()
@@ -74,6 +51,7 @@ export function useGoalMetrics(
 ): Map<number, GoalMetrics> {
   const { accounts, balances, allMonths } = useData()
   const { fileStore } = useFileStore()
+  const { settings } = useGrowthSettings()
   const [budgetSaveRate, setBudgetSaveRate] = useState<Awaited<ReturnType<typeof getBudgetSaveRate>>>(null)
 
   useEffect(() => {
@@ -89,7 +67,6 @@ export function useGoalMetrics(
   }, [fileStore])
 
   return useMemo(() => {
-    const settings = loadGrowthSettings()
     const latestMonth = allMonths[allMonths.length - 1] || ''
     const fiTotal = latestMonth ? getTotalForMonth(accounts, balances, latestMonth, 'fi') : 0
     const gwBal = latestMonth ? getTotalForMonth(accounts, balances, latestMonth, 'gw') : 0
@@ -195,5 +172,5 @@ export function useGoalMetrics(
     }
 
     return map
-  }, [goals, gwGoals, profileBirthday, accounts, balances, allMonths, budgetSaveRate])
+  }, [goals, gwGoals, profileBirthday, accounts, balances, allMonths, budgetSaveRate, settings])
 }

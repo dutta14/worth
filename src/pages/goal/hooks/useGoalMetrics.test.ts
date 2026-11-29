@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { renderHook, waitFor } from '@testing-library/react'
+import { waitFor } from '@testing-library/react'
+import { renderHook } from '../../../test/apiTestUtils'
 import { useGoalMetrics } from './useGoalMetrics'
 import { useData } from '../../../contexts/DataContext'
 import { getBudgetSaveRate } from '../../budget/utils/budgetStorage'

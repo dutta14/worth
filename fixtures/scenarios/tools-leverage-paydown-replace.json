@@ -1,0 +1,31 @@
+{
+  "name": "tools.leverage and tools.paydownLoans read the legacy files and replace round-trips new values",
+  "vault": "legacy-v0",
+  "steps": [
+    { "call": "tools.leverage.get" },
+    { "expect": { "ok": true } },
+    { "expect": { "at": "value.value.target", "equals": "300000" } },
+    {
+      "call": "tools.leverage.replace",
+      "args": [
+        {
+          "target": "500000",
+          "scenarios": [],
+          "mainAllocations": [],
+          "currentScenarioName": "Plan B",
+          "chartStart": "2026-01"
+        }
+      ]
+    },
+    { "expect": { "ok": true } },
+    { "call": "tools.leverage.get" },
+    { "expect": { "at": "value.value.currentScenarioName", "equals": "Plan B" } },
+    { "call": "tools.paydownLoans.get" },
+    { "expect": { "ok": true } },
+    { "expect": { "at": "value.value.0.name", "equals": "Car loan" } },
+    { "call": "tools.paydownLoans.replace", "args": [[]] },
+    { "expect": { "ok": true } },
+    { "call": "tools.paydownLoans.get" },
+    { "expect": { "at": "value.value", "equals": [] } }
+  ]
+}

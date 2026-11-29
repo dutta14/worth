@@ -47,6 +47,10 @@ export interface StorageSchema {
   'flag-client-id': string
   'flag-overrides': Record<string, unknown>
   'flag-rollout-cache': { config: unknown; fetchedAt: number } | null
+  /** Parsed JSON; the Domain validates and clamps it. */
+  'goal-growth-settings': unknown
+  [key: `goal-growth-override-${number}`]: unknown
+  [key: `gw-growth-override-${number}`]: unknown
 }
 
 // ── Validators ────────────────────────────────────────────────
@@ -90,7 +94,7 @@ function isFlagCache(v: unknown): boolean {
   return 'config' in obj && typeof obj.fetchedAt === 'number'
 }
 
-const validators: Partial<Record<keyof StorageSchema, Validator>> = {
+const validators: Partial<Record<string, Validator>> = {
   darkMode: isStringOneOf('0', '1'),
   allowCsvImport: isStringOneOf('0', '1'),
   'onboarding-dismissed': isStringOneOf('0', '1'),
@@ -104,11 +108,10 @@ const validators: Partial<Record<keyof StorageSchema, Validator>> = {
   'flag-client-id': isNonEmptyString,
   'flag-overrides': isRecord,
   'flag-rollout-cache': isFlagCache,
+  'goal-growth-settings': isRecord,
 }
 
 // ── Which keys store JSON vs raw strings ──────────────────────
-
-type JsonKey = 'home-card-order' | 'sidebar-open-groups' | 'checkin-snooze' | 'flag-overrides' | 'flag-rollout-cache'
 
 const JSON_KEYS = new Set<string>([
   'home-card-order',
@@ -116,10 +119,13 @@ const JSON_KEYS = new Set<string>([
   'checkin-snooze',
   'flag-overrides',
   'flag-rollout-cache',
+  'goal-growth-settings',
 ])
 
-function isJsonKey(key: string): key is JsonKey {
-  return JSON_KEYS.has(key)
+const JSON_KEY_PREFIXES = ['goal-growth-override-', 'gw-growth-override-']
+
+function isJsonKey(key: string): boolean {
+  return JSON_KEYS.has(key) || JSON_KEY_PREFIXES.some(prefix => key.startsWith(prefix))
 }
 
 // ── Public API ────────────────────────────────────────────────

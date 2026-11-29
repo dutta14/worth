@@ -5,30 +5,34 @@
 - **Last updated:** 2026-06-11
 
 ## Page summary
+
 - **Purpose:** Help the user browse stored files in Drive and manage profile, data folder, appearance, import/export, labs, and admin controls in Settings.
 - **Primary user:** A returning user managing financial records, data folder connection, appearance, and app preferences.
 - **When they use it:** When they need to inspect uploaded files, move a budget month, change or reconnect the data folder, change appearance, or manage advanced settings.
 - **Success looks like:** The user finds the file they need, updates preferences safely, and leaves with the app in the state they intended.
 
 ## What this page includes
-| Area / feature | One-line purpose |
-|---|---|
-| Drive shell | Shows stored Budget and Tax files in a folder-style browser |
-| Breadcrumbs and year tabs | Speed up movement through nested folders and year folders |
-| Owner filter and sorting | Help the user narrow and reorder file lists where metadata exists |
-| File preview | Opens CSV tables, PDFs, and other file content in place |
-| CSV upload queue | Lets the user import budget CSVs from Drive and review them before saving |
-| Budget month move | Reassigns a budget CSV from one month to another |
-| Settings modal shell | Central entry point for all settings sections |
-| Profile | Edit names, birthdays, avatars, and optional partner info |
-| Data Folder | Show connected folder name; change or disconnect the folder |
-| Appearance | Switch light/dark mode and accent color |
-| Advanced | Toggle Data-page CSV controls |
-| Labs | Turn on experimental features and demo mode |
-| Feature Flags | Let admins override flags locally and edit rollouts |
+
+| Area / feature            | One-line purpose                                                          |
+| ------------------------- | ------------------------------------------------------------------------- |
+| Drive shell               | Shows stored Budget and Tax files in a folder-style browser               |
+| Breadcrumbs and year tabs | Speed up movement through nested folders and year folders                 |
+| Owner filter and sorting  | Help the user narrow and reorder file lists where metadata exists         |
+| File preview              | Opens CSV tables, PDFs, and other file content in place                   |
+| CSV upload queue          | Lets the user import budget CSVs from Drive and review them before saving |
+| Budget month move         | Reassigns a budget CSV from one month to another                          |
+| Settings modal shell      | Central entry point for all settings sections                             |
+| Profile                   | Edit names, birthdays, avatars, and optional partner info                 |
+| Data Folder               | Show connected folder name; change or disconnect the folder               |
+| Appearance                | Switch light/dark mode and accent color                                   |
+| Advanced                  | Toggle Data-page CSV controls                                             |
+| Labs                      | Turn on experimental features and demo mode                               |
+| Feature Flags             | Let admins override flags locally and edit rollouts                       |
 
 ## Core user workflows
+
 ### Browse stored files in Drive
+
 - **Start:** Open **Drive** from the sidebar.
 - **User intent:** Find a budget CSV or tax document already stored in the app.
 - **Steps:** Review the root folders, click into **Budget** or **Taxes**, use breadcrumbs or **..** to move around, and open a file.
@@ -36,6 +40,7 @@
 - **Notes:** Browser back/forward keeps Drive in sync with visible location.
 
 ### Filter and sort tax files
+
 - **Start:** Open a Drive folder that shows owner-tagged documents.
 - **User intent:** Narrow the list to the right person or reorder it.
 - **Steps:** Use **Owner: All / {owner}** buttons, then choose **Sort: Name / Owner / Date**.
@@ -43,6 +48,7 @@
 - **Notes:** Clicking the active owner again removes that filter.
 
 ### Upload budget CSVs from Drive
+
 - **Start:** Open any non-root Drive folder.
 - **User intent:** Import one or more budget CSVs without leaving Drive.
 - **Steps:** Drag files onto the dropzone or click to browse, review each file in the preview flow, confirm or cancel, then continue through the queue.
@@ -50,6 +56,7 @@
 - **Notes:** Drive accepts CSVs from any subfolder view, but the import always lands in budget data.
 
 ### Move a budget month to a different month
+
 - **Start:** Open a budget year folder in Drive.
 - **User intent:** Reassign a monthly budget file to the correct month key.
 - **Steps:** Click the rename/move action on a file, choose a month in **Move to month:**, then click **Move** or **Replace** if the destination already has data.
@@ -57,6 +64,7 @@
 - **Notes:** The action is only available on budget files.
 
 ### Edit profile and app preferences
+
 - **Start:** Click **Settings** in the sidebar, or open Settings from app search.
 - **User intent:** Change identity info, appearance, or other preferences.
 - **Steps:** Open Settings, switch to the needed tab, make changes, and save or close.
@@ -64,6 +72,7 @@
 - **Notes:** Search shortcuts can open Settings directly to **Profile**, **Data Folder**, **Appearance**, **Advanced**, or **Labs**.
 
 ### Manage data folder connection
+
 - **Start:** Open **Settings → Data Folder**.
 - **User intent:** See what folder is connected, switch to a different folder, or disconnect.
 - **Steps:** Read the **Current folder** label. Click **Change Folder** to pick a different directory and grant browser access. Click **Disconnect** to forget the handle without touching the files.
@@ -71,7 +80,9 @@
 - **Notes:** Disconnecting only removes the stored handle; files on disk are untouched.
 
 ## Exhaustive feature inventory
+
 ### Drive shell and navigation
+
 - Page title: **Drive**.
 - Root-level folders are created from the user's existing in-app files, not from a remote drive.
 - Possible top-level folders:
@@ -83,6 +94,7 @@
 - Folder rows show an item count such as **1 item** or **2 items**.
 
 ### Drive file list, metadata, filter, and sort
+
 - File rows can show:
   - file name
   - owner tag
@@ -96,6 +108,7 @@
 - Some tax files also show category labels such as **Paystub** or **Tax Return** and linked account-name tags.
 
 ### Drive file preview
+
 - CSV preview shows:
   - **Back** button
   - file name as the heading
@@ -108,6 +121,7 @@
 - Other file types fall back to raw text preview.
 
 ### Drive CSV upload flow
+
 - Visible in any non-root Drive folder.
 - Dropzone text:
   - default: **Drag & drop CSV files or click to browse**
@@ -123,6 +137,7 @@
 - Each valid file enters the same preview-and-confirm flow already used elsewhere in the app.
 
 ### Drive budget month move
+
 - Available only on budget files.
 - Rename action opens a popover with:
   - label **Move to month:**
@@ -133,6 +148,7 @@
 - Choosing the same month simply exits without changing anything.
 
 ### Settings modal shell
+
 - Sidebar trigger label: **Settings**.
 - Modal title: **Settings**.
 - Close methods:
@@ -150,6 +166,7 @@
   - **Feature Flags**
 
 ### Profile
+
 - View mode shows one or two profile cards.
 - Empty names show **No name set**.
 - Role labels shown in view mode:
@@ -173,6 +190,7 @@
 - Birthday values are editable, but the saved birthdays are not shown in read-only view mode.
 
 ### Data Folder
+
 - Section heading: **Data Folder**.
 - Description: **Every account, budget, goal and tax document is stored as a plain file in this folder on your machine.**
 - Displays:
@@ -184,6 +202,7 @@
 - Footer note: **Disconnecting only forgets the folder — your files stay exactly where they are.**
 
 ### Appearance
+
 - Section heading: **Appearance**.
 - Description: **Choose your preferred theme**.
 - Theme choices:
@@ -199,12 +218,14 @@
 - Theme and accent choices apply immediately.
 
 ### Advanced
+
 - Description: **Turn on power-user tools for bulk data entry**.
 - Toggle area:
   - **Allow CSV imports & resets**
   - hint **Show import and reset buttons on the Data page**
 
 ### Labs
+
 - Description: **Try experimental features. These may be incomplete or change without notice.**
 - Toggles:
   - **PDF → CSV** with hint **Extract transaction tables from bank or brokerage PDFs into CSV format**
@@ -214,6 +235,7 @@
 - Demo mode also has a global keyboard shortcut elsewhere in the app, but the shortcut itself is not shown in this pane.
 
 ### Feature Flags
+
 - This section is hidden unless the user is an admin.
 - Loading state shows placeholder rows.
 - Error state shows:
@@ -237,6 +259,7 @@
   - **Saved ✓** or **Error: {message}**
 
 ## Page-level states
+
 - **First-time / empty:**
   - Drive root may show only the empty message **No budget files yet. Upload CSVs in the Budget page to see them here.**
   - Settings opens to **Profile** and shows empty-name placeholders when profile details are missing.
@@ -250,6 +273,7 @@
   - Feature Flags can show a GitHub reachability error for admins.
 
 ## Data and decisions
+
 - **User inputs captured:**
   - Drive navigation choices, file uploads, owner filters, sort choices, and month-move targets
   - profile names, birthdays, avatars, and partner presence
@@ -276,6 +300,7 @@
   - **Demo Mode** swaps the app into an in-memory store seeded with sample data; nothing is written to the data folder while it is active.
 
 ## Open questions / known gaps
+
 - Drive's empty message only mentions budget uploads even though Drive also surfaces tax documents.
 - The Drive dropzone appears in any non-root folder, but uploads always go into budget data rather than into the currently viewed folder. If the raw spec implies folder-specific uploads, current behavior is narrower.
 - Profile view mode hides birthdays even though birthdays are editable and stored.

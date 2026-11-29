@@ -5,31 +5,35 @@
 - **Last updated:** 2026-11-22
 
 ## Page summary
+
 - **Purpose:** Help the user import, organize, review, and adjust cashflow data for a selected year.
 - **Primary user:** A person managing monthly income and spending from CSV imports plus occasional manual entries.
 - **When they use it:** After exporting bank or card data, when reviewing cashflow trends, or when cleaning up categories.
 - **Success looks like:** The user ends with a complete year view of income, expenses, savings rate, and category organization that can feed other planning surfaces.
 
 ## What this page includes
-| Area / feature | One-line purpose |
-|---|---|
-| Header and year navigation | Switch years and change how budget data is viewed. |
-| View controls | Switch between Overview, Spreadsheet, Groups and Transactions from the Cashflow group in the sidebar, plus M/Q/H time grouping and an Aggregated/Detailed toggle inside Spreadsheet. |
-| Upload controls | Import one CSV, bulk import multiple CSVs, and optionally open the PDF → CSV lab tool. |
-| CSV format help | Show the expected import format and examples. |
-| Manual transaction entry | Add a single transaction directly without importing a file. |
-| Empty state | Explain what to do when the selected year has no data. |
-| CSV preview modal | Review a file before import and optionally exclude columns. |
-| Summary cards | Show Total Income, Total Expenses, and Save Rate for the selected year. |
-| Category group manager | Create, rename, reorder, and move expense groups and categories, and merge categories. |
-| Detailed and aggregated tables | Review totals by category, group, month, quarter, or half-year. |
-| Monthly targets | Set a monthly target per expense group and compare it with actual spend in the aggregated table and on Home. |
-| Month drilldown | Inspect transaction-level detail for a month and edit categories inline. |
-| Cashflow charts | Visualize inflows, outflows, net cashflow, and annual source-to-spend flows. |
-| PDF → CSV modal | Open the lab conversion tool when the lab flag is enabled. |
+
+| Area / feature                 | One-line purpose                                                                                                                                                                     |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Header and year navigation     | Switch years and change how budget data is viewed.                                                                                                                                   |
+| View controls                  | Switch between Overview, Spreadsheet, Groups and Transactions from the Cashflow group in the sidebar, plus M/Q/H time grouping and an Aggregated/Detailed toggle inside Spreadsheet. |
+| Upload controls                | Import one CSV, bulk import multiple CSVs, and optionally open the PDF → CSV lab tool.                                                                                               |
+| CSV format help                | Show the expected import format and examples.                                                                                                                                        |
+| Manual transaction entry       | Add a single transaction directly without importing a file.                                                                                                                          |
+| Empty state                    | Explain what to do when the selected year has no data.                                                                                                                               |
+| CSV preview modal              | Review a file before import and optionally exclude columns.                                                                                                                          |
+| Summary cards                  | Show Total Income, Total Expenses, and Save Rate for the selected year.                                                                                                              |
+| Category group manager         | Create, rename, reorder, and move expense groups and categories, and merge categories.                                                                                               |
+| Detailed and aggregated tables | Review totals by category, group, month, quarter, or half-year.                                                                                                                      |
+| Monthly targets                | Set a monthly target per expense group and compare it with actual spend in the aggregated table and on Home.                                                                         |
+| Month drilldown                | Inspect transaction-level detail for a month and edit categories inline.                                                                                                             |
+| Cashflow charts                | Visualize inflows, outflows, net cashflow, and annual source-to-spend flows.                                                                                                         |
+| PDF → CSV modal                | Open the lab conversion tool when the lab flag is enabled.                                                                                                                           |
 
 ## Core user workflows
+
 ### Import a monthly CSV
+
 - **Start:** User clicks **Upload CSV**.
 - **User intent:** Add a month of bank or card activity to the selected year.
 - **Steps:** 1. Choose a CSV whose filename includes a recognizable month. 2. Review **Preview — Mon YYYY**. 3. Optionally click column headers to exclude columns. 4. Click **Import**.
@@ -37,6 +41,7 @@
 - **Notes:** Recognized filename formats are `YYYY-MM` and `Our Finances - MMM YYYY`.
 
 ### Bulk import multiple CSVs
+
 - **Start:** User opens upload options and clicks **Bulk Upload**.
 - **User intent:** Import several months in one session.
 - **Steps:** 1. Select multiple CSVs. 2. Review each preview in sequence. 3. Confirm or cancel each file one at a time.
@@ -44,12 +49,14 @@
 - **Notes:** Canceling one preview does not cancel the remaining queue.
 
 ### Import with the wizard
+
 - **Start:** The same entry points (empty-year **Import CSV**, **Upload CSV**, **Bulk Upload**, the month-header menu, Drive drop, **PDF → CSV**, and **Import** on Transactions) open the **Import transactions** dialog instead of the filename-based preview.
 - **Steps:** 1. Choose one or more CSVs. 2. **Columns**: confirm the date, description and amount columns and whether negative numbers are spending (skipped when the file has the legacy `Date, Category, Amount` headers or a saved format matches). 3. **Review before importing**: see new, duplicate and skipped rows per month. 4. **Import**.
 - **End state:** Rows are appended to each month they belong to, duplicates are skipped, and **Undo import** restores the previous files while the touched months are unchanged. The result can be followed by **View in Transactions**.
 - **Notes:** The month comes from the row dates, not the filename. Saved column formats live in `budget/import-formats.json`; categorization rules in `budget/category-rules.json`. Full behavior: `docs/specs/import-wizard.md`.
 
 ### Add a one-off transaction manually
+
 - **Start:** User clicks **Add Transaction**.
 - **User intent:** Capture a transaction without re-exporting a CSV.
 - **Steps:** 1. Enter **Date**, optional **Description**, **Amount**, and **Category**. 2. Click **Save**.
@@ -57,6 +64,7 @@
 - **Notes:** The category must be chosen from existing non-removed categories.
 
 ### Set a monthly target for a group
+
 - **Start:** User opens **Spreadsheet**, **Aggregated**, **Expenses**.
 - **User intent:** Record how much to spend per month on a group and see how each period compares.
 - **Steps:** 1. Click **Set target** on a group row. 2. Type a monthly amount. 3. Press **Enter**.
@@ -64,6 +72,7 @@
 - **Notes:** Leave the field blank to clear a target. Changing a target does not rewrite earlier months.
 
 ### Review a month in detail
+
 - **Start:** In **Spreadsheet** with **Detailed** and **M** selected, user clicks a month header such as **Jan**.
 - **User intent:** Inspect and clean up individual transactions.
 - **Steps:** 1. Open the drilldown. 2. Sort by **Date**, **Category**, **Amount**, or **Description**. 3. Filter categories from **All Categories**. 4. Optionally show **Removed (N)** transactions. 5. Double-click a category to edit it.
@@ -71,6 +80,7 @@
 - **Notes:** Drilldown is only available in monthly detailed view.
 
 ### Reorganize expense categories
+
 - **Start:** User opens the **Groups** tab (`/budget/groups`).
 - **User intent:** Make expense reporting more meaningful.
 - **Steps:** 1. Expand or collapse groups. 2. Add, rename, move, or delete groups. 3. Drag categories between groups. 4. Use **Merge Categories** to combine overlapping categories.
@@ -78,7 +88,9 @@
 - **Notes:** Income categories are not managed here.
 
 ## Feature specs
+
 ### Header and year navigation
+
 - **What it is:** The top bar with the **Cashflow** title (the sidebar label and page `<h1>`), the **M / Q / H** toggle, and previous and next year buttons.
 - **Why it exists:** It gives the user the main controls for moving around the page.
 - **Who sees it:** Always visible.
@@ -91,6 +103,7 @@
 - **Related workflows:** Import a monthly CSV; Bulk import multiple CSVs; Reorganize expense categories.
 
 ### View controls
+
 - **What it is:** The sidebar sub-items **Overview** (`/budget/cashflow`), **Spreadsheet** (`/budget/spreadsheet`), **Groups** (`/budget/groups`), and **Transactions** (`/transactions`), the **M / Q / H** toggle, and, inside Spreadsheet, the **Income / Expenses** tabs and the **Aggregated / Detailed** toggle.
 - **Why it exists:** It lets the user switch between summary tables, transaction tables, charts, and group management at different time grains.
 - **Who sees it:** Always visible.
@@ -103,6 +116,7 @@
 - **Related workflows:** Review a month in detail.
 
 ### Upload controls
+
 - **What it is:** The split **Upload CSV** button and the upload-options menu.
 - **Why it exists:** It supports single-file import, batch import, and optional lab tooling.
 - **Who sees it:** Always visible, though **PDF → CSV** only appears when the lab is enabled.
@@ -115,6 +129,7 @@
 - **Related workflows:** Import a monthly CSV; Bulk import multiple CSVs.
 
 ### CSV format help
+
 - **What it is:** A help panel opened by the **?** button.
 - **Why it exists:** It tells the user how import files should be structured.
 - **Who sees it:** Anyone who opens it.
@@ -127,6 +142,7 @@
 - **Related workflows:** Import a monthly CSV.
 
 ### Empty year state
+
 - **What it is:** The no-data screen for the selected year.
 - **Why it exists:** It explains what to do before any transactions are available.
 - **Who sees it:** Users on a year with no parsed transactions and no stored monthly files.
@@ -139,6 +155,7 @@
 - **Related workflows:** Import a monthly CSV; Add a one-off transaction manually.
 
 ### CSV preview modal
+
 - **What it is:** A review modal titled like **Preview — Jan 2025**.
 - **Why it exists:** It lets the user inspect a file before committing it.
 - **Who sees it:** Users importing a recognized CSV through quick upload or bulk upload.
@@ -151,6 +168,7 @@
 - **Related workflows:** Import a monthly CSV; Bulk import multiple CSVs.
 
 ### Manual transaction entry
+
 - **What it is:** A collapsible form opened by **Add Transaction**.
 - **Why it exists:** It supports one-off transaction capture without a CSV export.
 - **Who sees it:** Always available.
@@ -163,6 +181,7 @@
 - **Related workflows:** Add a one-off transaction manually.
 
 ### Summary cards
+
 - **What it is:** Three cards labeled **Total Income YYYY**, **Total Expenses YYYY**, and **Save Rate YYYY**.
 - **Why it exists:** They give the user an at-a-glance annual snapshot.
 - **Who sees it:** Users on a year with data.
@@ -175,6 +194,7 @@
 - **Related workflows:** Import a monthly CSV; Add a one-off transaction manually.
 
 ### Category group manager
+
 - **What it is:** The **Expense Category Groups** panel.
 - **Why it exists:** It lets the user shape how expenses roll up across the page.
 - **Who sees it:** Users on the **Groups** tab.
@@ -187,6 +207,7 @@
 - **Related workflows:** Reorganize expense categories.
 
 ### Detailed and aggregated tables
+
 - **What it is:** The main budget tables for detailed category review and rolled-up group review.
 - **Why it exists:** They help the user understand budget performance from different levels of detail.
 - **Who sees it:** Users in the **Spreadsheet** tab (**Detailed** or **Aggregated**).
@@ -199,6 +220,7 @@
 - **Related workflows:** Review a month in detail; Reorganize expense categories; Set a monthly target for a group.
 
 ### Monthly targets
+
 - **What it is:** Two extra columns, **Monthly target** and **Vs target**, on the Expenses tab of the Aggregated table, plus one line on Home.
 - **Why it exists:** It lets the user say what they meant to spend per expense group and see over or under without doing the subtraction by eye.
 - **Who sees it:** Everyone. `budget/targets.json` is only written when the user sets a target.
@@ -211,6 +233,7 @@
 - **Related workflows:** Set a monthly target for a group.
 
 ### Month-header context menu
+
 - **What it is:** A right-click menu on monthly table headers in detailed monthly view.
 - **Why it exists:** It gives the user month-specific file actions.
 - **Who sees it:** Users in monthly detailed view.
@@ -223,6 +246,7 @@
 - **Related workflows:** Review a month in detail.
 
 ### Month drilldown
+
 - **What it is:** The transaction-level panel beneath the detailed tables.
 - **Why it exists:** It lets the user inspect and clean up a month at row level.
 - **Who sees it:** Users who click a month header in monthly detailed view.
@@ -235,6 +259,7 @@
 - **Related workflows:** Review a month in detail.
 
 ### Inline category editing
+
 - **What it is:** In-place category editing inside the month drilldown.
 - **Why it exists:** It lets the user fix category mistakes without re-importing a file.
 - **Who sees it:** Users who double-click a category cell in drilldown.
@@ -247,6 +272,7 @@
 - **Related workflows:** Review a month in detail.
 
 ### Cashflow charts
+
 - **What it is:** The **Cashflow — YYYY** bar chart and **Cashflow Sankey**.
 - **Why it exists:** They help the user understand cashflow shape and annual source-to-spend distribution.
 - **Who sees it:** Users on the **Overview** tab.
@@ -259,6 +285,7 @@
 - **Related workflows:** Review a month in detail.
 
 ### PDF → CSV modal
+
 - **What it is:** A full-screen modal titled **PDF → CSV**.
 - **Why it exists:** It exposes an experimental conversion workflow from the Budget page.
 - **Who sees it:** Only users with the lab enabled.
@@ -271,17 +298,20 @@
 - **Related workflows:** Import a monthly CSV.
 
 ## Page-level states
+
 - **First-time / empty:** The page shows **No data for YYYY**. Current and past years show **Import CSV**. Future years show **This year hasn't started yet. Data will appear as you add it.**
 - **Returning / populated:** The page shows summary cards plus the chosen main view. Uploaded months, manual additions, edits, and grouping changes update the page immediately.
 - **Error / blocked:** Uploads can fail from unrecognized filenames, invalid CSV structure, no valid transactions, or month-specific upload errors.
 
 ## Data and decisions
+
 - **User inputs captured:** Year selection, main view, time grouping, CSV files, column exclusions in preview, manual transaction date, description, amount, category, group names, group order, drag-and-drop placement, merge targets, drilldown category edits, drilldown filters, and sort choices.
 - **Derived values shown:** Annual income, annual expenses, save rate, group totals, category totals, grand totals, percentage shares, filtered drilldown subtotal, net cashflow by period, Sankey totals and percentages, and row and column counts in CSV preview.
 - **Saved choices / preferences:** Monthly targets per expense group (`budget/targets.json`), imported months, manually added transactions, category edits, group structure, merged categories, removed categories, and the stored budget year data.
 - **Cross-page impact:** Targets feed the Home spending line. Budget data updates shared savings information used elsewhere for goal progress and FI projection messaging. Imported budget files also appear in Drive and in backup and restore flows.
 
 ## Open questions / known gaps
+
 - The removal-group language is split between **Remove from Budget** and **Removed (N)**, which may be confusing.
 - Re-importing a month replaces that month’s stored file without a confirmation step.
 - The preview modal lets users exclude required columns and only surfaces the failure after import instead of preventing it earlier.

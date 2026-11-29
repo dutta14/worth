@@ -58,6 +58,45 @@ describe('createPreferenceStore', () => {
     prefs.set('darkMode', '1')
     expect(dark).toHaveBeenCalledTimes(2)
   })
+
+  it('notifies subscribers of the key another tab changed, and everyone when storage is cleared', () => {
+    const prefs = createPreferenceStore()
+    const dark = vi.fn()
+    const accent = vi.fn()
+    prefs.subscribe('darkMode', dark)
+    prefs.subscribe('accentTheme', accent)
+    window.dispatchEvent(new StorageEvent('storage', { key: 'darkMode' }))
+    expect(dark).toHaveBeenCalledTimes(1)
+    expect(accent).not.toHaveBeenCalled()
+    window.dispatchEvent(new StorageEvent('storage', { key: null }))
+    expect(dark).toHaveBeenCalledTimes(2)
+    expect(accent).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops listening to storage events once the last subscriber leaves', () => {
+    const prefs = createPreferenceStore()
+    const cb = vi.fn()
+    const off = prefs.subscribe('darkMode', cb)
+    off()
+    window.dispatchEvent(new StorageEvent('storage', { key: 'darkMode' }))
+    expect(cb).not.toHaveBeenCalled()
+  })
+
+  it('round-trips the growth settings and per-goal override keys as JSON', () => {
+    const prefs = createPreferenceStore()
+    prefs.set('goal-growth-settings', { inflation: 4 })
+    prefs.set('goal-growth-override-7', { preBoundaryGrowth: 9 })
+    prefs.set('gw-growth-override-7', 5)
+    expect(localStorage.getItem('goal-growth-settings')).toBe('{"inflation":4}')
+    expect(prefs.get('goal-growth-override-7', undefined)).toEqual({ preBoundaryGrowth: 9 })
+    expect(prefs.get('gw-growth-override-7', undefined)).toBe(5)
+    expect(prefs.get('goal-growth-settings', undefined)).toEqual({ inflation: 4 })
+  })
+
+  it('reads an invalid growth settings value (not an object) as the fallback', () => {
+    localStorage.setItem('goal-growth-settings', '[1,2]')
+    expect(createPreferenceStore().get('goal-growth-settings', undefined)).toBeUndefined()
+  })
 })
 
 describe('createWebLifecycle', () => {

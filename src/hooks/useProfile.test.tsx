@@ -1,9 +1,13 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { renderHook, act, waitFor } from '@testing-library/react'
+import { act, waitFor } from '@testing-library/react'
 import { ReactNode } from 'react'
-import { useProfile, Profile, PROFILE_PATH } from './useProfile'
+import { useProfile, Profile } from './useProfile'
 import { MemoryFileStore } from '../utils/memoryFileStore'
 import { FileStoreTestProvider } from '../test/fileStoreTestUtils'
+import { renderHook } from '../test/apiTestUtils'
+import { PATHS } from '../data/format/paths'
+
+const PROFILE_PATH = PATHS.profile
 
 let fileStore: MemoryFileStore
 

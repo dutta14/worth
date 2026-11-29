@@ -182,6 +182,13 @@
   line-height: 1.5;
 }
 
+.sgt-note {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  margin: 0 0 0.75rem;
+  line-height: 1.5;
+}
+
 .sgt-hint {
   margin: 0;
   padding-top: 16px;

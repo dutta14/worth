@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { MemoryFileStore } from '../../../utils/memoryFileStore'
+import { openVault } from '../../../test/golden/vault'
 import { FileStoreAdapter } from './fileStoreAdapter'
 
 const text = (bytes: Uint8Array | null) => (bytes ? new TextDecoder().decode(bytes) : null)
@@ -53,6 +54,27 @@ describe('FileStoreAdapter', () => {
     const off = adapter.watch('balances/2024.csv', cb)
     expect(typeof off).toBe('function')
     off()
+  })
+
+  it('reads JSON and CSV by extension without touching the binary cache', async () => {
+    const store = new MemoryFileStore()
+    await store.writeJSON('a.json', { a: 1 })
+    const readBinary = vi.spyOn(store, 'readBinary')
+    const adapter = new FileStoreAdapter(store)
+    expect(text(await adapter.read('a.json'))).toBe(JSON.stringify({ a: 1 }, null, 2))
+    expect(readBinary).not.toHaveBeenCalled()
+  })
+
+  it('throws a Corrupt StorageError for a JSON file that exists but cannot be parsed', async () => {
+    const store = openVault('corrupt-tools')
+    const adapter = new FileStoreAdapter(store)
+    await expect(adapter.read('profile.json')).rejects.toMatchObject({ code: 'Corrupt' })
+  })
+
+  it('maps a held write to the matching error code', async () => {
+    const store = new MemoryFileStore()
+    vi.spyOn(store, 'writeJSON').mockRejectedValue(Object.assign(new Error('x'), { code: 'stale-blocked' }))
+    await expect(new FileStoreAdapter(store).write('a.json', bytes('{}'))).rejects.toMatchObject({ code: 'Stale' })
   })
 
   it('declares only the capabilities FileStore actually has', () => {
