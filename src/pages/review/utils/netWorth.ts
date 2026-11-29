@@ -1,11 +1,9 @@
 import type { Account, BalanceEntry } from '../../data/types'
 import type { AccountRef, MonthPoint, NetWorthAnchor, NetWorthReview } from '../types'
 import { roundCents } from './math'
+import type { MonthTotal } from '../../../api/modules/calculations'
 
-export interface MonthTotal {
-  total: number
-  missing: AccountRef[]
-}
+export type { MonthTotal }
 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/
 

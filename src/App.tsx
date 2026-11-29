@@ -31,6 +31,7 @@ import './styles/colorThemes.css'
 import './styles/modern-design.css'
 import './styles/utilities.css'
 import { composeProviders } from './utils/composeProviders'
+import { DomainApiProvider } from './app/ApiContext'
 
 /*
  * Provider dependency order (outermost → innermost):
@@ -41,7 +42,8 @@ import { composeProviders } from './utils/composeProviders'
  * Tier 1 – independent (no context dependencies):
  *   SettingsProvider, LayoutProvider
  *
- * (FileStoreGate blocks Tier 2 until a folder is connected)
+ * (FileStoreGate blocks Tier 2 until a folder is connected, then mounts
+ * DomainApiProvider, which composes the Domain API from the FileStore)
  *
  * Tier 2 – need a ready FileStore:
  *   GoalsProvider (uses useProfile hook, not a context)
@@ -276,14 +278,16 @@ const AppShell: FC = () => {
   )
 }
 const FileStoreGate: FC = () => {
-  const { isReady } = useFileStore()
+  const { isReady, fileStore } = useFileStore()
 
   if (!isReady) return <FolderPicker />
 
   return (
-    <InnerProviders>
-      <AppShell />
-    </InnerProviders>
+    <DomainApiProvider fileStore={fileStore}>
+      <InnerProviders>
+        <AppShell />
+      </InnerProviders>
+    </DomainApiProvider>
   )
 }
 

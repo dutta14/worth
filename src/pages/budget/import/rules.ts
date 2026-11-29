@@ -1,26 +1,14 @@
 import type { CategoryGroup } from '../types'
 import { UNCATEGORIZED_EXPENSE, UNCATEGORIZED_INCOME } from './constants'
 import type { NormalizedRow } from './types'
+import type { CategoryRule, RuleMatch } from '../../../api/modules/budget'
+
+export type { CategoryRule, RuleMatch }
 
 export const RULES_SCHEMA_VERSION = 1
 export const MAX_RULES = 500
 export const MIN_RULE_VALUE = 2
 export const MAX_RULE_VALUE = 100
-
-/** `value` is `unknown` because a rule type this version does not know may carry any kind of value. */
-export interface RuleMatch {
-  field: string
-  type: string
-  value: unknown
-}
-
-export interface CategoryRule {
-  id: string
-  match: RuleMatch
-  /** A category name, the way month files and categories.json refer to categories. */
-  category: string
-  enabled: boolean
-}
 
 /** The only rule v1 understands: the description contains a value. */
 export interface ContainsRule extends CategoryRule {

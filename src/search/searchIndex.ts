@@ -3,10 +3,6 @@
  * builds a flat list of searchable items, and filters/ranks by query.
  */
 
-import type { FinancialGoal, GwGoal } from '../types'
-import type { Account } from '../pages/data/types'
-import type { CategoryGroup } from '../pages/budget/types'
-
 /* ─── Types ─── */
 
 export type SearchCategory =
@@ -32,19 +28,9 @@ export interface SearchGroup {
   total: number
 }
 
-export type TaxYearIndex = Record<string, { items?: { id: string; label: string; owner?: string }[] }>
-export type TaxTemplateIndex = { id: string; name: string }
-export type AllocationRatioIndex = { id: string; name: string; scope?: string }
+import type { AllocationRatioIndex, SearchIndexData, TaxTemplateIndex, TaxYearIndex } from '../api/modules/search'
 
-export interface SearchIndexData {
-  goals?: FinancialGoal[]
-  gwGoals?: GwGoal[]
-  accounts?: Account[]
-  categoryGroups?: CategoryGroup[]
-  taxYears?: TaxYearIndex
-  taxTemplates?: TaxTemplateIndex[]
-  allocationRatios?: AllocationRatioIndex[]
-}
+export type { AllocationRatioIndex, SearchIndexData, TaxTemplateIndex, TaxYearIndex }
 
 /* ─── Category display order & labels ─── */
 

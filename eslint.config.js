@@ -25,4 +25,32 @@ export default tseslint.config(
     },
   },
   eslintConfigPrettier,
+  // Layering rule from the data/API layers design (13.1). Report mode: off by default so CI stays at zero warnings;
+  // `npm run lint:arch` turns it on to list today's violations. M9 makes it an error.
+  {
+    files: ['src/pages/**', 'src/components/**', 'src/hooks/**', 'src/contexts/**', 'src/search/**'],
+    ignores: ['**/*.test.ts', '**/*.test.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        process.env.ARCH_LINT === 'warn' ? 'warn' : 'off',
+        {
+          patterns: [
+            {
+              // Layer 1 and 2 folders listed explicitly: a bare **/data/** would also match src/pages/data.
+              group: [
+                '**/data/{storage,format,codecs,repositories,middleware,legacy}/**',
+                '**/data/changeFeed',
+                '**/domain/**',
+                '**/utils/fileStore*',
+                '**/utils/safetyNet*',
+                '**/utils/backupManager*',
+                '**/utils/memoryFileStore*',
+              ],
+              message: 'UI talks to the Domain API (src/api) only.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 )

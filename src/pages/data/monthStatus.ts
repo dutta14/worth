@@ -1,4 +1,7 @@
 import type { Account, BalanceEntry } from './types'
+import type { CheckInKind, CheckInState, MonthStatus } from '../../api/modules/calculations'
+
+export type { CheckInKind, CheckInState, MonthStatus }
 
 export type MonthKey = string // 'YYYY-MM', validated by isMonthKey
 
@@ -46,14 +49,6 @@ export const daysSinceMonthEnd = (month: MonthKey, now: Date): number | null => 
   // A DST change makes a local day 23 or 25 hours long, so round instead of truncating.
   const days = Math.round((today.getTime() - lastDay.getTime()) / MS_PER_DAY)
   return days < 0 ? null : days
-}
-
-export interface MonthStatus {
-  month: MonthKey
-  expected: Account[]
-  present: Account[]
-  missing: Account[]
-  isPartial: boolean
 }
 
 /**
@@ -105,18 +100,6 @@ export const getPartialMonth = (
   if (latestMonth === undefined) return null
   const status = getMonthStatus(accounts, balances, latestMonth, latestMonth)
   return status.isPartial ? { month: latestMonth, missingCount: status.missing.length } : null
-}
-
-export type CheckInKind = 'hidden' | 'future-only' | 'partial' | 'due' | 'up-to-date'
-
-export interface CheckInState {
-  kind: CheckInKind
-  reportingMonth: MonthKey | null
-  status: MonthStatus | null
-  targetMonth: MonthKey | null
-  daysSinceMonthEnd: number | null
-  isStale: boolean
-  futureMonths: MonthKey[]
 }
 
 const hiddenState = (): CheckInState => ({

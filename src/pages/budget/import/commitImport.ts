@@ -6,13 +6,9 @@ import { addDiscoveredCategories } from '../utils/categoryDiscovery'
 import { appendRowsToMonthCsv, replaceMonthCsv } from './mergeCsv'
 import { noopPreImportSnapshot, type PreImportSnapshot } from './importStorage'
 import type { ImportPlan } from './types'
+import type { UndoRecord, UndoResult } from '../../../api/modules/budget'
 
-/** What an import changed, kept in memory so it can be reversed. `before` is null when the month had no file. */
-export interface UndoRecord {
-  months: Record<string, { before: string | null; after: string }>
-  addedCategories: string[]
-  addedYears: number[]
-}
+export type { UndoRecord, UndoResult }
 
 export interface CommitSuccess {
   ok: true
@@ -39,8 +35,6 @@ export interface CommitFailure {
 }
 
 export type CommitResult = CommitSuccess | CommitFailure
-
-export type UndoResult = { ok: true } | { ok: false; failedMonths: string[] }
 
 export interface ExecuteImportArgs {
   fileStore: FileStore

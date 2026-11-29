@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, SetStateAction } from 'react
 import { useData } from '../contexts/DataContext'
 import { useFileStore } from '../contexts/FileStoreContext'
 import type { AssetAllocation } from '../pages/data/types'
+import type { LeverageAllocation, LeverageScenario, LeverageSettings } from '../api/modules/tools'
 
 export type AssetBreakdown = Record<AssetAllocation, number>
 
@@ -237,30 +238,7 @@ export const LEVERAGE_PATH = 'leverage.json'
 
 export type LeverageAllocationType = 'loan' | 'mortgage'
 
-export interface LeverageAllocation {
-  id: string
-  label: string
-  type: LeverageAllocationType
-  sharePct: string
-  downPaymentPct: string
-  mortgageRate: string
-  upgradeFromAccountId?: number
-}
-
-export interface LeverageScenario {
-  id: string
-  name: string
-  target: string
-  allocations: LeverageAllocation[]
-}
-
-export interface LeverageSettings {
-  target: string
-  scenarios: LeverageScenario[]
-  mainAllocations: LeverageAllocation[]
-  currentScenarioName: string
-  chartStart: string
-}
+export type { LeverageAllocation, LeverageScenario, LeverageSettings }
 
 export const EMPTY_LEVERAGE_SETTINGS: LeverageSettings = {
   target: '',

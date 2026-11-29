@@ -1,62 +1,10 @@
 /** Pure FI calculation functions extracted from FICalculator for testability */
 
+import type { FICalcInput, FICalcProjectionRow, FICalcResult } from '../../../api/modules/calculations'
+
+export type { FICalcInput, FICalcProjectionRow, FICalcResult }
+
 const MONTHS_PER_YEAR = 12
-
-export interface FICalcInput {
-  annualExpense: number
-  inflationRate: number // percentage, e.g. 3 for 3%
-  growthRate: number // percentage, e.g. 8 for 8% (pre-boundary)
-  postBoundaryGrowth: number // percentage, e.g. 6 for 6%
-  boundaryYear: number // calendar year when growth switches
-  yearsToRetire: number
-  yearsInRetirement: number
-  fiRetirementPrimary: number
-  fiRetirementPartner: number
-  fiNonRetirement: number
-  gwLiquid: number
-  includeGwLiquid: boolean
-  primary401kYear: number
-  primary401kMonth: number // 1-based (1=Jan, 9=Sep)
-  partner401kYear: number
-  partner401kMonth: number // 1-based
-  retireYear: number
-  lastYear: number
-  thisYear: number
-  primaryName?: string
-  partnerName?: string
-}
-
-export interface FICalcProjectionRow {
-  month: string
-  phase: 'saving' | 'drawdown'
-  expense: number
-  bonus: number
-  netWorth: number
-  nonRet: number
-  primaryRet: number
-  partnerRet: number
-  monthlySaved: number
-  growthRate: number
-  injection: string | null
-  nonRetGrowth: number
-  primaryRetGrowth: number
-  partnerRetGrowth: number
-}
-
-export interface FICalcResult {
-  corpusNeededFromNonRetirement: number
-  primary401kAtAccess: number
-  partner401kAtAccess: number
-  fiNonRetAtRetire: number
-  gwLiquidAtRetire: number
-  existingAtRetire: number
-  gap: number
-  monthlySaving: number
-  monthsToSave: number
-  monthlyExpenseAtRetirement: number
-  yearsToRetire: number
-  monthByMonth: FICalcProjectionRow[]
-}
 
 function formatMonthLabel(date: Date): string {
   return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })

@@ -1,31 +1,24 @@
 import { Profile } from '../../hooks/useProfile'
+import type {
+  Account,
+  AccountGoalType,
+  AccountNature,
+  AccountOwner,
+  AccountStatus,
+  AccountType,
+  AssetAllocation,
+} from '../../api/modules/accounts'
+import type { BalanceEntry } from '../../api/modules/balances'
 
-export type AccountType = 'retirement' | 'non-retirement' | 'liquid' | 'illiquid'
-export type AccountOwner = 'primary' | 'partner' | 'joint'
-export type AccountGoalType = 'fi' | 'gw'
-export type AccountStatus = 'active' | 'inactive'
-export type AccountNature = 'asset' | 'liability'
-export type AssetAllocation = 'cash' | 'us-stock' | 'intl-stock' | 'bonds' | 'real-estate' | 'others' | 'debt'
-
-export interface Account {
-  id: number
-  name: string
-  type: AccountType
-  owner: AccountOwner
-  status: AccountStatus
-  goalType: AccountGoalType
-  nature: AccountNature
-  allocation: AssetAllocation
-  institution?: string
-  group?: string
-  linkedAccountId?: number
-}
-
-export interface BalanceEntry {
-  id: number
-  accountId: number
-  month: string // YYYY-MM
-  balance: number
+export type {
+  Account,
+  AccountGoalType,
+  AccountNature,
+  AccountOwner,
+  AccountStatus,
+  AccountType,
+  AssetAllocation,
+  BalanceEntry,
 }
 
 export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {

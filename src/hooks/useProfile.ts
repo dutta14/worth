@@ -1,16 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useFileStore } from '../contexts/FileStoreContext'
+import type { Profile } from '../api/modules/profile'
 
-export interface Profile {
-  name: string
-  avatarDataUrl: string
-  birthday: string
-  partner?: {
-    name: string
-    avatarDataUrl: string
-    birthday: string
-  } | null
-}
+export type { Profile }
 
 export const PROFILE_PATH = 'profile.json'
 

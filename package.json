@@ -21,6 +21,8 @@
     "format": "prettier --write 'src/**/*.{ts,tsx,css}' '*.{json,js,ts,mjs}'",
     "format:check": "prettier --check 'src/**/*.{ts,tsx,css}'",
     "lint": "eslint src/",
+    "lint:arch": "ARCH_LINT=warn eslint src/",
+    "perf:measure": "tsx scripts/measure-perf.ts",
     "lint:fix": "eslint src/ --fix",
     "prepare": "husky"
   },

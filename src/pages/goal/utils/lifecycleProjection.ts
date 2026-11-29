@@ -1,23 +1,8 @@
 import { FinancialGoal } from '../../../types'
 import { computeRequiredCorpus } from './goalCalculations'
+import type { ProjectionRow } from '../../../api/modules/calculations'
 
-export interface ProjectionRow {
-  month: string
-  expense: number
-  remaining: number
-  phase: 'accumulation' | 'coasting' | 'drawdown'
-  growthRate?: number
-  monthlyGrowth?: number
-  monthlySaved?: number
-  retirementPrimary?: number
-  retirementPartner?: number
-  nonRetirement?: number
-  contribPrimary?: number
-  contribPartner?: number
-  contribNonRet?: number
-  primaryLocked?: boolean
-  partnerLocked?: boolean
-}
+export type { ProjectionRow }
 
 export interface BalanceBreakdown {
   retirementPrimary: number
