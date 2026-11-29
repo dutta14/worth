@@ -1,10 +1,12 @@
 import type { DomainApi } from '../api'
 import type { ChangeEvent } from '../api/events'
+import type { CalculationsApi } from '../api/modules/calculations'
 import type { ToolsApi } from '../api/modules/tools'
 import { err } from '../api/result'
 import { InMemoryChangeFeed } from '../data/changeFeed'
 import { createProfileRepository } from '../data/repositories/profile'
 import { FileStoreAdapter } from '../data/storage/adapters/fileStoreAdapter'
+import { createToolsCalculations } from '../domain/calculations/calculations'
 import { createProfileApi } from '../domain/modules/profile/profile'
 import type { Clock } from '../domain/ports/clock'
 import type { IdGenerator } from '../domain/ports/idGenerator'
@@ -84,7 +86,7 @@ export const compose = ({ fileStore, prefs }: ComposeDeps): DomainApi => {
     goals: notMigrated('goals'),
     taxes: notMigrated('taxes'),
     tools: partlyMigrated<ToolsApi>('tools', { growthSettings }),
-    calculations: notMigrated('calculations'),
+    calculations: partlyMigrated<CalculationsApi>('calculations', createToolsCalculations()),
     search: notMigrated('search'),
     drive: notMigrated('drive'),
     backups: notMigrated('backups'),

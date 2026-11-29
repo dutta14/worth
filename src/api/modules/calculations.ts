@@ -316,6 +316,8 @@ export interface CalculationsApi {
   goalMetrics(goal: FinancialGoal, ctx: GoalContext): GoalMetrics
   lifecycle(goal: FinancialGoal, ctx: GoalContext): Lifecycle
   fiProjection(input: FICalcInput): FICalcResult | null
+  /** Year-over-year percent change against the absolute previous value; null when `prev` is 0. */
+  yoyDelta(cur: number, prev: number): number | null
   expectedSchedule(loan: PaydownLoan): ExpectedSchedule
   spendingTargetsLine(args: SpendingTargetsArgs): SpendingTargetsLine | null
   allocationBreakdown(accounts: readonly Account[], balances: readonly Balance[]): AllocationBreakdown

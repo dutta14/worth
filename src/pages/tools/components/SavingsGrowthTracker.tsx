@@ -5,7 +5,7 @@ import { parseCSV } from '../../budget/utils/csvParser'
 import { useData } from '../../../contexts/DataContext'
 import type { Account, BalanceEntry } from '../../data/types'
 import { useFileStore } from '../../../contexts/FileStoreContext'
-import { delta } from '../utils/savingsCalc'
+import { useApi } from '../../../app/ApiContext'
 import { OVERRIDES_PATH, type ManualYearLog } from '../utils/savingsOverrides'
 import '../../../styles/SavingsGrowthTracker.css'
 
@@ -138,6 +138,7 @@ const SavingsGrowthTracker: FC = () => {
   const location = useLocation()
   const tab: TabMode = location.pathname.endsWith('/income') ? 'income' : 'savings'
   const { fileStore } = useFileStore()
+  const { calculations } = useApi()
 
   const { accounts, balances } = useData()
   const nwByYear = useMemo(() => getYearEndNetWorths(accounts, balances), [accounts, balances])
@@ -300,7 +301,7 @@ const SavingsGrowthTracker: FC = () => {
     if (cur === null || prev === null) return <span className="sgt-na">—</span>
 
     if (showPct) {
-      const d = delta(cur, prev)
+      const d = calculations.yoyDelta(cur, prev)
       if (d === null || d === 0) return <span className="sgt-na">—</span>
       const isPositive = d > 0
       const className = invertColors ? (isPositive ? 'sgt-down' : 'sgt-up') : isPositive ? 'sgt-up' : 'sgt-down'
@@ -326,7 +327,7 @@ const SavingsGrowthTracker: FC = () => {
     if (cur === null || prev === null) return <span className="sgt-na">—</span>
 
     if (showPct) {
-      const d = delta(cur, prev)
+      const d = calculations.yoyDelta(cur, prev)
       if (d === null || d === 0) return <span className="sgt-na">—</span>
       const isPositive = d > 0
       return (

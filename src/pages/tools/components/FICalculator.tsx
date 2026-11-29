@@ -5,7 +5,8 @@ import { useData } from '../../../contexts/DataContext'
 import type { Account, BalanceEntry } from '../../data/types'
 import { useFileStore } from '../../../contexts/FileStoreContext'
 import { useProfile } from '../../../hooks/useProfile'
-import { calculateFI, type FICalcProjectionRow } from '../utils/fiCalculations'
+import { useApi } from '../../../app/ApiContext'
+import type { FICalcProjectionRow } from '../../../api/modules/calculations'
 import { useGrowthSettings } from '../../../hooks/useGrowthSettings'
 import type { FISim } from '../../../api/modules/tools'
 import {
@@ -257,6 +258,7 @@ const StepBtn: FC<{ onStep: () => void; children: React.ReactNode }> = ({ onStep
 const FICalculator: FC = () => {
   const thisYear = new Date().getFullYear()
   const { fileStore } = useFileStore()
+  const api = useApi()
   const { profile: rawProfile } = useProfile()
   const { accounts, balances } = useData()
   const { settings, updateSettings } = useGrowthSettings()
@@ -526,7 +528,7 @@ const FICalculator: FC = () => {
     const yearsToRetire = retireYear - thisYear
     const yearsInRetirement = lastYear - retireYear
 
-    return calculateFI({
+    return api.calculations.fiProjection({
       annualExpense,
       inflationRate,
       growthRate,
@@ -569,6 +571,7 @@ const FICalculator: FC = () => {
     partner401kEarliestMonth,
     profile.primaryName,
     profile.partnerName,
+    api,
   ])
 
   const resultRef = useRef(result)
