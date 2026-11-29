@@ -41,7 +41,7 @@ export const LEGACY_BUDGET_CHANGED = 'budget-changed'
 const LEGACY_REVISION = 'legacy-'
 
 /** Modules whose data the old budget code writes: the budget files and the transactions. */
-const LEGACY_BUDGET_MODULES: readonly ModuleName[] = ['budget', 'transactions']
+export const LEGACY_BUDGET_MODULES: readonly ModuleName[] = ['budget', 'transactions']
 
 const emitLegacyBudget = (emit: (event: ChangeEvent) => void, cause: ChangeCause, revision: string): void => {
   for (const module of LEGACY_BUDGET_MODULES) emit({ module, cause, revision })

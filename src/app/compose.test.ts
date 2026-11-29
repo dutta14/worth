@@ -96,6 +96,34 @@ describe('compose', () => {
     expect(handler).toHaveBeenCalledWith(expect.objectContaining({ module: 'profile', cause: 'local' }))
     off()
   })
+
+  it('bridges the legacy budget-changed event only for subscribers of budget or transactions', () => {
+    const api = build()
+    const add = vi.spyOn(window, 'addEventListener')
+    const offGoals = api.subscribe(vi.fn(), { modules: ['goals'] })
+    const offUnfiltered = api.subscribe(vi.fn())
+    expect(add.mock.calls.filter(([type]) => type === 'budget-changed')).toHaveLength(0)
+    offGoals()
+    offUnfiltered()
+
+    const handler = vi.fn()
+    const off = api.subscribe(handler, { modules: ['transactions'] })
+    window.dispatchEvent(new Event('budget-changed'))
+    off()
+    window.dispatchEvent(new Event('budget-changed'))
+    add.mockRestore()
+    expect(handler).toHaveBeenCalledTimes(1)
+    expect(handler).toHaveBeenCalledWith(expect.objectContaining({ module: 'transactions', cause: 'local' }))
+  })
+
+  it('announces a transactions write made through the API to the legacy budget listeners', async () => {
+    const api = build()
+    const legacyListener = vi.fn()
+    window.addEventListener('budget-changed', legacyListener)
+    await api.transactions.saveMonth('2027-01', 'Date,Category,Amount,Description\n2027-01-01,Rent,-1,')
+    window.removeEventListener('budget-changed', legacyListener)
+    expect(legacyListener).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('notMigrated', () => {

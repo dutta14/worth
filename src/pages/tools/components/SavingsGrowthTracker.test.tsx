@@ -21,7 +21,9 @@ const { mockReadJSON, mockWriteJSON, stableFileStore, written } = vi.hoisted(() 
     stableFileStore: {
       readJSON: r,
       writeJSON: w,
-      exists: vi.fn(() => Promise.resolve(false)),
+      exists: vi.fn((_path: string) => Promise.resolve(false)),
+      listFiles: vi.fn((_dir: string) => Promise.resolve([] as string[])),
+      readCSV: vi.fn((_path: string) => Promise.resolve([] as string[][])),
       subscribe: vi.fn(() => () => {}),
     },
   }
@@ -38,12 +40,20 @@ vi.mock('../../../contexts/DataContext', () => ({
   useData: () => mockUseData(),
 }))
 
-vi.mock('../../budget/utils/budgetStorage', () => ({
-  loadBudgetStore: vi.fn(() => Promise.resolve({ csvs: {}, categoryGroups: [], configs: {}, years: [] })),
-  getIncomeGroups: vi.fn((groups: Array<{ type?: string; id?: string }>) =>
-    groups.filter(g => g.type === 'income' || g.id === 'income-others'),
-  ),
-}))
+vi.mock('../../budget/utils/budgetStorage', () => {
+  const loadBudgetStore = vi.fn(() => Promise.resolve({ csvs: {}, categoryGroups: [], configs: {}, years: [] }))
+  return {
+    loadBudgetStore,
+    // The category config is read on its own now; these tests still describe it as part of the one store they stage.
+    loadBudgetCategoryConfig: vi.fn(async () => {
+      const store = await loadBudgetStore()
+      return { version: 1, years: store.years, categoryGroups: store.categoryGroups }
+    }),
+    getIncomeGroups: vi.fn((groups: Array<{ type?: string; id?: string }>) =>
+      groups.filter(g => g.type === 'income' || g.id === 'income-others'),
+    ),
+  }
+})
 
 vi.mock('../../budget/utils/csvParser', () => ({
   parseCSV: vi.fn(() => []),
@@ -69,6 +79,24 @@ beforeEach(() => {
   written.clear()
   mockReadJSON.mockImplementation((p: string, fb: unknown) => Promise.resolve(written.has(p) ? written.get(p) : fb))
   vi.mocked(loadBudgetStore).mockResolvedValue({ csvs: {}, categoryGroups: [], configs: {}, years: [] })
+  // The months reach the calculations through the transactions repository, so the staged store is served as files.
+  const stagedMonth = (path: string): string => path.replace(/^.*\//, '').replace(/\.csv$/, '')
+  stableFileStore.listFiles.mockImplementation(async dir => {
+    const store = await vi.mocked(loadBudgetStore)(stableFileStore as never)
+    if (dir === 'transactions') return store.years.map(String)
+    const year = /^transactions\/(\d{4})$/.exec(dir)?.[1]
+    return Object.keys(store.csvs)
+      .filter(month => month.startsWith(`${year}-`))
+      .map(month => `${month}.csv`)
+  })
+  stableFileStore.exists.mockImplementation(async path => {
+    const store = await vi.mocked(loadBudgetStore)(stableFileStore as never)
+    return path.endsWith('.csv') && stagedMonth(path) in store.csvs
+  })
+  stableFileStore.readCSV.mockImplementation(async path => {
+    const store = await vi.mocked(loadBudgetStore)(stableFileStore as never)
+    return [[store.csvs[stagedMonth(path)].csv]]
+  })
   vi.mocked(parseCSV).mockReturnValue([])
   mockUseData.mockReturnValue({
     accounts: [],

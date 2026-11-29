@@ -1,11 +1,12 @@
 import type { DomainApi } from '../api'
-import type { ChangeEvent } from '../api/events'
+import type { ChangeEvent, ChangeFilter } from '../api/events'
+import type { ModuleName } from '../api/types'
 import type { BudgetApi } from '../api/modules/budget'
 import type { CalculationsApi } from '../api/modules/calculations'
 import { err } from '../api/result'
 import { InMemoryChangeFeed } from '../data/changeFeed'
 import { createLegacyBudgetBridge } from '../data/legacy/budgetBridge'
-import { getBudgetSaveRate, loadBudgetCategoryConfig } from '../pages/budget/utils/budgetStorage'
+import { getBudgetSaveRate, loadBudgetCategoryConfig, loadBudgetStore } from '../pages/budget/utils/budgetStorage'
 import { parseCSV } from '../pages/budget/utils/csvParser'
 import { createAccountsRepository } from '../data/repositories/accounts'
 import { createBalancesRepository } from '../data/repositories/balances'
@@ -38,6 +39,7 @@ import type { FileStore } from '../utils/fileStoreTypes'
 import type { PreferenceStore } from '../platform/preferenceStore'
 import {
   announceToLegacyBudget,
+  LEGACY_BUDGET_MODULES,
   watchLegacyBudgetChanged,
   watchLegacyBudgetConfig,
   watchLegacyDataChanged,
@@ -101,6 +103,7 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
   const legacyBudget = createLegacyBudgetBridge(
     () => loadBudgetCategoryConfig(fileStore),
     () => getBudgetSaveRate(fileStore),
+    () => loadBudgetStore(fileStore),
   )
   const transactionsStore = createTransactionsRepository({
     storage,
@@ -115,29 +118,44 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
   announceToLegacyBudget(feed)
 
   // Files are watched only while someone listens, so an idle API holds no store subscriptions.
-  const watchers = [
-    profileStore.watch,
-    accountsStore.watch,
-    balancesStore.watch,
-    goalsStore.watch,
-    fiSimulationsStore.watch,
-    savingsOverridesStore.watch,
-    leverageStore.watch,
-    paydownLoansStore.watch,
-    allocationRatiosStore.watch,
-    () => watchLegacyDataChanged(emit),
-    () => watchLegacyBudgetChanged(emit),
-    () => watchLegacyBudgetConfig(storage, emit),
+  interface Watcher {
+    /**
+     * When set, the watcher runs only for subscribers that name one of these modules. An unfiltered subscriber (today
+     * only the preference sync) does not start it.
+     */
+    modules?: readonly ModuleName[]
+    watch: () => () => void
+  }
+  const watchers: Watcher[] = [
+    ...[
+      profileStore.watch,
+      accountsStore.watch,
+      balancesStore.watch,
+      goalsStore.watch,
+      fiSimulationsStore.watch,
+      savingsOverridesStore.watch,
+      leverageStore.watch,
+      paydownLoansStore.watch,
+      allocationRatiosStore.watch,
+      () => watchLegacyDataChanged(emit),
+    ].map((watch): Watcher => ({ watch })),
+    // TODO(M6.B): the legacy budget watchers go with the bridge; they stay out of the way of other modules' subscribers.
+    { modules: LEGACY_BUDGET_MODULES, watch: () => watchLegacyBudgetChanged(emit) },
+    { modules: LEGACY_BUDGET_MODULES, watch: () => watchLegacyBudgetConfig(storage, emit) },
   ]
-  let listeners = 0
-  let stopWatching: (() => void)[] = []
-  const retain = (): (() => void) => {
-    if (listeners++ === 0) stopWatching = watchers.map(watch => watch())
+  const running = watchers.map(() => ({ count: 0, stop: () => {} }))
+  const retain = (filter?: ChangeFilter): (() => void) => {
+    const wanted = watchers.flatMap((watcher, index) =>
+      !watcher.modules || watcher.modules.some(module => filter?.modules?.includes(module)) ? [index] : [],
+    )
+    for (const index of wanted) {
+      if (running[index].count++ === 0) running[index].stop = watchers[index].watch()
+    }
     let released = false
     return () => {
       if (released) return
       released = true
-      if (--listeners === 0) stopWatching.forEach(stop => stop())
+      for (const index of wanted) if (--running[index].count === 0) running[index].stop()
     }
   }
 
@@ -149,6 +167,7 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
     transactions: createTransactionsApi(transactionsStore),
     budget: partlyMigrated<BudgetApi>('budget', {
       getSummary: () => legacyBudget.budget.loadSummary(),
+      getStore: () => legacyBudget.loadStore(),
       getConfig: () => legacyBudget.budget.loadConfig(),
     }),
     goals: createGoalsApi({ store: goalsStore, ids, clock }),
@@ -175,7 +194,7 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
     backups: notMigrated('backups'),
     health: notMigrated('health'),
     subscribe: (handler, filter) => {
-      const release = retain()
+      const release = retain(filter)
       const unsubscribeFeed = feed.subscribe(handler, filter)
       if (filter?.modules) {
         return () => {
