@@ -57,7 +57,13 @@ export interface TaxesApi {
     owner: TaxDocOwner
     label: string
     file: { name: string; bytes: ArrayBuffer }
+    /** When given, the document is named `{ownerName}_{label}.{ext}`; otherwise it keeps the file's own name. */
+    ownerName?: string
+    /** Id for the new document; generated when absent. */
+    id?: string
   }): Promise<Result<TaxDocFile>>
   readDocument(year: number, file: TaxDocFile): Promise<Result<ArrayBuffer | null>>
   removeDocument(year: number, itemId: string, fileId: string): Promise<Result<void>>
+  /** A fresh id for a checklist item or template; never repeats within a session. */
+  nextId(): string
 }

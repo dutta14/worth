@@ -11,6 +11,7 @@ import { createAccountsRepository } from '../data/repositories/accounts'
 import { createBalancesRepository } from '../data/repositories/balances'
 import { createGoalsRepository } from '../data/repositories/goals'
 import { createProfileRepository } from '../data/repositories/profile'
+import { createTaxesRepository } from '../data/repositories/taxes'
 import {
   createFiSimulationsRepository,
   createLeverageRepository,
@@ -24,6 +25,7 @@ import { createAccountsApi } from '../domain/modules/accounts/accounts'
 import { createBalancesApi } from '../domain/modules/balances/balances'
 import { createGoalsApi } from '../domain/modules/goals/goals'
 import { createProfileApi } from '../domain/modules/profile/profile'
+import { createTaxesApi } from '../domain/modules/taxes/taxes'
 import type { Clock } from '../domain/ports/clock'
 import type { IdGenerator } from '../domain/ports/idGenerator'
 import type { GrowthPreferences } from '../domain/ports/preferences'
@@ -82,6 +84,7 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
   const accountsStore = createAccountsRepository({ storage, emit })
   const balancesStore = createBalancesRepository({ storage, emit })
   const goalsStore = createGoalsRepository({ storage, emit })
+  const taxesStore = createTaxesRepository({ storage, emit })
   const fiSimulationsStore = createFiSimulationsRepository({ storage, emit })
   const savingsOverridesStore = createSavingsOverridesRepository({ storage, emit })
   const leverageStore = createLeverageRepository({ storage, emit })
@@ -128,7 +131,7 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
       getStore: () => legacyBudget.loadStore(),
     }),
     goals: createGoalsApi({ store: goalsStore, ids, clock }),
-    taxes: notMigrated('taxes'),
+    taxes: createTaxesApi({ store: taxesStore, ids, clock }),
     tools: {
       growthSettings,
       fiSimulations: createValueApi(fiSimulationsStore, 'tools', validateFiSimulations),
