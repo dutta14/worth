@@ -71,10 +71,10 @@ export function findEarliestFIDate(
   breakdown: BalanceBreakdown | undefined,
   retirementCap: number,
   nonRetirementBase: number,
+  now: Date = new Date(),
 ): Date {
   const monthlyPreGrowth = preGrowth / 100 / 12
   const monthlyPostGrowth = postGrowth / 100 / 12
-  const now = new Date()
   const nowYear = now.getFullYear()
 
   let rp = breakdown?.retirementPrimary ?? 0
@@ -148,12 +148,12 @@ export function buildLifecycle(
   nonRetirementBase: number,
   ageBoundaryDate?: Date,
   breakdown?: BalanceBreakdown,
+  now: Date = new Date(),
 ): ProjectionRow[] {
   const monthlyPreGrowth = preBoundaryGrowth / 100 / 12
   const monthlyPostGrowth = postBoundaryGrowth / 100 / 12
 
   const rows: ProjectionRow[] = []
-  const now = new Date()
   const cursor = new Date(now.getFullYear(), now.getMonth(), 1)
   const end = new Date(endYear, 11, 1)
   let balance: number
@@ -345,6 +345,7 @@ export function buildPlannedProjection(
   ageBoundary?: number,
   breakdown?: BalanceBreakdown,
   inflationOverride?: number,
+  now: Date = new Date(),
 ): ProjectionRow[] {
   const birthday = profileBirthday || goal.birthday
   if (!birthday || !goal.goalEndYear) return []
@@ -376,7 +377,6 @@ export function buildPlannedProjection(
   if (_monthlyContribution !== undefined && _monthlyContribution > 0) {
     plannedContribution = _monthlyContribution
   } else {
-    const now = new Date()
     const monthsToRetirement =
       (retirementDate.getFullYear() - now.getFullYear()) * 12 + (retirementDate.getMonth() - now.getMonth())
     const r = preGrowth / 100 / 12
@@ -398,6 +398,7 @@ export function buildPlannedProjection(
     nonRetirementBase,
     ageBoundaryDate,
     breakdown,
+    now,
   )
 }
 
@@ -414,6 +415,7 @@ export function buildProjectedLifecycle(
   breakdown?: BalanceBreakdown,
   inflationOverride?: number,
   forcedFireDate?: Date | null,
+  now: Date = new Date(),
 ): ProjectionRow[] {
   const birthday = profileBirthday || goal.birthday
   if (!birthday || !goal.goalEndYear) return []
@@ -424,7 +426,6 @@ export function buildProjectedLifecycle(
   const inflation = inflationOverride ?? 3
   const endYear = new Date(goal.goalEndYear).getFullYear()
 
-  const now = new Date()
   const [by, bm] = birthday.split('-').map(Number)
   const retirementDate = new Date(by + goal.retirementAge, bm - 1, 1)
   const ageBoundaryDate = new Date(by + boundary, bm - 1, 1)
@@ -449,6 +450,7 @@ export function buildProjectedLifecycle(
       breakdown,
       retirementCap,
       nonRetirementBase,
+      now,
     )
 
   const fiYear = fiDate.getFullYear()
@@ -467,5 +469,6 @@ export function buildProjectedLifecycle(
     nonRetirementBase,
     ageBoundaryDate,
     breakdown,
+    now,
   )
 }

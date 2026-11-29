@@ -1,5 +1,5 @@
 // TODO(M6): delete; replaced by the budget and transactions repositories.
-import type { BudgetConfigData, BudgetStore as LegacyBudgetData } from '../../api/modules/budget'
+import type { BudgetConfigData, BudgetStore as LegacyBudgetData, BudgetSummary } from '../../api/modules/budget'
 import type { MonthCsv } from '../../api/modules/transactions'
 import { err, ok } from '../../api/result'
 import type { Result } from '../../api/result'
@@ -15,12 +15,17 @@ const snapshot = <T>(value: T): Result<Snapshot<T>> => ok({ value, revision: BRI
 
 /**
  * The budget and the transactions, read by the old loader, behind the final store interfaces. Only what a
- * migrated module needs today is implemented: the category config and every month's CSV. The old loader is
- * passed in by the composition root, so this file reaches into no old code.
+ * migrated module needs today is implemented: the category config, every month's CSV, the whole store and the
+ * saved summary. The old readers are passed in by the composition root, so this file reaches into no old code.
  */
 export const createLegacyBudgetBridge = (
   loadLegacy: () => Promise<LegacyBudgetData>,
-): { budget: BudgetStore; transactions: TransactionsStore } => {
+  loadLegacySummary: () => Promise<BudgetSummary | null>,
+): {
+  budget: BudgetStore
+  transactions: TransactionsStore
+  loadStore: () => Promise<Result<Snapshot<LegacyBudgetData>>>
+} => {
   // One old load answers the calls that arrive together.
   let inflight: Promise<LegacyBudgetData> | null = null
   const loadOnce = (): Promise<LegacyBudgetData> => {
@@ -59,8 +64,13 @@ export const createLegacyBudgetBridge = (
     saveFormats: notMigrated,
     loadRules: notMigrated,
     saveRules: notMigrated,
-    loadSummary: notMigrated,
+    loadSummary: () => guard(loadLegacySummary),
     saveSummary: notMigrated,
+  }
+
+  const loadStore = async (): Promise<Result<Snapshot<LegacyBudgetData>>> => {
+    const loaded = await guard(loadOnce)
+    return loaded.ok ? snapshot(loaded.value) : loaded
   }
 
   const transactions: TransactionsStore = {
@@ -74,5 +84,5 @@ export const createLegacyBudgetBridge = (
     deleteMonth: notMigrated,
   }
 
-  return { budget, transactions }
+  return { budget, transactions, loadStore }
 }

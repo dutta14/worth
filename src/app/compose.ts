@@ -1,10 +1,11 @@
 import type { DomainApi } from '../api'
 import type { ChangeEvent } from '../api/events'
+import type { BudgetApi } from '../api/modules/budget'
 import type { CalculationsApi } from '../api/modules/calculations'
 import { err } from '../api/result'
 import { InMemoryChangeFeed } from '../data/changeFeed'
 import { createLegacyBudgetBridge } from '../data/legacy/budgetBridge'
-import { loadBudgetStore } from '../pages/budget/utils/budgetStorage'
+import { getBudgetSaveRate, loadBudgetStore } from '../pages/budget/utils/budgetStorage'
 import { parseCSV } from '../pages/budget/utils/csvParser'
 import { createAccountsRepository } from '../data/repositories/accounts'
 import { createBalancesRepository } from '../data/repositories/balances'
@@ -86,7 +87,10 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
   const leverageStore = createLeverageRepository({ storage, emit })
   const paydownLoansStore = createPaydownLoansRepository({ storage, emit })
   const allocationRatiosStore = createAllocationRatiosRepository({ storage, emit })
-  const legacyBudget = createLegacyBudgetBridge(() => loadBudgetStore(fileStore))
+  const legacyBudget = createLegacyBudgetBridge(
+    () => loadBudgetStore(fileStore),
+    () => getBudgetSaveRate(fileStore),
+  )
 
   // Files are watched only while someone listens, so an idle API holds no store subscriptions.
   const watchers = [
@@ -119,7 +123,10 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
     accounts: createAccountsApi(accountsStore),
     balances: createBalancesApi(balancesStore),
     transactions: notMigrated('transactions'),
-    budget: notMigrated('budget'),
+    budget: partlyMigrated<BudgetApi>('budget', {
+      getSummary: () => legacyBudget.budget.loadSummary(),
+      getStore: () => legacyBudget.loadStore(),
+    }),
     goals: createGoalsApi({ store: goalsStore, ids, clock }),
     taxes: notMigrated('taxes'),
     tools: {

@@ -75,16 +75,16 @@ export function projectFIDate(
   fiGoal: number,
   annualSavings: number,
   growthRate: number, // annual percentage, e.g. 7
+  now: Date = new Date(),
 ): { date: Date; months: number } | null {
   if (fiGoal <= 0) return null
-  if (currentNetWorth >= fiGoal) return { date: new Date(), months: 0 }
+  if (currentNetWorth >= fiGoal) return { date: new Date(now), months: 0 }
   // Without new savings the balance can still compound to the goal, so only give up when it cannot grow either.
   if (annualSavings <= 0 && growthRate <= 0) return null
 
   const monthlyRate = growthRate / 100 / 12
   const monthlySavings = annualSavings / 12
   let balance = currentNetWorth
-  const now = new Date()
 
   for (let m = 1; m <= 1200; m++) {
     // cap at 100 years
@@ -157,6 +157,7 @@ export function getFiTarget(
   postBoundaryGrowth?: number,
   ageBoundary?: number,
   inflationRate = 3,
+  now: Date = new Date(),
 ): number {
   const birthday = profileBirthday || goal.birthday
   if (!birthday || !goal.goalEndYear || goal.retirementAge <= 0) return 0
@@ -175,7 +176,7 @@ export function getFiTarget(
   if (goal.expenseValue && goal.expenseValue > 0) {
     const [gcYear] = (goal.goalCreatedIn || '').split('-').map(Number)
     if (!Number.isFinite(gcYear)) return 0
-    const yearsToRetirement = retirementDate.getFullYear() - (gcYear || new Date().getFullYear())
+    const yearsToRetirement = retirementDate.getFullYear() - (gcYear || now.getFullYear())
     const annualExpenseAtRetirement = goal.expenseValue * Math.pow(1 + inflation / 100, yearsToRetirement)
     monthlyExpense = annualExpenseAtRetirement / 12
   } else {
@@ -204,13 +205,13 @@ export function projectFIDateWithDrawdown(
   inflationRate: number,
   endOfLife: Date,
   ageBoundaryDate?: Date,
+  now: Date = new Date(),
 ): { date: Date; months: number; requiredCorpus: number } | null {
   if (annualSavings <= 0 && currentNetWorth <= 0) return null
 
   const monthlyPreRate = preBoundaryGrowth / 100 / 12
   const monthlyPostRate = postBoundaryGrowth / 100 / 12
   const monthlySavings = annualSavings / 12
-  const now = new Date()
   const nowYear = now.getFullYear()
   let balance = currentNetWorth
   const boundaryDate = ageBoundaryDate || endOfLife

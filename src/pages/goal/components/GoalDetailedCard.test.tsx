@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, within, act } from '@testing-library/react'
+import { screen, fireEvent, within, act } from '@testing-library/react'
+import { render } from '../../../test/apiTestUtils'
 import { FinancialGoal } from '../../../types'
 import GoalDetailedCard from './GoalDetailedCard'
 
@@ -39,7 +40,6 @@ vi.mock('../../../contexts/FileStoreContext', () => ({
 vi.mock('../../budget/utils/budgetStorage', () => ({
   getBudgetSaveRate: vi.fn(() => Promise.resolve(null)),
   loadBudgetStore: vi.fn(() => Promise.resolve({ csvs: {}, categoryGroups: [] })),
-  getGlobalCategoryGroups: vi.fn(() => []),
 }))
 
 vi.mock('../../../components/TermAbbr', () => ({
@@ -119,13 +119,12 @@ vi.mock('../utils/goalCalculations', async () => {
   }
 })
 
-import { getBudgetSaveRate, loadBudgetStore, getGlobalCategoryGroups } from '../../budget/utils/budgetStorage'
+import { getBudgetSaveRate, loadBudgetStore } from '../../budget/utils/budgetStorage'
 import { parseCSV } from '../../budget/utils/csvParser'
 import { getFiTarget, projectFIDate, projectFIDateWithDrawdown } from '../utils/goalCalculations'
 
 const mockedGetSaveRate = vi.mocked(getBudgetSaveRate)
 const mockedLoadBudgetStore = vi.mocked(loadBudgetStore)
-const mockedGetGlobalCategoryGroups = vi.mocked(getGlobalCategoryGroups)
 const mockedParseCSV = vi.mocked(parseCSV)
 const mockedProjectFIDate = vi.mocked(projectFIDate)
 const mockedProjectFIDateWithDrawdown = vi.mocked(projectFIDateWithDrawdown)
@@ -223,7 +222,6 @@ beforeEach(() => {
   setMockFiTotal(0)
   mockedGetSaveRate.mockResolvedValue(null)
   mockedLoadBudgetStore.mockResolvedValue({ csvs: {}, configs: {}, years: [], categoryGroups: [] })
-  mockedGetGlobalCategoryGroups.mockReturnValue([])
   mockedParseCSV.mockReset()
 })
 
@@ -1134,9 +1132,8 @@ describe('GoalDetailedCard budget csv savings', () => {
       },
       configs: {},
       years: [2026],
-      categoryGroups: [],
+      categoryGroups: [{ id: 'removed', name: 'Removed', categories: ['Ignore me'] }],
     })
-    mockedGetGlobalCategoryGroups.mockReturnValue([{ id: 'removed', name: 'Removed', categories: ['Ignore me'] }])
     mockedParseCSV.mockImplementation(csv => {
       if (csv === 'bad') throw new Error('bad csv')
       if (csv === 'jan') {

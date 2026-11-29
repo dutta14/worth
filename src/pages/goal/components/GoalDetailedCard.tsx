@@ -8,15 +8,13 @@ import {
   parseDate as utilParseDate,
   getMonthsBetween,
 } from '../utils/dateHelpers'
-import { calcMonthlySaving, getRetirementMonth, monthsBetween as goalMonthsBetween } from '../utils/goalMath'
 import { useData } from '../../../contexts/DataContext'
-import { getBudgetSaveRate, loadBudgetStore, getGlobalCategoryGroups } from '../../budget/utils/budgetStorage'
-import type { BudgetStore } from '../../budget/utils/budgetStorage'
+import { useApi } from '../../../app/ApiContext'
+import type { BudgetStore, BudgetSummary } from '../../../api/modules/budget'
 import { parseCSV, buildMonthKey } from '../../budget/utils/csvParser'
 import TermAbbr from '../../../components/TermAbbr'
 import MonthPicker from '../../../components/MonthPicker'
 import YearNav from '../../../components/YearNav'
-import { useFileStore } from '../../../contexts/FileStoreContext'
 
 import '../../../styles/GoalDetailedCard.css'
 import '../../../styles/Budget.css'
@@ -175,26 +173,28 @@ const GoalDetailedCard: FC<GoalDetailedCardProps> = ({
   const [expenseInputValue, setExpenseInputValue] = useState('')
 
   const { accounts, balances, allMonths } = useData()
-  const { fileStore } = useFileStore()
-  const [budgetSaveRateData, setBudgetSaveRateData] = useState<Awaited<ReturnType<typeof getBudgetSaveRate>>>(null)
+  const api = useApi()
+  const [budgetSaveRateData, setBudgetSaveRateData] = useState<BudgetSummary | null>(null)
   const [budgetStore, setBudgetStore] = useState<BudgetStore>(EMPTY_STORE)
 
   useEffect(() => {
     let cancelled = false
-    getBudgetSaveRate(fileStore)
+    api.budget
+      .getSummary()
       .then(r => {
-        if (!cancelled) setBudgetSaveRateData(r)
+        if (!cancelled) setBudgetSaveRateData(r.ok ? r.value : null)
       })
       .catch(console.error)
-    loadBudgetStore(fileStore)
-      .then(s => {
-        if (!cancelled) setBudgetStore(s)
+    api.budget
+      .getStore()
+      .then(r => {
+        if (!cancelled && r.ok) setBudgetStore(r.value.value)
       })
       .catch(console.error)
     return () => {
       cancelled = true
     }
-  }, [fileStore])
+  }, [api])
 
   useEffect(() => {
     setEditFields(toEditFields(goal))
@@ -327,8 +327,9 @@ const GoalDetailedCard: FC<GoalDetailedCardProps> = ({
   const selectedYear = summaryYear ?? new Date().getFullYear()
   const budgetBreakdown = useMemo(() => {
     const store = budgetStore
-    const groups = getGlobalCategoryGroups(store)
-    const removedCats = new Set(groups.find(g => g.id === 'removed')?.categories || [])
+    const removedCats = new Set(
+      (store.categoryGroups ?? []).find(g => g.id === 'removed' && g.type !== 'income')?.categories ?? [],
+    )
     const year = selectedYear
 
     const categorySums: Record<string, number> = {}
@@ -389,14 +390,18 @@ const GoalDetailedCard: FC<GoalDetailedCardProps> = ({
   const progressClamped = fiProgress
 
   // Required monthly saving (simple FV-based, for Planned Goal section)
-  const requiredMonthlySaving = useMemo(() => {
-    if (fiGoal <= 0) return null
-    const retMonth = getRetirementMonth(goal.birthday || profileBirthday, goal.retirementAge)
-    const currentMonth = allMonths[allMonths.length - 1]
-    if (!currentMonth) return null
-    const n = goalMonthsBetween(currentMonth, retMonth)
-    return calcMonthlySaving(fiTotal, fiGoal, preBoundaryGrowth, n)
-  }, [fiGoal, fiTotal, goal.birthday, goal.retirementAge, profileBirthday, allMonths, preBoundaryGrowth])
+  const requiredMonthlySaving = useMemo(
+    () =>
+      api.calculations.requiredMonthlySaving({
+        fiTotal,
+        fiGoal,
+        preBoundaryGrowth,
+        latestMonth: allMonths[allMonths.length - 1],
+        retirementAge: goal.retirementAge,
+        birthday: goal.birthday || profileBirthday,
+      }),
+    [api, fiGoal, fiTotal, goal.birthday, goal.retirementAge, profileBirthday, allMonths, preBoundaryGrowth],
+  )
 
   // ── Savings → goal timeline projection (two-phase: accumulation + drawdown) ──
   const projection = useMemo(() => {

@@ -2,7 +2,7 @@ import type { Result } from '../result'
 import type { Month } from '../types'
 import type { Account, AssetAllocation } from './accounts'
 import type { Balance } from './balances'
-import type { BudgetStore, BudgetTargetsFile, CategoryGroup } from './budget'
+import type { BudgetStore, BudgetSummary, BudgetTargetsFile, CategoryGroup } from './budget'
 import type { FinancialGoal, GwGoal } from './goals'
 import type { GrowthSettings, PaydownLoan, RatioGoal, Scope } from './tools'
 import type { Transaction } from './transactions'
@@ -180,13 +180,29 @@ export interface GoalMetrics {
   projectedState: 'reached' | 'projected' | 'not-reachable' | 'no-budget' | 'no-goal'
 }
 
-/** Everything a goal calculation reads besides the goal itself. Finalized when the calculations move (M5). */
+/** Everything a goal calculation reads besides the goal itself. */
 export interface GoalContext {
   accounts: readonly Account[]
   balances: readonly Balance[]
   gwGoals: readonly GwGoal[]
   growth: GrowthSettings
   now: Date
+  /** The profile's birthday ("YYYY-MM-DD"); empty when it is not set. */
+  profileBirthday: string
+  /** The latest budget summary; null when the user has no budget data. */
+  budget: BudgetSummary | null
+}
+
+/** What `requiredMonthlySaving` reads; the growth rate is passed in because a goal may override it. */
+export interface RequiredSavingInput {
+  fiTotal: number
+  fiGoal: number
+  preBoundaryGrowth: number
+  /** The latest month with balances; undefined when there are none. */
+  latestMonth: Month | undefined
+  retirementAge: number
+  /** The birthday retirement is counted from: the goal's own, else the profile's. */
+  birthday: string
 }
 
 export interface ProjectionRow {
@@ -360,6 +376,8 @@ export interface CalculationsApi {
   formatBalanceCsv(accounts: readonly Account[], balances: readonly Balance[]): string
   goalMetrics(goal: FinancialGoal, ctx: GoalContext): GoalMetrics
   lifecycle(goal: FinancialGoal, ctx: GoalContext): Lifecycle
+  /** Monthly saving that grows `fiTotal` to `fiGoal` by retirement; null when there is no goal amount or no balance month. */
+  requiredMonthlySaving(input: RequiredSavingInput): number | null
   fiProjection(input: FICalcInput): FICalcResult | null
   /** Year-over-year percent change against the absolute previous value; null when `prev` is 0. */
   yoyDelta(cur: number, prev: number): number | null
