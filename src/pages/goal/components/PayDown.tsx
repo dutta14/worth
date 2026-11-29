@@ -5,11 +5,12 @@ import { useFocusTrap } from '../../../hooks/useFocusTrap'
 import type { Account } from '../../data/types'
 import { formatCurrency, formatMonth } from '../../data/types'
 import { useApi } from '../../../app/ApiContext'
-import { useFileStore } from '../../../contexts/FileStoreContext'
+import { useModuleSnapshot } from '../../../app/useModuleSnapshot'
 import { useDateFilter } from '../../../hooks/useDateFilter'
 import { DateFilterBarFromHook } from '../../../components/DateFilterBar'
 import MonthPicker from '../../../components/MonthPicker'
 import '../../../styles/PayDown.css'
+import type { DomainApi } from '../../../api'
 import type { PaydownLoan } from '../../../api/modules/tools'
 
 interface LoanFormState {
@@ -30,7 +31,7 @@ interface ChartPoint {
   actual: number | null
 }
 
-const PAYDOWN_PATH = 'paydown-loans.json'
+const selectLoans = (api: DomainApi) => api.tools.paydownLoans.get()
 
 // All months from 2050-12 down to 2010-01 (newest first) for the start date picker
 const ALL_PICKER_MONTHS: string[] = []
@@ -594,9 +595,13 @@ const PayDownCard: FC<{
 
 const PayDown: FC = () => {
   const { accounts, balances } = useData()
-  const { calculations } = useApi()
-  const { fileStore } = useFileStore()
+  const api = useApi()
+  const { calculations } = api
+  const loansSnapshot = useModuleSnapshot('tools', selectLoans)
   const [loans, setLoans] = useState<PaydownLoan[]>([])
+  const pendingSaves = useRef(0)
+  const { reload: reloadLoans } = loansSnapshot
+  const loadedLoans = loansSnapshot.status === 'ready' ? loansSnapshot.value : null
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [form, setForm] = useState<LoanFormState>(emptyForm)
   const [error, setError] = useState('')
@@ -621,29 +626,27 @@ const PayDown: FC = () => {
   )
 
   useEffect(() => {
-    let cancelled = false
-    const refresh = () => {
-      fileStore
-        .readJSON<PaydownLoan[]>(PAYDOWN_PATH, [])
-        .then(next => {
-          if (!cancelled) setLoans(next)
-        })
-        .catch(console.error)
-    }
-    refresh()
-    const unsubscribe = fileStore.subscribe(PAYDOWN_PATH, refresh)
-    return () => {
-      cancelled = true
-      unsubscribe()
-    }
-  }, [fileStore])
+    if (loadedLoans && pendingSaves.current === 0) setLoans([...loadedLoans])
+  }, [loadedLoans])
 
   const persistLoans = useCallback(
     (next: PaydownLoan[]) => {
       setLoans(next)
-      fileStore.writeJSON(PAYDOWN_PATH, next).catch(console.error)
+      pendingSaves.current++
+      api.tools.paydownLoans
+        .replace(next)
+        .then(result => {
+          if (!result.ok) {
+            console.error('Failed to save loans:', result.error.message)
+            reloadLoans()
+          }
+        })
+        .catch(console.error)
+        .finally(() => {
+          pendingSaves.current--
+        })
     },
-    [fileStore],
+    [api, reloadLoans],
   )
 
   const loanCards = useMemo(
@@ -738,6 +741,7 @@ const PayDown: FC = () => {
     if (error) setError('')
   }
 
+  // The rules below are the only validation there is; docs/specs/data-format.md lists them.
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
@@ -793,7 +797,7 @@ const PayDown: FC = () => {
     const termMonths = form.type === 'credit-card' ? 0 : Number.parseInt(form.termMonths, 10)
 
     const nextLoan: PaydownLoan = {
-      id: editingLoanId ?? Date.now(),
+      id: editingLoanId ?? api.tools.paydownLoans.newId(),
       type: form.type,
       name: form.name.trim(),
       principal,

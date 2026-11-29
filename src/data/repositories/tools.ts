@@ -1,6 +1,8 @@
 import type { ChangeEvent } from '../../api/events'
-import type { FISim, ManualYearLog } from '../../api/modules/tools'
+import type { FISim, LeverageSettings, ManualYearLog, PaydownLoan } from '../../api/modules/tools'
 import { fiSimulationsCodec } from '../codecs/fiSimulations'
+import { leverageCodec } from '../codecs/leverage'
+import { paydownLoansCodec } from '../codecs/paydownLoans'
 import { savingsOverridesCodec } from '../codecs/savingsOverrides'
 import { PATHS } from '../format/paths'
 import type { StoragePort } from '../storage/port'
@@ -26,5 +28,23 @@ export const createSavingsOverridesRepository = (deps: Deps) =>
     scope: 'savingsOverrides',
     path: PATHS.savingsOverrides,
     codec: savingsOverridesCodec,
+    ...deps,
+  })
+
+export const createLeverageRepository = (deps: Deps) =>
+  createFileValueRepository<LeverageSettings>({
+    module: 'tools',
+    scope: 'leverage',
+    path: PATHS.leverage,
+    codec: leverageCodec,
+    ...deps,
+  })
+
+export const createPaydownLoansRepository = (deps: Deps) =>
+  createFileValueRepository<readonly PaydownLoan[]>({
+    module: 'tools',
+    scope: 'paydownLoans',
+    path: PATHS.paydownLoans,
+    codec: paydownLoansCodec,
     ...deps,
   })

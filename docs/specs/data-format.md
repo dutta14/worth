@@ -116,17 +116,30 @@ Object keyed by year (`"2024"`). Each value is `{ grossIncome?, taxes?, netIncom
 
 Array of loans and credit cards, written by `PayDown`.
 
-| Field             | Type                    | Required | Notes                                                 |
-| ----------------- | ----------------------- | -------- | ----------------------------------------------------- |
-| `id`              | integer                 | yes      |                                                       |
-| `type`            | `loan` \| `credit-card` | yes      |                                                       |
-| `name`            | string                  | yes      |                                                       |
-| `principal`       | number                  | yes      |                                                       |
-| `annualRate`      | number                  | yes      | Percent.                                              |
-| `termMonths`      | number                  | yes      |                                                       |
-| `startDate`       | string                  | yes      | `yyyy-mm-dd`.                                         |
-| `linkedAccountId` | integer                 | yes      | The account the loan reduces.                         |
-| `monthlyPayment`  | number                  | no       | Present when the user overrides the computed payment. |
+| Field             | Type                    | Required | Notes                                                    |
+| ----------------- | ----------------------- | -------- | -------------------------------------------------------- |
+| `id`              | integer                 | yes      |                                                          |
+| `type`            | `loan` \| `credit-card` | yes      |                                                          |
+| `name`            | string                  | yes      |                                                          |
+| `principal`       | number                  | yes      |                                                          |
+| `annualRate`      | number                  | yes      | Percent.                                                 |
+| `termMonths`      | number                  | yes      | `0` for a credit card, which has no term.                |
+| `startDate`       | string                  | yes      | `yyyy-mm` (the form); older files may hold `yyyy-mm-dd`. |
+| `linkedAccountId` | integer                 | yes      | The account the loan reduces.                            |
+| `monthlyPayment`  | number                  | no       | Present on credit cards only: the payment entered.       |
+
+Validation applied by the loan form today (the data layer adds none; unknown fields in the file are kept as they are):
+
+- The name must not be blank once trimmed.
+- `principal` must be a finite number greater than 0.
+- `annualRate` must be a finite number of 0 or more.
+- A credit card needs a `monthlyPayment` that is finite, greater than 0, and greater than one month of interest on the principal (`principal * annualRate / 100 / 12`).
+- A loan needs `termMonths` that parses to a whole number greater than 0 (a decimal such as `12.5` is read as `12`).
+- `startDate` must be a month `yyyy-mm` with a month from 01 to 12. The picker offers 2010-01 to 2050-12.
+- `linkedAccountId` must be one of the liability accounts.
+- Nothing is checked beyond that: there is no upper bound on any number and no check for a repeated name.
+
+A new loan's `id` is the current time in milliseconds.
 
 ### `leverage.json`
 

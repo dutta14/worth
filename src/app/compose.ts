@@ -8,7 +8,12 @@ import { createLegacyBudgetBridge } from '../data/legacy/budgetBridge'
 import { loadBudgetStore } from '../pages/budget/utils/budgetStorage'
 import { parseCSV } from '../pages/budget/utils/csvParser'
 import { createProfileRepository } from '../data/repositories/profile'
-import { createFiSimulationsRepository, createSavingsOverridesRepository } from '../data/repositories/tools'
+import {
+  createFiSimulationsRepository,
+  createLeverageRepository,
+  createPaydownLoansRepository,
+  createSavingsOverridesRepository,
+} from '../data/repositories/tools'
 import { FileStoreAdapter } from '../data/storage/adapters/fileStoreAdapter'
 import { createCalculations } from '../domain/calculations/calculations'
 import { createProfileApi } from '../domain/modules/profile/profile'
@@ -61,17 +66,25 @@ const growthPreferences = (prefs: PreferenceStore): GrowthPreferences => ({
 })
 
 /** The only place that knows every implementation. */
-export const compose = ({ fileStore, prefs }: ComposeDeps): DomainApi => {
+export const compose = ({ fileStore, prefs, ids }: ComposeDeps): DomainApi => {
   const feed = new InMemoryChangeFeed()
   const storage = new FileStoreAdapter(fileStore)
   const emit = (event: ChangeEvent): void => feed.emit(event)
   const profileStore = createProfileRepository({ storage, emit })
   const fiSimulationsStore = createFiSimulationsRepository({ storage, emit })
   const savingsOverridesStore = createSavingsOverridesRepository({ storage, emit })
+  const leverageStore = createLeverageRepository({ storage, emit })
+  const paydownLoansStore = createPaydownLoansRepository({ storage, emit })
   const legacyBudget = createLegacyBudgetBridge(() => loadBudgetStore(fileStore))
 
   // Files are watched only while someone listens, so an idle API holds no store subscriptions.
-  const watchers = [profileStore.watch, fiSimulationsStore.watch, savingsOverridesStore.watch]
+  const watchers = [
+    profileStore.watch,
+    fiSimulationsStore.watch,
+    savingsOverridesStore.watch,
+    leverageStore.watch,
+    paydownLoansStore.watch,
+  ]
   let listeners = 0
   let stopWatching: (() => void)[] = []
   const retain = (): (() => void) => {
@@ -97,6 +110,8 @@ export const compose = ({ fileStore, prefs }: ComposeDeps): DomainApi => {
       growthSettings,
       fiSimulations: createValueApi(fiSimulationsStore, 'tools', validateFiSimulations),
       savingsOverrides: createValueApi(savingsOverridesStore, 'tools', validateSavingsOverrides),
+      leverage: createValueApi(leverageStore, 'tools'),
+      paydownLoans: { ...createValueApi(paydownLoansStore, 'tools'), newId: () => ids.numeric() },
     }),
     calculations: partlyMigrated<CalculationsApi>(
       'calculations',

@@ -10,6 +10,18 @@
     { "expect": { "ok": false, "code": "Corrupt" } },
     { "call": "tools.savingsOverrides.replace", "args": [{ "2025": { "savings": 1 } }] },
     { "expect": { "ok": false } },
-    { "expectFiles": { "present": ["fi-simulations.json", "savings-tracker-overrides.json"] } }
+    { "call": "tools.leverage.get" },
+    { "expect": { "ok": false, "code": "Corrupt" } },
+    { "call": "tools.leverage.replace", "args": [{ "target": "1" }] },
+    { "expect": { "ok": false } },
+    { "call": "tools.paydownLoans.get" },
+    { "expect": { "ok": false, "code": "Corrupt" } },
+    { "call": "tools.paydownLoans.replace", "args": [[]] },
+    { "expect": { "ok": false } },
+    {
+      "expectFiles": {
+        "present": ["fi-simulations.json", "savings-tracker-overrides.json", "leverage.json", "paydown-loans.json"]
+      }
+    }
   ]
 }
