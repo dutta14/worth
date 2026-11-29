@@ -1,5 +1,5 @@
 import type { Balance } from '../../api/modules/balances'
-import { serializeCSV } from '../../utils/csvUtils'
+import { serializeCSV } from './csv'
 
 export const BALANCE_HEADER = ['month', 'accountId', 'balance']
 

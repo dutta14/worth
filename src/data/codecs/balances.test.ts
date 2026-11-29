@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Balance } from '../../api/modules/balances'
 import { openVault } from '../../test/golden/vault'
-import { parseCSV } from '../../utils/csvUtils'
+import { parseCSV } from './csv'
 import { decodeBalanceRows, encodeBalanceYear, groupBalancesByYear } from './balances'
 
 const entry = (month: string, balance = 100, accountId = 1): Balance => ({ accountId, month, balance })

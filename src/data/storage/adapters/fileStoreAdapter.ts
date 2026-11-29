@@ -1,4 +1,4 @@
-import { parseCSV, serializeCSV } from '../../../utils/csvUtils'
+import { parseCSV, serializeCSV } from '../../codecs/csv'
 import type { FileStore } from '../../../utils/fileStoreTypes'
 import { StorageError, storageErrorCode } from '../errors'
 import type { StorageCapabilities, StoragePort } from '../port'
