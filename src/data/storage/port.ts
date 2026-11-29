@@ -8,6 +8,12 @@ export interface StorageCapabilities {
   watch: boolean
   locking: boolean
   caseSensitive: boolean
+  /**
+   * The store itself holds a write it cannot make (unreadable or corrupt file, lost permission), keeps the file
+   * as it is and reports the problem, so a repository must still hand it the write instead of refusing early.
+   * TODO(M8): becomes a property of the safety middleware.
+   */
+  holdsFailedWrites?: boolean
 }
 
 export interface StoragePort {
