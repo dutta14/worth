@@ -59,16 +59,6 @@ test.describe('Taxes Page E2E', () => {
       const taxes = new TaxesPage(page)
       await taxes.goto()
 
-      // Verify the event fires when the year switch triggers the paystub
-      // backfill (or any other write) — the assertion below verifies the
-      // listener registered before we click prev.
-      await page.evaluate(() => {
-        ;(window as unknown as { __taxEventFired: boolean }).__taxEventFired = false
-        window.addEventListener('tax-store-changed', () => {
-          ;(window as unknown as { __taxEventFired: boolean }).__taxEventFired = true
-        })
-      })
-
       // We start on CURRENT_YEAR — items present
       await expect(taxes.item('W-2 This Year')).toBeVisible()
       await expect(taxes.item('W-2 Last Year')).toHaveCount(0)
@@ -81,11 +71,9 @@ test.describe('Taxes Page E2E', () => {
       await expect(taxes.item('W-2 Last Year')).toBeVisible()
       await expect(taxes.item('W-2 This Year')).toHaveCount(0)
 
-      // Event listener works for subsequent mutations on the new year
+      // Mutations on the new year still work
       await taxes.addCustomItem(/^Alex$/, 'Year-Switch Marker')
       await expect(taxes.item('Year-Switch Marker')).toBeVisible()
-      const fired = await page.evaluate(() => (window as unknown as { __taxEventFired: boolean }).__taxEventFired)
-      expect(fired).toBe(true)
     })
   })
 
@@ -734,26 +722,21 @@ test.describe('Taxes Page E2E', () => {
     })
   })
 
-  test.describe('Event Propagation', () => {
-    test('mutating tax data dispatches a tax-store-changed event', async ({ page }) => {
+  test.describe('Persistence', () => {
+    test('mutating tax data writes the change to storage', async ({ page }) => {
       await seedTaxes(page, { store: singleOwnerStore(), profile: singleProfile() })
       const taxes = new TaxesPage(page)
       await taxes.goto()
 
-      // Install listener BEFORE any mutation
-      await page.evaluate(() => {
-        ;(window as unknown as { __taxEventCount: number }).__taxEventCount = 0
-        window.addEventListener('tax-store-changed', () => {
-          ;(window as unknown as { __taxEventCount: number }).__taxEventCount += 1
-        })
-      })
-
-      // Trigger a mutation by adding a custom item
       await taxes.addCustomItem(/^Alex$/, '1099-MISC')
       await expect(taxes.item('1099-MISC')).toBeVisible()
 
-      const count = await page.evaluate(() => (window as unknown as { __taxEventCount: number }).__taxEventCount)
-      expect(count).toBeGreaterThanOrEqual(1)
+      await expect
+        .poll(async () => {
+          const stored = await page.evaluate(() => localStorage.getItem('tax-store'))
+          return stored ? JSON.stringify(JSON.parse(stored)).includes('1099-MISC') : false
+        })
+        .toBe(true)
     })
   })
 

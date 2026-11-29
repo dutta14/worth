@@ -13,6 +13,7 @@ import type { BudgetTargetsFile } from '../budget/utils/budgetTargets'
 import type { FileStore } from '../../utils/fileStoreTypes'
 import type { DomainApi } from '../../api'
 import type { CustomRatio, FISim } from '../../api/modules/tools'
+import type { TaxTemplate, TaxYear } from '../../api/modules/taxes'
 import type { Result } from '../../api/result'
 import { compose } from '../../app/compose'
 import { systemClock } from '../../platform/clock'
@@ -321,7 +322,7 @@ function demoBudget(): { groups: CategoryGroup[]; years: number[]; csvs: Record<
   return { groups, years, csvs }
 }
 
-function demoTaxYears(): Record<number, { items: unknown[] }> {
+function demoTaxYears(): Record<number, TaxYear> {
   const currentYear = new Date().getFullYear()
   return {
     [currentYear - 1]: {
@@ -345,7 +346,7 @@ function demoTaxYears(): Record<number, { items: unknown[] }> {
   }
 }
 
-function demoTaxTemplates() {
+function demoTaxTemplates(): TaxTemplate[] {
   return [
     {
       id: 'tpl-1',
@@ -418,9 +419,9 @@ export async function seedDemoData(store: FileStore): Promise<void> {
   }
 
   for (const [year, data] of Object.entries(demoTaxYears())) {
-    await store.writeJSON(`taxes/${year}.json`, data)
+    must(await api.taxes.saveYear(Number(year), data))
   }
-  await store.writeJSON('taxes/templates.json', demoTaxTemplates())
+  must(await api.taxes.saveTemplates(demoTaxTemplates()))
 
   must(await api.tools.allocationRatios.replace(demoAllocationRatios()))
   // The demo simulation has never carried the inflation and boundary fields; the calculator supplies them on load.

@@ -1,6 +1,14 @@
 import { FC, useState, useMemo, useCallback, useEffect } from 'react'
 import { useProfile } from '../../hooks/useProfile'
 import { useData } from '../../contexts/DataContext'
+import {
+  defaultYearItems,
+  documentDisplayName,
+  linkedAccountIds as linkedAccountIdsOf,
+  MAX_DOCUMENT_BYTES,
+  missingPaystubItems,
+  suggestAccounts,
+} from '../../app/taxRules'
 import { useTaxStore } from './useTaxStore'
 import type { TaxDocFile, TaxDocOwner, ChecklistCategory } from './types'
 import { nextFileId } from './utils/fileHelpers'
@@ -15,7 +23,6 @@ import '../../styles/Taxes.css'
 import '../../styles/Budget.css'
 
 const CURRENT_YEAR = new Date().getFullYear()
-const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10 MB
 
 /* ══════════════════════════════════════════════════════════════
    MAIN
@@ -38,16 +45,8 @@ const Taxes: FC = () => {
   // Backfill missing default paystub items for existing years
   useEffect(() => {
     if (!exists) return
-    const items = yearData.items
-    const hasPrimaryPaystub = items.some(i => i.owner === 'primary' && i.category === 'paystub')
-    if (!hasPrimaryPaystub) {
-      tax.addItem(selectedYear, `${primaryName}'s Paystubs`, 'primary', 'paystub')
-    }
-    if (hasPartner) {
-      const hasPartnerPaystub = items.some(i => i.owner === 'partner' && i.category === 'paystub')
-      if (!hasPartnerPaystub) {
-        tax.addItem(selectedYear, `${partnerName}'s Paystubs`, 'partner', 'paystub')
-      }
+    for (const spec of missingPaystubItems(yearData, { primaryName, partnerName, hasPartner })) {
+      tax.addItem(selectedYear, spec.label, spec.owner, spec.category)
     }
   }, [exists, selectedYear]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -75,22 +74,10 @@ const Taxes: FC = () => {
   const returnItems = yearData.items.filter(i => i.category === 'tax-return')
 
   // Already-linked account IDs for this year
-  const linkedAccountIds = useMemo(() => {
-    const s = new Set<number>()
-    for (const item of yearData.items) {
-      for (const id of item.accountIds) s.add(id)
-    }
-    return s
-  }, [yearData])
+  const linkedAccountIds = useMemo(() => linkedAccountIdsOf(yearData), [yearData])
 
   const createYear = () => {
-    const defaults: { label: string; owner: TaxDocOwner; category: ChecklistCategory }[] = [
-      { label: `${primaryName}'s Paystubs`, owner: 'primary', category: 'paystub' },
-    ]
-    if (hasPartner) {
-      defaults.push({ label: `${partnerName}'s Paystubs`, owner: 'partner', category: 'paystub' })
-    }
-    tax.createYearWithDefaults(selectedYear, defaults)
+    tax.createYearWithDefaults(selectedYear, defaultYearItems({ primaryName, partnerName, hasPartner }))
   }
 
   const handleUpload = useCallback(
@@ -98,7 +85,7 @@ const Taxes: FC = () => {
       const item = yearData.items.find(i => i.id === itemId)
       for (const file of Array.from(files)) {
         // File size guard
-        if (file.size > MAX_FILE_SIZE) {
+        if (file.size > MAX_DOCUMENT_BYTES) {
           setUploadError(`${file.name} exceeds the 10 MB limit and was not uploaded.`)
           continue
         }
@@ -107,11 +94,9 @@ const Taxes: FC = () => {
         const ext = file.name.split('.').pop() || ''
 
         // Build standardized name: Owner_Label.ext
-        let displayName = file.name
-        if (item) {
-          const ownerLabel = item.owner === 'primary' ? primaryName : item.owner === 'partner' ? partnerName : 'Joint'
-          displayName = `${ownerLabel}_${item.label}.${ext}`
-        }
+        const displayName = item
+          ? documentDisplayName(item.owner, item.owner === 'primary' ? primaryName : partnerName, item.label, file.name)
+          : file.name
 
         const docFile: TaxDocFile = {
           id: nextFileId(),
@@ -179,10 +164,8 @@ const Taxes: FC = () => {
     tax.addItem(selectedYear, label, owner, 'tax-return')
   }
 
-  const hasSuggestionsFor = (owner: TaxDocOwner): boolean => {
-    const ownerAccts = accounts.filter(a => a.owner === owner)
-    return ownerAccts.some(a => !linkedAccountIds.has(a.id))
-  }
+  const hasSuggestionsFor = (owner: TaxDocOwner): boolean =>
+    suggestAccounts(accounts, linkedAccountIds, owner).length > 0
 
   return (
     <div className="tax-page">
