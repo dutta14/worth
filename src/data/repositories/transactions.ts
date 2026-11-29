@@ -20,9 +20,19 @@ const start = <T>(fn: () => Promise<T>): Promise<T> => (async () => fn())()
 
 const ABSENT = 'absent'
 
-/** The revision of a family of month files: the canonical text of each, by month. */
+/**
+ * The revision of some month files: the canonical text of each, by month. The revision of one month is the revision
+ * of the family made of just that month, so a snapshot from loadMonth can guard a save of that month.
+ */
 const revisionOfMonths = (months: readonly (readonly [Month, string])[]): string =>
-  months.length === 0 ? ABSENT : revisionOf(months.map(([month, text]) => `${month}\n${text}`).join('\n\n'))
+  months.length === 0
+    ? ABSENT
+    : revisionOf(
+        [...months]
+          .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+          .map(([month, text]) => `${month}\n${text}`)
+          .join('\n\n'),
+      )
 
 const monthCsv = (month: Month, csv: string): MonthCsv => ({ month, csv, uploadedAt: '' })
 
@@ -89,7 +99,7 @@ export const createTransactionsRepository = (deps: {
       const bytes = await storage.read(transactionsMonthFile(month))
       const text = bytes ? decoder.decode(bytes) : null
       if (text === null || !hasRows(text)) return ok({ value: null, revision: ABSENT })
-      return ok({ value: monthCsv(month, text), revision: revisionOf(text) })
+      return ok({ value: monthCsv(month, text), revision: revisionOfMonths([[month, text]]) })
     } catch (cause) {
       return unreadable(cause)
     }
@@ -112,11 +122,14 @@ export const createTransactionsRepository = (deps: {
     if (invalid !== undefined) return err('Validation', `"${invalid}" is not a month`, 'transactions')
 
     if (opts?.expectedRevision !== undefined) {
-      const current = await loadAll()
-      if (!current.ok) {
-        return err('Unavailable', `The transactions could not be read (${current.error.code})`, 'transactions')
+      // The revision of the months being written, as they are now: a loadMonth snapshot for one month, a loadAll one for all.
+      const current = await Promise.all(names.map(month => loadMonth(month)))
+      const failedRead = current.find(result => !result.ok)
+      if (failedRead && !failedRead.ok) {
+        return err('Unavailable', `The transactions could not be read (${failedRead.error.code})`, 'transactions')
       }
-      if (opts.expectedRevision !== current.value.revision) {
+      const present = current.flatMap(result => (result.ok && result.value.value ? [result.value.value] : []))
+      if (opts.expectedRevision !== revisionOfMonths(present.map(m => [m.month, m.csv] as const))) {
         return err('Stale', 'The transactions changed since they were read', 'transactions')
       }
     }
