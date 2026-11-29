@@ -16,18 +16,24 @@ vi.mock('../../../utils/storage', () => ({
 }))
 
 import LabsPane from './LabsPane'
+import { DomainApiProvider } from '../../../app/ApiContext'
+import { createPreferenceStore, type PreferenceStore } from '../../../platform/preferenceStore'
 
 const mockEnterDemo = vi.fn()
 const mockExitDemo = vi.fn()
 
-const renderPane = () =>
-  render(
+const renderPane = (preferences?: PreferenceStore) => {
+  const store = new MemoryFileStore()
+  return render(
     <FileStoreContext.Provider
-      value={{ ...makeFileStoreValue(new MemoryFileStore()), enterDemo: mockEnterDemo, exitDemo: mockExitDemo }}
+      value={{ ...makeFileStoreValue(store), enterDemo: mockEnterDemo, exitDemo: mockExitDemo }}
     >
-      <LabsPane />
+      <DomainApiProvider fileStore={store} preferences={preferences}>
+        <LabsPane />
+      </DomainApiProvider>
     </FileStoreContext.Provider>,
   )
+}
 
 const activateDemo = () => localStorage.setItem('_demoMode', '1')
 
@@ -57,15 +63,16 @@ describe('LabsPane', () => {
     expect(pdfSwitch).toHaveAttribute('aria-checked', 'true')
   })
 
-  it('toggles PDF → CSV on click and persists to storage', async () => {
-    renderPane()
-    const dispatchSpy = vi.spyOn(window, 'dispatchEvent')
+  it('toggles PDF → CSV on click, persists to storage and notifies preference subscribers', async () => {
+    const preferences = createPreferenceStore()
+    const heard = vi.fn()
+    preferences.subscribe('lab-pdf-to-csv', heard)
+    renderPane(preferences)
     const pdfSwitch = screen.getByRole('switch', { name: /pdf.*csv/i })
     await userEvent.click(pdfSwitch)
     expect(mockSetStorageItem).toHaveBeenCalledWith('lab-pdf-to-csv', '1')
     expect(pdfSwitch).toHaveAttribute('aria-checked', 'true')
-    expect(dispatchSpy).toHaveBeenCalledWith(expect.objectContaining({ type: 'labs-changed' }))
-    dispatchSpy.mockRestore()
+    expect(heard).toHaveBeenCalledTimes(1)
   })
 
   it('toggles PDF → CSV off after toggling on', async () => {

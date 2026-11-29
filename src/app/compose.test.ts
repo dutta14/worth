@@ -42,6 +42,23 @@ describe('compose', () => {
     expect(typeof unsubscribe).toBe('function')
     unsubscribe()
   })
+
+  it('tells unfiltered subscribers when growth settings change, and module-filtered ones nothing', () => {
+    localStorage.clear()
+    const api = build()
+    const all = vi.fn()
+    const toolsOnly = vi.fn()
+    const offAll = api.subscribe(all)
+    const offTools = api.subscribe(toolsOnly, { modules: ['tools'] })
+    api.tools.growthSettings.update({ inflation: 4 })
+    expect(all).toHaveBeenCalledWith(expect.objectContaining({ module: 'preferences', scope: 'goal-growth-settings' }))
+    expect(toolsOnly).not.toHaveBeenCalled()
+    offAll()
+    offTools()
+    api.tools.growthSettings.update({ inflation: 5 })
+    expect(all).toHaveBeenCalledTimes(1)
+    localStorage.clear()
+  })
 })
 
 describe('notMigrated', () => {

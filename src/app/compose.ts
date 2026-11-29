@@ -1,8 +1,11 @@
 import type { DomainApi } from '../api'
+import type { ToolsApi } from '../api/modules/tools'
 import { err } from '../api/result'
 import { InMemoryChangeFeed } from '../data/changeFeed'
 import type { Clock } from '../domain/ports/clock'
 import type { IdGenerator } from '../domain/ports/idGenerator'
+import type { GrowthPreferences } from '../domain/ports/preferences'
+import { createGrowthSettings, GROWTH_SETTINGS_KEY } from '../domain/modules/tools/growthSettings'
 import type { FileStore } from '../utils/fileStoreTypes'
 import type { PreferenceStore } from '../platform/preferenceStore'
 
@@ -28,9 +31,28 @@ export const notMigrated = <T extends object>(module: string): T => {
   return make(module) as T
 }
 
-/** The only place that knows every implementation. In M2 no module is implemented yet. */
-export const compose = (_deps: ComposeDeps): DomainApi => {
+/**
+ * A module that is migrated in part: the listed members are real, every other member answers like a
+ * notMigrated stub. Replaced by the plain implementation when the module is finished.
+ */
+const partlyMigrated = <T extends object>(module: string, impl: Partial<T>): T => {
+  const stub = notMigrated<Record<string, unknown>>(module)
+  return new Proxy(impl as Record<string, unknown>, {
+    get: (target, prop) => (prop in target ? target[prop as string] : stub[prop as string]),
+  }) as T
+}
+
+/** Exposes the typed preference store to the Domain as the narrow port it asks for. */
+const growthPreferences = (prefs: PreferenceStore): GrowthPreferences => ({
+  read: key => prefs.get(key, undefined),
+  write: (key, value) => prefs.set(key, value),
+  remove: key => prefs.remove(key),
+})
+
+/** The only place that knows every implementation. */
+export const compose = ({ prefs }: ComposeDeps): DomainApi => {
   const feed = new InMemoryChangeFeed()
+  const growthSettings = createGrowthSettings(growthPreferences(prefs))
   return {
     profile: notMigrated('profile'),
     accounts: notMigrated('accounts'),
@@ -39,12 +61,23 @@ export const compose = (_deps: ComposeDeps): DomainApi => {
     budget: notMigrated('budget'),
     goals: notMigrated('goals'),
     taxes: notMigrated('taxes'),
-    tools: notMigrated('tools'),
+    tools: partlyMigrated<ToolsApi>('tools', { growthSettings }),
     calculations: notMigrated('calculations'),
     search: notMigrated('search'),
     drive: notMigrated('drive'),
     backups: notMigrated('backups'),
     health: notMigrated('health'),
-    subscribe: (handler, filter) => feed.subscribe(handler, filter),
+    subscribe: (handler, filter) => {
+      const unsubscribeFeed = feed.subscribe(handler, filter)
+      if (filter?.modules) return unsubscribeFeed
+      // Growth settings are device-local, so their changes arrive from the PreferenceStore, not the feed.
+      const unsubscribePrefs = prefs.subscribe(GROWTH_SETTINGS_KEY, () =>
+        handler({ module: 'preferences', scope: GROWTH_SETTINGS_KEY, cause: 'local', revision: String(Date.now()) }),
+      )
+      return () => {
+        unsubscribeFeed()
+        unsubscribePrefs()
+      }
+    },
   }
 }

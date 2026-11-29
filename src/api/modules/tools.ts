@@ -120,13 +120,22 @@ export interface ValueApi<T> {
   replace(value: T, opts?: SaveOptions): Promise<Result<Snapshot<T>>>
 }
 
+/** Per-goal rates that replace the global growth rates for one FI goal. */
+export interface FiGrowthOverride {
+  preBoundaryGrowth?: number
+  postBoundaryGrowth?: number
+}
+
 export interface GrowthSettingsApi {
   /** Synchronous: device-local, an unparseable value reads as defaults. */
   get(): GrowthSettings
-  /** Sanitizes and clamps. */
+  /** Sanitizes and clamps; an invalid field keeps its current value. */
   update(patch: Partial<GrowthSettings>): GrowthSettings
-  getOverride(kind: 'fi' | 'gw', goalId: number): number | null
-  setOverride(kind: 'fi' | 'gw', goalId: number, value: number | null): void
+  /** An FI goal override holds a pre- and a post-boundary rate; a GW goal override is one rate. */
+  getOverride(kind: 'fi', goalId: number): FiGrowthOverride | null
+  getOverride(kind: 'gw', goalId: number): number | null
+  setOverride(kind: 'fi', goalId: number, value: FiGrowthOverride | null): void
+  setOverride(kind: 'gw', goalId: number, value: number | null): void
 }
 
 export interface ToolsApi {

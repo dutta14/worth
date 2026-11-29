@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
+import { render } from '../../../test/apiTestUtils'
 import GoalCompareView from './GoalCompareView'
 import { makeGoal, makeGwGoal } from '../../../test/factories'
 import { getFiTarget } from '../utils/goalCalculations'

@@ -1,10 +1,11 @@
 import { FC, useState } from 'react'
 import { isDemoActive, useFileStore } from '../../../contexts/FileStoreContext'
-import { getStorageItem, setStorageItem } from '../../../utils/storage'
+import { usePreferenceStore } from '../../../app/ApiContext'
 
 const LabsPane: FC = () => {
   const { enterDemo, exitDemo } = useFileStore()
-  const [labPdfToCsv, setLabPdfToCsv] = useState(() => getStorageItem('lab-pdf-to-csv', '0') === '1')
+  const preferences = usePreferenceStore()
+  const [labPdfToCsv, setLabPdfToCsv] = useState(() => preferences.get('lab-pdf-to-csv', '0') === '1')
   const [demoActive] = useState(isDemoActive)
 
   return (
@@ -27,8 +28,7 @@ const LabsPane: FC = () => {
             onClick={() => {
               const next = !labPdfToCsv
               setLabPdfToCsv(next)
-              setStorageItem('lab-pdf-to-csv', next ? '1' : '0')
-              window.dispatchEvent(new Event('labs-changed'))
+              preferences.set('lab-pdf-to-csv', next ? '1' : '0')
             }}
             role="switch"
             aria-checked={labPdfToCsv}

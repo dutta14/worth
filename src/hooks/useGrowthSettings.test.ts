@@ -1,6 +1,7 @@
-import { renderHook, act } from '@testing-library/react'
+import { act } from '@testing-library/react'
 import { beforeEach, describe, it, expect } from 'vitest'
 import { useGrowthSettings } from './useGrowthSettings'
+import { renderHook } from '../test/apiTestUtils'
 
 describe('useGrowthSettings', () => {
   beforeEach(() => {
