@@ -48,7 +48,16 @@ async function roundTrip(store: FileStore): Promise<void> {
     expect((await api.goals.replacePart('gw', goals.value.value.gwGoals)).ok).toBe(true)
   }
 
-  await saveBudgetStore(store, await loadBudgetStoreStrict(store))
+  // The months go back through the Domain API, which is the path the app now writes them by. The category config
+  // still goes back through the old loader until the budget moves (M6.B); it writes no months of its own here.
+  const months = await api.transactions.listMonths()
+  for (const month of months.ok ? months.value : []) {
+    const loaded = await api.transactions.getMonth(month)
+    if (loaded.ok && loaded.value.value) {
+      expect((await api.transactions.saveMonth(month, loaded.value.value.csv)).ok).toBe(true)
+    }
+  }
+  await saveBudgetStore(store, { ...(await loadBudgetStoreStrict(store)), csvs: {} })
 
   const targets = await loadBudgetTargets(store)
   if (targets.state === 'ready') await saveBudgetTargets(store, targets.targets)
