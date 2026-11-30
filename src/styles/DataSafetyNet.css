@@ -4,6 +4,10 @@
   z-index: 200;
 }
 
+.dsn-region--static {
+  position: static;
+}
+
 .dsn-banner {
   display: flex;
   align-items: flex-start;
