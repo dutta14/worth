@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PATHS } from '../data/format/paths'
-import {
-  listSourceFiles,
-  readSource,
-  reportAgainstBaseline,
-  stringLiterals,
-  type Violation,
-} from '../test/enforcement/scan'
+import { listSourceFiles, readSource, stringLiterals, type Violation } from '../test/enforcement/scan'
 
 const PATHS_FILE = 'data/format/paths.ts'
 const FIXED_FILES = new Set<string>(Object.values(PATHS).filter(p => p.endsWith('.json')))
@@ -25,10 +19,9 @@ const collect = (): Violation[] =>
         .map(literal => ({ file, detail: JSON.stringify(literal) })),
     )
 
-describe('vault path literals (report mode)', () => {
-  it('has no more path literals outside paths.ts than the checked-in baseline', () => {
-    const { count, baseline, shouldUpdate } = reportAgainstBaseline('path literals', 'pathLiterals', collect())
-    if (!shouldUpdate) expect(count).toBeLessThanOrEqual(baseline)
+describe('vault path literals', () => {
+  it('appear only in src/data/format/paths.ts', () => {
+    expect(collect()).toEqual([])
   })
 })
 

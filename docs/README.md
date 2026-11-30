@@ -5,9 +5,10 @@ Internal documentation for worth. The user-facing README lives at the repo root.
 ## Layout
 
 - **`specs/`** — feature and design specs (architecture decisions, UI specs, redesigns)
-  - `data-api-layers.md` — **proposed** — five-layer data and API architecture (parent spec)
+  - `data-api-layers.md` — **delivered** — five-layer data and API architecture (parent spec)
   - `data-api-layers-technical-design.md` — detailed design for the above: diagrams, per-feature API calls at each layer, contracts, recipes
-  - `data-api-layers-milestones.md` — M1–M9 task breakdown, migration checklist, exit checks, tracking table
+  - `data-api-layers-milestones.md` — M1–M9 task breakdown, migration checklist, exit checks, as-built notes, tracking table
+  - `data-format.md` — field-level format of every file in the data folder (the contract the golden vaults test)
   - `encryption-ui.md` — **superseded** — passphrase / unlock / lock screen design (removed in the File System Access migration)
   - `feature-flags-architecture.md` — flag resolution, rollout, override model
   - `goal-drawer.md` — goal detail drawer spec
