@@ -499,6 +499,8 @@ Follow `docs/specs/data-safety-net.md` section 7.5 on a **real folder** with two
 
 **As built (8.A).** `FileSystemFileStore` moved unchanged to `src/data/storage/adapters/browserFolder.ts` as `BrowserFolderAdapter` (the constructor takes the handle, `init(handle)` still works; the debounce, Web Locks, `filestore-sync` channel, read cache and the safety logic are as they were), `MemoryFileStore` to `adapters/memory.ts` as `MemoryAdapter`, and `handlePersistence.ts` to `src/platform/vaultLocator.ts`. The old paths re-export (removed in 8.D). Each adapter declares `capabilities` (`BROWSER_FOLDER_CAPABILITIES`: `modifiedTime`, `locking`, `watch`, `atomicReplace`, `holdsFailedWrites`; `MEMORY_CAPABILITIES`: `watch` only); `FileStoreAdapter` and `compose` read them, and `compose` creates `worth.json` by default only when `supportsSafetyMiddleware(capabilities)`. The conformance scenarios run against both adapters (`src/test/fakeDirectoryHandle.ts`); the one allowed difference is a held write, which the browser adapter rejects as `Corrupt` where the memory adapter leaves `Unavailable` to the repository. Still open for 8.B and 8.D: `createHandleIO` in `backupManager.ts` (8.B), `FileStore.init/getHandle` in `fileStoreTypes.ts` and `FileStoreContext.connect` (8.D).
 
+**As built (8.B).** The safety net is middleware: `safetyNet.ts`, `backupManager.ts` and `corruptCopy.ts` moved (`git mv`) to `src/data/middleware/safety/` with re-exports at `src/utils/*`; `SafetyMiddleware` owns coalescing (120 ms), fingerprint checks, backups, corrupt quarantine, held writes, permission recovery and the flush on `Lifecycle` hide. `GuardedFileStore` and `withSafetyMiddleware` put it in front of an adapter and keep the legacy `SafetyNetStore` surface, so `SafetyNetContext` and `FileStoreContext` are unchanged. `BrowserFolderAdapter` is now a plain adapter over a `FolderPort` (`src/data/storage/folderPort.ts`, `adapters/handleIO.ts` holds `createHandleIO`). `compose` wraps the middleware only when the adapter declares `modifiedTime` or `atomicReplace`; the memory adapter has no safety API. `holdsFailedWrites` is declared by the middleware and is true only while safety is enabled. Held writes now reject as `Corrupt` or `Stale` with fixed, path-free messages (delete previously leaked the raw error). New: `src/data/faults.test.ts` (permission loss mid-flush, quota, corrupt, stale, two tabs, page-hide flush of 10 queued writes) and `e2e/data-safety-real-handle.spec.ts` (real OPFS handle, see `data-safety-net.md` 7.5). Test changes: `fileStore.test.ts` reaches internals through `store.host` and `store.middleware` (access paths only, no assertion changed), `capabilities.test.ts` asserts the truthful `holdsFailedWrites`. Design 7.8 maps `unseen-file` to Conflict; it stays `Stale` for now. Writes queued in the adapter's 300 ms queue before safety is enabled mid-session flush without guards (safety is enabled once at connect). The manual protocol on a real iCloud folder is still required before rollout.
+
 ---
 
 ## M9. Enforcement and cleanup
@@ -527,17 +529,18 @@ Follow `docs/specs/data-safety-net.md` section 7.5 on a **real folder** with two
 
 Update this table in each PR (or in the tracking issue).
 
-| Milestone | PRs | Status      | Counters after (use / calls / events / literals) | Notes |
-| --------- | --- | ----------- | ------------------------------------------------ | ----- |
-| M1        |     | not started | 29 / 67 / 24 / 57                                |       |
-| M2        |     | not started |                                                  |       |
-| M3        |     | not started |                                                  |       |
-| M4        |     | in review   | 22 / 48 / 13 / 42                                |       |
-| M5        |     | not started |                                                  |       |
-| M6        |     | not started |                                                  |       |
-| M7        |     | in review   | 6 / 0 / 3 / 16 (unchanged)                       | Adds `worth.json` only; no data file changes. |
-| M8        | 8.A | in review   | 6 / 0 / 3 / 16 (unchanged)                       | 8.A: adapters and capabilities only (`browserFolder`, `memory`, `vaultLocator`); safety logic still inside the browser adapter until 8.B. |
-| M9        |     | not started |                                                  |       |
+| Milestone | PRs | Status      | Counters after (use / calls / events / literals) | Notes                                                                                                                                                                        |
+| --------- | --- | ----------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1        |     | not started | 29 / 67 / 24 / 57                                |                                                                                                                                                                              |
+| M2        |     | not started |                                                  |                                                                                                                                                                              |
+| M3        |     | not started |                                                  |                                                                                                                                                                              |
+| M4        |     | in review   | 22 / 48 / 13 / 42                                |                                                                                                                                                                              |
+| M5        |     | not started |                                                  |                                                                                                                                                                              |
+| M6        |     | not started |                                                  |                                                                                                                                                                              |
+| M7        |     | in review   | 6 / 0 / 3 / 16 (unchanged)                       | Adds `worth.json` only; no data file changes.                                                                                                                                |
+| M8        | 8.A | merged      | 6 / 0 / 3 / 16 (unchanged)                       | 8.A: adapters and capabilities only (`browserFolder`, `memory`, `vaultLocator`); safety logic still inside the browser adapter until 8.B.                                    |
+| M8        | 8.B | in review   | 6 / 0 / 0 / 3 / 12 / 0 (unchanged)               | 8.B: safety net as middleware (`src/data/middleware/safety/`), plain browser adapter, capability-driven compose, fault suite, OPFS e2e. Manual iCloud protocol still to run. |
+| M9        |     | not started |                                                  |                                                                                                                                                                              |
 
 ## 6. Risks specific to delivery
 

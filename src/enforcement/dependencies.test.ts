@@ -35,7 +35,7 @@ export const forbiddenImport = (from: string, to: string): string | null => {
     case 'domain':
       return target === 'api' || target === 'domain' ? null : 'domain imports only src/api and src/domain'
     case 'data':
-      // TODO(M8.B): the safety code still lives in utils/ (layer 1 by LAYER_1_UTILS) and the adapters in data/ use it.
+      // TODO(M8.D): data still imports the legacy FileStore types from utils/fileStoreTypes (type-only); the safety code moved here in 8.B.
       if (target === 'api' || target === 'platform' || target === 'data' || target === 'utils-data') return null
       if (target === 'domain') return to.startsWith('domain/ports/') ? null : 'data imports only domain/ports'
       return 'data imports only domain/ports, src/api, src/platform and itself'
