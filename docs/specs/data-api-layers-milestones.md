@@ -497,6 +497,8 @@ Follow `docs/specs/data-safety-net.md` section 7.5 on a **real folder** with two
 - Cache invalidation across tabs is `BroadcastChannel` message based; keep the channel name `filestore-sync`.
 - A safety held-write must reject to the caller as `Corrupt`/`Stale`; do not swallow it.
 
+**As built (8.A).** `FileSystemFileStore` moved unchanged to `src/data/storage/adapters/browserFolder.ts` as `BrowserFolderAdapter` (the constructor takes the handle, `init(handle)` still works; the debounce, Web Locks, `filestore-sync` channel, read cache and the safety logic are as they were), `MemoryFileStore` to `adapters/memory.ts` as `MemoryAdapter`, and `handlePersistence.ts` to `src/platform/vaultLocator.ts`. The old paths re-export (removed in 8.D). Each adapter declares `capabilities` (`BROWSER_FOLDER_CAPABILITIES`: `modifiedTime`, `locking`, `watch`, `atomicReplace`, `holdsFailedWrites`; `MEMORY_CAPABILITIES`: `watch` only); `FileStoreAdapter` and `compose` read them, and `compose` creates `worth.json` by default only when `supportsSafetyMiddleware(capabilities)`. The conformance scenarios run against both adapters (`src/test/fakeDirectoryHandle.ts`); the one allowed difference is a held write, which the browser adapter rejects as `Corrupt` where the memory adapter leaves `Unavailable` to the repository. Still open for 8.B and 8.D: `createHandleIO` in `backupManager.ts` (8.B), `FileStore.init/getHandle` in `fileStoreTypes.ts` and `FileStoreContext.connect` (8.D).
+
 ---
 
 ## M9. Enforcement and cleanup
@@ -534,7 +536,7 @@ Update this table in each PR (or in the tracking issue).
 | M5        |     | not started |                                                  |       |
 | M6        |     | not started |                                                  |       |
 | M7        |     | in review   | 6 / 0 / 3 / 16 (unchanged)                       | Adds `worth.json` only; no data file changes. |
-| M8        |     | not started |                                                  |       |
+| M8        | 8.A | in review   | 6 / 0 / 3 / 16 (unchanged)                       | 8.A: adapters and capabilities only (`browserFolder`, `memory`, `vaultLocator`); safety logic still inside the browser adapter until 8.B. |
 | M9        |     | not started |                                                  |       |
 
 ## 6. Risks specific to delivery
