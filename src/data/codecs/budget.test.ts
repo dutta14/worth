@@ -4,8 +4,8 @@ import { categoriesCodec, decodeSummary, targetsCodec } from './budget'
 
 describe('categoriesCodec', () => {
   it('reads a missing or non-object file as an empty config', () => {
-    expect(categoriesCodec.decode(undefined)).toEqual({ version: 1, years: [], categoryGroups: [] })
-    expect(categoriesCodec.decode('nope')).toEqual({ version: 1, years: [], categoryGroups: [] })
+    expect(categoriesCodec.decode(undefined).known).toEqual({ version: 1, years: [], categoryGroups: [] })
+    expect(categoriesCodec.decode('nope').known).toEqual({ version: 1, years: [], categoryGroups: [] })
   })
 
   it('reads the legacy incomeCategoryGroups as income groups and merges them with the same id', () => {
@@ -18,7 +18,7 @@ describe('categoriesCodec', () => {
         { id: 'side', name: 'Side', categories: ['Gigs'] },
         { id: 3 },
       ],
-    })
+    }).known
 
     expect(config.categoryGroups).toEqual([
       { id: 'income-others', name: 'Work', categories: ['Salary', 'Bonus'], type: 'income' },
@@ -31,15 +31,38 @@ describe('categoriesCodec', () => {
     expect(() => categoriesCodec.decode({ categoryGroups: {} })).toThrow(DecodeError)
   })
 
-  it('writes only version, years and categoryGroups', () => {
+  it('writes only version, years and categoryGroups when the file held nothing else', () => {
     const config = { version: 1, years: [2025], categoryGroups: [] }
-    expect(categoriesCodec.encode(config)).toEqual(config)
+    expect(categoriesCodec.encode(config, undefined)).toEqual(config)
+  })
+
+  it('writes back the unknown fields of the file and of each group, by group id', () => {
+    const raw = {
+      version: 1,
+      futureTop: { a: 1 },
+      years: [2025],
+      categoryGroups: [
+        { id: 'g1', name: 'Home', categories: ['Rent'], color: 'red' },
+        { id: 'g2', name: 'Fun', categories: [] },
+      ],
+    }
+    const { known, extra } = categoriesCodec.decode(raw)
+    expect(JSON.stringify(known)).not.toContain('red')
+    expect(JSON.stringify(categoriesCodec.encode(known, extra))).toBe(JSON.stringify(raw))
+    const edited = {
+      ...known,
+      categoryGroups: [known.categoryGroups[1], { ...known.categoryGroups[0], name: 'House' }],
+    }
+    expect(categoriesCodec.encode(edited, extra)).toEqual({
+      ...raw,
+      categoryGroups: [raw.categoryGroups[1], { ...raw.categoryGroups[0], name: 'House' }],
+    })
   })
 })
 
 describe('targetsCodec', () => {
   it('reads a missing file as no targets', () => {
-    expect(targetsCodec.decode(undefined)).toEqual({ version: 1, groups: {} })
+    expect(targetsCodec.decode(undefined).known).toEqual({ version: 1, groups: {} })
   })
 
   it.each([
@@ -51,7 +74,14 @@ describe('targetsCodec', () => {
   })
 
   it('leaves the entries of the groups for the Domain to validate', () => {
-    expect(targetsCodec.decode({ version: 1, groups: { a: 'junk' } }).groups).toEqual({ a: 'junk' })
+    expect(targetsCodec.decode({ version: 1, groups: { a: 'junk' } }).known.groups).toEqual({ a: 'junk' })
+  })
+
+  it('writes back the unknown fields of the file and of each group record', () => {
+    const raw = { version: 1, note: 'n', groups: { a: { label: 'A', history: [], colour: 'x' } } }
+    const { known, extra } = targetsCodec.decode(raw)
+    expect(JSON.stringify(known)).not.toContain('colour')
+    expect(JSON.stringify(targetsCodec.encode(known, extra))).toBe(JSON.stringify(raw))
   })
 })
 

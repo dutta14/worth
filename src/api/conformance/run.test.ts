@@ -149,6 +149,7 @@ const composedHarness: HarnessFactory = async vault => {
     clock: systemClock,
     ids: createIdGenerator(systemClock),
     prefs: createPreferenceStore(),
+    createManifest: true,
   })
   return { api, fileExists: p => fileStore.exists(p) }
 }

@@ -1,11 +1,5 @@
 import type { ChangeEvent } from '../../api/events'
-import type {
-  BudgetConfigData,
-  BudgetSummary,
-  BudgetTargetsFile,
-  CategoryRule,
-  SavedFormat,
-} from '../../api/modules/budget'
+import type { BudgetSummary } from '../../api/modules/budget'
 import { err, ok } from '../../api/result'
 import type { Result } from '../../api/result'
 import type { BudgetStore } from '../../domain/ports/budgetStore'
@@ -37,21 +31,21 @@ export const createBudgetRepository = (deps: {
   emit: (event: ChangeEvent) => void
 }): BudgetStore & { watch(): () => void } => {
   const { storage } = deps
-  const config = createFileValueRepository<BudgetConfigData>({
+  const config = createFileValueRepository({
     module: 'budget',
     scope: 'categories',
     path: PATHS.budgetCategories,
     codec: categoriesCodec,
     ...deps,
   })
-  const targets = createFileValueRepository<BudgetTargetsFile>({
+  const targets = createFileValueRepository({
     module: 'budget',
     scope: 'targets',
     path: PATHS.budgetTargets,
     codec: targetsCodec,
     ...deps,
   })
-  const formats = createFileValueRepository<readonly SavedFormat[]>({
+  const formats = createFileValueRepository({
     module: 'budget',
     scope: 'formats',
     path: PATHS.budgetImportFormats,
@@ -59,7 +53,7 @@ export const createBudgetRepository = (deps: {
     keepUnreadable: true,
     ...deps,
   })
-  const rules = createFileValueRepository<readonly CategoryRule[]>({
+  const rules = createFileValueRepository({
     module: 'budget',
     scope: 'rules',
     path: PATHS.budgetCategoryRules,

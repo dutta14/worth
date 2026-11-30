@@ -98,6 +98,7 @@ describe('createBalancesRepository save', () => {
 
   it('queues every year write before the first one resolves', async () => {
     const { store, repo } = setup()
+    await repo.load()
     const resolvers: (() => void)[] = []
     const writeCSV = vi
       .spyOn(store, 'writeCSV')
@@ -152,7 +153,7 @@ describe('createBalancesRepository save', () => {
 
   it('does not delete a year it is writing', async () => {
     const { store, repo } = setup()
-    await store.writeCSV('balances/2025.csv', [['old']])
+    await store.writeCSV('balances/2025.csv', [HEADER, ['2025-01', '1', '1']])
     await repo.save([entry('2025-05', 5)])
     await expect(store.readCSV('balances/2025.csv')).resolves.toEqual([HEADER, ['2025-05', '1', '5']])
   })
@@ -213,5 +214,60 @@ describe('createBalancesRepository save', () => {
       expectedRevision: loaded.ok ? loaded.value.revision : undefined,
     })
     expect(result.ok).toBe(true)
+  })
+})
+
+describe('createBalancesRepository unparsed rows', () => {
+  const messy = [HEADER, ['junk'], ['2025-01', '1', '10'], ['2025-01', 'abc', '5'], ['2025-02', '1', '20']]
+
+  it('writes them back in their original relative position after an edit', async () => {
+    const { store, repo } = setup()
+    await store.writeCSV('balances/2025.csv', messy)
+    await repo.load()
+    const result = await repo.save([entry('2025-01', 11), entry('2025-02', 20), entry('2025-03', 30)])
+    expect(result.ok).toBe(true)
+    await expect(store.readCSV('balances/2025.csv')).resolves.toEqual([
+      HEADER,
+      ['junk'],
+      ['2025-01', '1', '11'],
+      ['2025-01', 'abc', '5'],
+      ['2025-02', '1', '20'],
+      ['2025-03', '1', '30'],
+    ])
+  })
+
+  it('keeps them when the repository has not read yet, by reading before the first save', async () => {
+    const { store, repo } = setup()
+    await store.writeCSV('balances/2025.csv', messy)
+    await repo.save([entry('2025-01', 10)])
+    const rows = await store.readCSV('balances/2025.csv')
+    expect(rows).toContainEqual(['junk'])
+    expect(rows).toContainEqual(['2025-01', 'abc', '5'])
+  })
+
+  it('does not write anything when that first read fails', async () => {
+    const { store, repo } = setup()
+    await store.writeCSV('balances/2025.csv', messy)
+    vi.spyOn(store, 'listFiles').mockRejectedValue(new Error('no listing'))
+    const write = vi.spyOn(store, 'writeCSV')
+    const result = await repo.save([entry('2025-01', 10)])
+    expect(result.ok).toBe(false)
+    expect(write).not.toHaveBeenCalled()
+  })
+
+  it('keeps a year file that holds only rows it cannot read, when every balance is removed', async () => {
+    const { store, repo } = setup()
+    await store.writeCSV('balances/2024.csv', [HEADER, ['2024-01', '1', '1']])
+    await store.writeCSV('balances/2025.csv', [HEADER, ['junk']])
+    await repo.load()
+    await repo.save([])
+    expect(await store.exists('balances/2024.csv')).toBe(false)
+    await expect(store.readCSV('balances/2025.csv')).resolves.toEqual([HEADER, ['junk']])
+  })
+
+  it('does not give them back as balances', async () => {
+    const { store, repo } = setup()
+    await store.writeCSV('balances/2025.csv', messy)
+    expect(await values(repo)).toEqual([entry('2025-01', 10), entry('2025-02', 20)])
   })
 })

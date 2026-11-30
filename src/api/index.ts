@@ -4,6 +4,7 @@ import type { BackupsApi } from './modules/backups'
 import type { BalancesApi } from './modules/balances'
 import type { BudgetApi } from './modules/budget'
 import type { CalculationsApi } from './modules/calculations'
+import type { CompatApi } from './modules/compat'
 import type { DriveApi } from './modules/drive'
 import type { GoalsApi } from './modules/goals'
 import type { HealthApi } from './modules/health'
@@ -27,11 +28,13 @@ export interface DomainApi {
   drive: DriveApi
   backups: BackupsApi
   health: HealthApi
+  compat: CompatApi
   subscribe(handler: (e: ChangeEvent) => void, filter?: ChangeFilter): () => void
 }
 
 export { ok, err, valueOr } from './result'
 export type { DataError, DataErrorCode, Result } from './result'
+export type { Capabilities, Capability, CompatApi, CompatStatus } from './modules/compat'
 export { MODULE_NAMES } from './types'
 export type { EntityId, ModuleName, Month, Revision, SaveOptions, Snapshot } from './types'
 export type { ChangeCause, ChangeEvent, ChangeFilter } from './events'

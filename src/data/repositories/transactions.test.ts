@@ -117,6 +117,21 @@ describe('createTransactionsRepository keeps what the file holds', () => {
     expect(diffFiles(before, snapshotFiles(store))).toEqual([])
   })
 
+  it('keeps rows that are not transactions where they were, unparsed rows included', async () => {
+    const { repo } = setup()
+    const csv = [
+      'Date,Category,Amount,Description',
+      '2025-02-01,Food,-5,lunch',
+      'not a transaction at all',
+      '2025-02-02,Pay',
+      '???,???,???,???,???,extra',
+      '2025-02-03,Rent,-100,',
+    ].join('\n')
+    expect((await repo.saveMonths({ '2025-02': csv })).ok).toBe(true)
+    const loaded = await repo.loadMonth('2025-02')
+    expect(loaded.ok && loaded.value.value?.csv).toBe(csv)
+  })
+
   it('keeps the extra columns of the unknown-fields vault byte for byte', async () => {
     const store = openVault('legacy-v0-unknown-fields')
     const { repo } = setup(store)

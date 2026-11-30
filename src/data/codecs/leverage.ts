@@ -1,6 +1,8 @@
 import type { LeverageSettings } from '../../api/modules/tools'
 import { DecodeError } from '../repositories/fileValueRepository'
 import type { ValueCodec } from '../repositories/fileValueRepository'
+import { isRecord, joinRecord, keysOf, splitRecord } from './extra'
+import type { RecordExtra } from './extra'
 
 export const EMPTY_LEVERAGE_SETTINGS: LeverageSettings = {
   target: '',
@@ -10,17 +12,24 @@ export const EMPTY_LEVERAGE_SETTINGS: LeverageSettings = {
   chartStart: '',
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+const KNOWN = keysOf<LeverageSettings>({
+  target: true,
+  scenarios: true,
+  mainAllocations: true,
+  currentScenarioName: true,
+  chartStart: true,
+})
 
 /**
- * leverage.json is one object. Older files lack some fields, so what is read is laid over the defaults; fields
- * this version does not know survive a round trip.
+ * leverage.json is one object. Older files lack some fields, so what is read is laid over the defaults; fields this
+ * version does not know are kept aside and written back with the file.
  */
-export const leverageCodec: ValueCodec<LeverageSettings> = {
+export const leverageCodec: ValueCodec<LeverageSettings, RecordExtra | undefined> = {
   decode: raw => {
-    if (raw === undefined) return { ...EMPTY_LEVERAGE_SETTINGS }
+    if (raw === undefined) return { known: { ...EMPTY_LEVERAGE_SETTINGS }, extra: undefined }
     if (!isRecord(raw)) throw new DecodeError('leverage.json must hold an object')
-    return { ...EMPTY_LEVERAGE_SETTINGS, ...raw } as LeverageSettings
+    const split = splitRecord<Partial<LeverageSettings>>(raw, KNOWN)
+    return { known: { ...EMPTY_LEVERAGE_SETTINGS, ...split.known }, extra: split.extra }
   },
-  encode: value => value,
+  encode: (value, extra) => joinRecord(value, extra),
 }

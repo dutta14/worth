@@ -26,40 +26,51 @@ const mockGoal: FinancialGoal = {
 }
 
 const record = (value: unknown) => value as Record<string, unknown>
+const decodeKnown = (raw: unknown) => goalsCodec.decode(raw).known
+const roundTrip = (raw: unknown) => {
+  const { known, extra } = goalsCodec.decode(raw)
+  return goalsCodec.encode(known, extra)
+}
 
 describe('goalsCodec', () => {
   it('reads a missing file as two empty halves', () => {
-    expect(goalsCodec.decode(undefined)).toEqual({ financialGoals: [], gwGoals: [] })
+    expect(decodeKnown(undefined)).toEqual({ financialGoals: [], gwGoals: [] })
   })
 
   it('reads a half that is not an array as empty', () => {
-    expect(goalsCodec.decode({ financialGoals: null, gwGoals: 'x' })).toEqual({ financialGoals: [], gwGoals: [] })
-    expect(goalsCodec.decode({})).toEqual({ financialGoals: [], gwGoals: [] })
-    expect(goalsCodec.decode(null)).toEqual({ financialGoals: [], gwGoals: [] })
+    expect(decodeKnown({ financialGoals: null, gwGoals: 'x' })).toEqual({ financialGoals: [], gwGoals: [] })
+    expect(decodeKnown({})).toEqual({ financialGoals: [], gwGoals: [] })
+    expect(decodeKnown(null)).toEqual({ financialGoals: [], gwGoals: [] })
   })
 
   it('does not migrate on decode, so the half that is not being saved is written back as it was read', () => {
     const raw = { financialGoals: [{ id: 1, planName: 'Old' }], gwGoals: [{ id: 2, fiPlanId: 1 }] }
-    expect(goalsCodec.decode(raw)).toEqual(raw)
+    expect(decodeKnown(raw)).toEqual(raw)
+    expect(roundTrip(raw)).toEqual(raw)
   })
 
-  it('encodes the financial half before the GW half and drops any other top-level key', () => {
-    const decoded = goalsCodec.decode({ gwGoals: [], extra: true, financialGoals: [mockGoal] })
-    expect(Object.keys(goalsCodec.encode(decoded) as object)).toEqual(['financialGoals', 'gwGoals'])
+  it('writes back unknown top-level keys and unknown goal fields, leaving them out of the value', () => {
+    const raw = {
+      gwGoals: [{ id: 2, fiGoalId: 1, gwFuture: true }],
+      topFuture: { a: 1 },
+      financialGoals: [{ ...mockGoal, future: 'x' }],
+    }
+    const { known, extra } = goalsCodec.decode(raw)
+    expect(JSON.stringify(known)).not.toMatch(/future|Future/)
+    expect(JSON.stringify(goalsCodec.encode(known, extra))).toBe(JSON.stringify(raw))
   })
 
   it.each(['legacy-v0', 'legacy-v0-unknown-fields'])(
     'decodes then encodes the %s goals.json to the identical bytes',
     async vault => {
       const text = await openVault(vault).readJSON<unknown>('goals.json', null)
-      const out = JSON.stringify(goalsCodec.encode(goalsCodec.decode(text)), null, 2)
-      expect(out).toBe(JSON.stringify(text, null, 2))
+      expect(JSON.stringify(roundTrip(text), null, 2)).toBe(JSON.stringify(text, null, 2))
     },
   )
 
   it('keeps the legacy-v0 goals unchanged when they are migrated, since they use the current field names', async () => {
     const text = await openVault('legacy-v0').readJSON<unknown>('goals.json', null)
-    expect(migrateGoalsData(goalsCodec.decode(text))).toEqual(text)
+    expect(migrateGoalsData(decodeKnown(text))).toEqual(text)
   })
 
   it('migrates the legacy-v0 goals back from their old names', async () => {
@@ -83,7 +94,7 @@ describe('goalsCodec', () => {
         return { ...rest, fiPlanId: fiGoalId }
       }),
     }
-    const migrated = migrateGoalsData(goalsCodec.decode(legacy))
+    const migrated = migrateGoalsData(decodeKnown(legacy))
     expect(migrated.gwGoals).toEqual(current.gwGoals)
     for (const [i, goal] of migrated.financialGoals.entries()) {
       const expected = current.financialGoals[i]

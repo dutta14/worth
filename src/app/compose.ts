@@ -2,8 +2,10 @@ import type { DomainApi } from '../api'
 import type { ChangeEvent, ChangeFilter } from '../api/events'
 import type { ModuleName } from '../api/types'
 import type { CalculationsApi } from '../api/modules/calculations'
-import { err } from '../api/result'
+import { err, ok } from '../api/result'
 import { InMemoryChangeFeed } from '../data/changeFeed'
+import { createVaultGate, guardStorage } from '../data/format/compat'
+import type { StoragePort } from '../data/storage/port'
 import { parseCSV } from '../pages/budget/utils/csvParser'
 import { createAccountsRepository } from '../data/repositories/accounts'
 import { createBalancesRepository } from '../data/repositories/balances'
@@ -35,7 +37,7 @@ import type { IdGenerator } from '../domain/ports/idGenerator'
 import type { GrowthPreferences } from '../domain/ports/preferences'
 import { createGrowthSettings, GROWTH_SETTINGS_KEY } from '../domain/modules/tools/growthSettings'
 import { createValueApi, validateFiSimulations, validateSavingsOverrides } from '../domain/modules/tools/valueApi'
-import type { FileStore } from '../utils/fileStoreTypes'
+import { isSafetyNetStore, type FileStore } from '../utils/fileStoreTypes'
 import type { PreferenceStore } from '../platform/preferenceStore'
 import {
   LEGACY_BUDGET_MODULES,
@@ -49,6 +51,12 @@ export interface ComposeDeps {
   clock: Clock
   ids: IdGenerator
   prefs: PreferenceStore
+  /**
+   * Whether the first write to a vault without a manifest creates worth.json. Defaults to true for a real folder
+   * (a store with the safety net) and false for the in-memory vault of a demo or test session, so a manifest is
+   * never written for those.
+   */
+  createManifest?: boolean
 }
 
 const NOT_MIGRATED = 'module not migrated yet'
@@ -85,23 +93,33 @@ const growthPreferences = (prefs: PreferenceStore): GrowthPreferences => ({
 })
 
 /** The only place that knows every implementation. */
-export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainApi => {
+export const compose = ({
+  fileStore,
+  clock,
+  prefs,
+  ids,
+  createManifest = isSafetyNetStore(fileStore),
+}: ComposeDeps): DomainApi => {
   const feed = new InMemoryChangeFeed()
   const storage = new FileStoreAdapter(fileStore)
+  const gate = createVaultGate({ storage, clock, createManifest })
+  // Each module sees the storage through its own guard: a module the vault marks read-only refuses its writes.
+  const storageFor = (module: ModuleName): StoragePort => guardStorage(storage, module, gate)
   const emit = (event: ChangeEvent): void => feed.emit(event)
-  const profileStore = createProfileRepository({ storage, emit })
-  const accountsStore = createAccountsRepository({ storage, emit })
-  const balancesStore = createBalancesRepository({ storage, emit })
-  const goalsStore = createGoalsRepository({ storage, emit })
-  const taxesStore = createTaxesRepository({ storage, emit })
-  const fiSimulationsStore = createFiSimulationsRepository({ storage, emit })
-  const savingsOverridesStore = createSavingsOverridesRepository({ storage, emit })
-  const leverageStore = createLeverageRepository({ storage, emit })
-  const paydownLoansStore = createPaydownLoansRepository({ storage, emit })
-  const allocationRatiosStore = createAllocationRatiosRepository({ storage, emit })
-  const budgetStore = createBudgetRepository({ storage, emit })
+  const profileStore = createProfileRepository({ storage: storageFor('profile'), emit })
+  const accountsStore = createAccountsRepository({ storage: storageFor('accounts'), emit })
+  const balancesStore = createBalancesRepository({ storage: storageFor('balances'), emit })
+  const goalsStore = createGoalsRepository({ storage: storageFor('goals'), emit })
+  const taxesStore = createTaxesRepository({ storage: storageFor('taxes'), emit })
+  const toolsStorage = storageFor('tools')
+  const fiSimulationsStore = createFiSimulationsRepository({ storage: toolsStorage, emit })
+  const savingsOverridesStore = createSavingsOverridesRepository({ storage: toolsStorage, emit })
+  const leverageStore = createLeverageRepository({ storage: toolsStorage, emit })
+  const paydownLoansStore = createPaydownLoansRepository({ storage: toolsStorage, emit })
+  const allocationRatiosStore = createAllocationRatiosRepository({ storage: toolsStorage, emit })
+  const budgetStore = createBudgetRepository({ storage: storageFor('budget'), emit })
   const transactionsStore = createTransactionsRepository({
-    storage,
+    storage: storageFor('transactions'),
     emit,
     // The in-memory store cannot list year folders, so the config's years say where the months are.
     extraYears: async () => {
@@ -206,6 +224,13 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
     }),
     backups: notMigrated('backups'),
     health: notMigrated('health'),
+    compat: {
+      status: () =>
+        gate.status().then(
+          status => ok(status),
+          () => err('Unavailable', 'the data folder could not be read'),
+        ),
+    },
     subscribe: (handler, filter) => {
       const release = retain(filter)
       const unsubscribeFeed = feed.subscribe(handler, filter)

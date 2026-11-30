@@ -8,7 +8,7 @@ import { allocationRatiosCodec } from './allocationRatios'
 
 describe('allocationRatiosCodec', () => {
   it('reads a missing file as no ratios', () => {
-    expect(allocationRatiosCodec.decode(undefined)).toEqual([])
+    expect(allocationRatiosCodec.decode(undefined).known).toEqual([])
   })
 
   it('rejects JSON that is not an array', () => {
@@ -19,10 +19,18 @@ describe('allocationRatiosCodec', () => {
     'decodes then encodes the %s allocation.json to the identical bytes',
     async vault => {
       const text = await openVault(vault).readJSON<unknown>('allocation.json', null)
-      const out = JSON.stringify(allocationRatiosCodec.encode(allocationRatiosCodec.decode(text)), null, 2)
-      expect(out).toBe(JSON.stringify(text, null, 2))
+      const { known, extra } = allocationRatiosCodec.decode(text)
+      expect(JSON.stringify(allocationRatiosCodec.encode(known, extra), null, 2)).toBe(JSON.stringify(text, null, 2))
     },
   )
+
+  it('writes a field this version does not know back with its ratio', () => {
+    const { known, extra } = allocationRatiosCodec.decode([{ id: 'a', name: 'R', scope: 'fi', groups: [], future: 1 }])
+    expect(JSON.stringify(known)).not.toContain('future')
+    expect(allocationRatiosCodec.encode([{ ...known[0], name: 'R2' }], extra)).toEqual([
+      { id: 'a', name: 'R2', scope: 'fi', groups: [], future: 1 },
+    ])
+  })
 })
 
 describe('allocation ratios repository', () => {

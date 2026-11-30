@@ -21,6 +21,7 @@ import { LayoutProvider, useLayout } from './contexts/LayoutContext'
 import { FlagProvider } from './flags/FlagContext'
 import { SafetyNetProvider } from './contexts/SafetyNetContext'
 import DataSafetyBanner from './components/DataSafetyBanner'
+import VersionBanner from './components/VersionBanner'
 import ErrorBoundary from './components/ErrorBoundary'
 import FolderPicker from './components/FolderPicker'
 import UndoToast from './components/UndoToast'
@@ -179,6 +180,7 @@ const AppShell: FC = () => {
             <button onClick={exitDemo}>Exit Demo</button>
           </div>
         )}
+        <VersionBanner />
         <DataSafetyBanner />
         <Suspense
           fallback={

@@ -533,7 +533,7 @@ Update this table in each PR (or in the tracking issue).
 | M4        |     | in review   | 22 / 48 / 13 / 42                                |       |
 | M5        |     | not started |                                                  |       |
 | M6        |     | not started |                                                  |       |
-| M7        |     | not started |                                                  |       |
+| M7        |     | in review   | 6 / 0 / 3 / 16 (unchanged)                       | Adds `worth.json` only; no data file changes. |
 | M8        |     | not started |                                                  |       |
 | M9        |     | not started |                                                  |       |
 

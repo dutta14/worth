@@ -6,12 +6,18 @@ import type { ValueStore } from '../../domain/ports/store'
 import { storageErrorCode } from '../storage/errors'
 import type { StoragePort } from '../storage/port'
 
-/** Turns the parsed JSON of a file into the module's value and back. `undefined` means the file is missing. */
-export interface ValueCodec<T> {
+/**
+ * Turns the parsed JSON of a file into the module's value and back. `undefined` means the file is missing. `X` is what
+ * the file carries that this version does not know (see codecs/extra.ts); it is kept next to the value, never in it.
+ */
+export interface ValueCodec<T, X = undefined> {
   /** Throw DecodeError when the JSON can never be a value of this module. */
-  decode(raw: unknown): T
-  /** Must return something JSON.stringify can write; the output is the file's exact content. */
-  encode(value: T): unknown
+  decode(raw: unknown): { known: T; extra: X }
+  /**
+   * Must return something JSON.stringify can write; the output is the file's exact content. `extra` comes from the
+   * file as it is on disk now, and is undefined when there is no readable file to take it from.
+   */
+  encode(value: T, extra: X | undefined): unknown
 }
 
 export class DecodeError extends Error {}
@@ -19,13 +25,13 @@ export class DecodeError extends Error {}
 /** The file is a newer version than this build reads: it is left as it is and read as `UnsupportedVersion`. */
 export class VersionError extends DecodeError {}
 
-export interface FileValueRepositoryOptions<T> {
+export interface FileValueRepositoryOptions<T, X> {
   module: ModuleName
   scope?: string
   path: string
   storage: StoragePort
   emit: (event: ChangeEvent) => void
-  codec: ValueCodec<T>
+  codec: ValueCodec<T, X>
   /**
    * Refuse to write over a file that could not be read, even on a store that holds writes it cannot make, and answer
    * with the code the read failed with (Corrupt, UnsupportedVersion) instead of Unavailable.
@@ -60,12 +66,17 @@ const encoder = new TextEncoder()
  * Every save reads the file first: an unreadable or corrupt file is never overwritten with a replacement (the
  * save answers Unavailable), and a caller's expectedRevision that no longer matches answers Stale without writing.
  */
-export const createFileValueRepository = <T>(options: FileValueRepositoryOptions<T>): WatchableStore<T> => {
+export const createFileValueRepository = <T, X>(options: FileValueRepositoryOptions<T, X>): WatchableStore<T> => {
   const { module, scope, path, storage, emit, codec, keepUnreadable } = options
   // What this repository last saw or wrote, so a store notification for our own write is not reported again.
   let known: string | null = null
 
-  const read = async (): Promise<Result<Snapshot<T>>> => {
+  interface Loaded {
+    snapshot: Snapshot<T>
+    extra: X
+  }
+
+  const read = async (): Promise<Result<Loaded>> => {
     let bytes: Uint8Array | null
     try {
       bytes = await storage.read(path)
@@ -75,8 +86,11 @@ export const createFileValueRepository = <T>(options: FileValueRepositoryOptions
     }
     try {
       const text = bytes ? decoder.decode(bytes) : null
-      const value = codec.decode(text === null ? undefined : (JSON.parse(text) as unknown))
-      return ok({ value, revision: text === null ? ABSENT : revisionOf(text) })
+      const decoded = codec.decode(text === null ? undefined : (JSON.parse(text) as unknown))
+      return ok({
+        snapshot: { value: decoded.known, revision: text === null ? ABSENT : revisionOf(text) },
+        extra: decoded.extra,
+      })
     } catch (cause) {
       return err(
         cause instanceof VersionError ? 'UnsupportedVersion' : 'Corrupt',
@@ -86,17 +100,22 @@ export const createFileValueRepository = <T>(options: FileValueRepositoryOptions
     }
   }
 
-  const seen = (result: Result<Snapshot<T>>): string =>
-    result.ok ? result.value.revision : `unreadable:${result.error.code}`
+  const seen = (result: Result<Loaded>): string =>
+    result.ok ? result.value.snapshot.revision : `unreadable:${result.error.code}`
 
-  const load = async (): Promise<Result<Snapshot<T>>> => {
+  const readAndNote = async (): Promise<Result<Loaded>> => {
     const result = await read()
     known = seen(result)
     return result
   }
 
+  const load = async (): Promise<Result<Snapshot<T>>> => {
+    const result = await readAndNote()
+    return result.ok ? ok(result.value.snapshot) : result
+  }
+
   const save = async (value: T, opts?: SaveOptions): Promise<Result<Snapshot<T>>> => {
-    const current = await load()
+    const current = await readAndNote()
     // A store that holds writes it cannot make (the browser folder with its safety net) must still be handed the
     // write: that is how an edit to a corrupt file is kept and offered back, instead of being lost here.
     const storeHolds =
@@ -108,15 +127,20 @@ export const createFileValueRepository = <T>(options: FileValueRepositoryOptions
         module,
       )
     }
-    if (current.ok && opts?.expectedRevision !== undefined && opts.expectedRevision !== current.value.revision) {
+    if (
+      current.ok &&
+      opts?.expectedRevision !== undefined &&
+      opts.expectedRevision !== current.value.snapshot.revision
+    ) {
       return err('Stale', `The ${module} file changed since it was read`, module)
     }
     let text: string | undefined
     let saved: T
     try {
-      text = JSON.stringify(codec.encode(value), null, 2)
+      // The unknown fields come from the file as it is now, so what another client added meanwhile is kept too.
+      text = JSON.stringify(codec.encode(value, current.ok ? current.value.extra : undefined), null, 2)
       if (text === undefined) return err('Validation', `The ${module} value is not serializable`, module)
-      saved = codec.decode(JSON.parse(text) as unknown)
+      saved = codec.decode(JSON.parse(text) as unknown).known
     } catch (cause) {
       return err('Validation', messageOf(cause), module)
     }

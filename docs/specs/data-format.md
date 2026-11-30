@@ -1,6 +1,6 @@
 # Data format (as written by the app today)
 
-- **Status:** Reference. Describes the format the app writes on `main`, before the layered refactor. It is the contract the refactor must not change.
+- **Status:** Reference. Describes the format the app writes. Until M7 it was the format of `main` before the layered refactor; M7 added `worth.json` and the rules for unknown fields and unreadable rows, described below. Every other byte is unchanged.
 - **Source of truth:** the golden vaults in `fixtures/vaults/` (`legacy-v0` is what the app writes for the demo dataset) and the types and loaders in `src/`. Where a type and a fixture disagree, the code wins and the difference is listed under [Open questions](#open-questions).
 - **Related:** [data-api-layers.md](./data-api-layers.md), [data-api-layers-technical-design.md](./data-api-layers-technical-design.md) (section 10), [data-api-layers-milestones.md](./data-api-layers-milestones.md) (M1).
 - **Regenerating fixtures:** `npm run golden:generate`. Run it by hand and commit the result; never in CI.
@@ -10,6 +10,7 @@ A vault is the folder the user picks. All paths are POSIX style and relative to 
 ## Layout
 
 ```
+worth.json                         (manifest, added in M7)
 accounts.json
 profile.json
 goals.json
@@ -33,6 +34,43 @@ _backups/**                        (written by the safety net, derived)
 ```
 
 Any other file in the vault belongs to the user. The app must never delete or rewrite it. The golden `legacy-v0` vault contains `notes-from-me.txt` to test exactly that.
+
+## Manifest: `worth.json`
+
+Added in M7 (`src/data/format/manifest.ts`). It says which format the folder is in and which version each module's files are at, so an older app can tell that a folder is newer than it is.
+
+```json
+{
+  "formatVersion": { "major": 1, "minor": 0 },
+  "modules": {
+    "accounts": 1, "balances": 1, "budget": 1, "goals": 1,
+    "profile": 1, "taxes": 1, "tools": 1, "transactions": 1
+  },
+  "createdBy": "worth-web 1.x",
+  "createdAt": "2026-01-14T09:00:00.000Z"
+}
+```
+
+Rules:
+
+- **No `worth.json` is format 0**: exactly what every vault was before M7. It reads and writes as before. The manifest is not created by reading, and no data file is rewritten to add it.
+- **It is created by the first successful write of a data file** to a real folder, through the same storage path as any other file (so the safety net sees it too). Read-only sessions and the demo (an in-memory store) never write it. A derived file such as `budget/summary-cache.json` does not create it. If writing the manifest fails, the data write that triggered it still counts as written, and the next write tries again.
+- **A major version greater than the app's** makes every module read-only: reads work, every write answers `UnsupportedVersion`, and no file changes. The UI shows a read-only notice.
+- **A module version greater than the app's** makes only that module read-only, with the same answers. A module the manifest does not list is at a version the app supports.
+- **A `worth.json` that is not a manifest** (damaged, not JSON, a missing `formatVersion`) is left as it is and does not restrict the app. It is never overwritten.
+- **A minor version greater than the app's** is read and written as before; a minor version only adds things an older app ignores.
+- **Migrations** (`src/data/format/migrate.ts`) take a folder from format n to n+1, in order, after copying every file they are about to touch to `_backups/`. None ship: the format is still 1.0.
+- An app from before M7 ignores `worth.json`: it never opens it, and the unknown file is left in place (`src/test/interop`).
+
+## Unknown fields and unparsed rows
+
+M7 made the rule uniform: **what this version does not understand, it keeps.**
+
+- Every JSON codec splits a file into the fields it knows and the rest, and writes both back. This holds at the top level of each file and of each record (accounts, loans, goals, tax items and templates, profile and its partner, budget groups, targets, import formats, category rules, simulations, savings overrides, allocation ratios, leverage). The rest is taken from the file as it is when a save starts, so an edit made by another version in between is not overwritten. Records are matched by `id` (by `name` for simulations), falling back to their position; a record whose id changes loses its extra fields. Nested objects the codec does not model are carried as one value.
+- Rows of `balances/{year}.csv` that cannot be read as a balance (fewer than three cells, a non-finite account id or balance, a month without a four digit year) are not part of the balances, and are written back where they were: after as many balances as preceded them. A year file that holds such rows is never deleted, even when no balance is left in it. The header and empty lines are not kept (the header is written again). Cells beyond the third of a row that is a balance are not kept; the balances file has never had room for them.
+- Month files of `transactions/` are held as text, so every row, ragged or garbage, keeps its place and every column stays.
+
+Reading, then writing, a vault is byte for byte stable apart from `worth.json` (`src/test/golden/golden.test.ts`).
 
 ## JSON files
 
@@ -95,7 +133,7 @@ Resolved in M5:
 - The renamed shape (`goalName`, `fiGoalId`, `goalCreatedIn`, `goalEndYear`, `expenseValue2047`) is written back the next time a half is saved; the codec reads both the old and the new names.
 - Financial-goal ids are created in the UI (`GoalForm.tsx` and `GoalMixer.tsx`: `editingGoalId || Date.now()`); GW goal ids and `createdAt` are created in `useGwGoals.createGwGoal`. Both now come from `api.goals.nextFinancialId()` and `api.goals.newGwGoal()`; rewiring the two forms is left to M9.
 - `importGoals` and `importGwGoals` had no callers outside tests. `importGwGoals` did not migrate, but loading migrates both halves, so the difference is not observable. `importAll` replaces both halves.
-- Saving one half re-reads the file and keeps the other half exactly as it was on disk. Unknown top-level keys of the file are dropped on write, as before.
+- Saving one half re-reads the file and keeps the other half exactly as it was on disk. Unknown top-level keys of the file are kept on write (M7).
 
 ### `allocation.json`
 
@@ -199,7 +237,7 @@ Resolved in M5: item ids and template ids were `String(++counter)` from a module
 
 ### `balances/{year}.csv`
 
-Header `month,accountId,balance`, then one row per account per month: `2025-01,1,326344`. One file per year. Rows with fewer than three columns, or a non-finite account id or balance, are skipped when read. Written by `saveBalances`, which writes every year file first and only then deletes year files that have no rows left.
+Header `month,accountId,balance`, then one row per account per month: `2025-01,1,326344`. One file per year. Rows with fewer than three columns, or a non-finite account id or balance, are not balances when read; since M7 they are kept and written back in place (see [Unknown fields and unparsed rows](#unknown-fields-and-unparsed-rows)). Written by `saveBalances`, which writes every year file first and only then deletes year files that have no rows left.
 
 Ids of balance entries are not stored; they are assigned in memory when loading.
 
@@ -224,5 +262,5 @@ These are things found while writing this document. They are questions, not code
 2. `budget/categories.json`: the loader normalizes (group order, default groups). Does any code depend on a stored file being un-normalized? The refactor must reproduce the normalization exactly, because the golden test compares bytes.
 3. `goals.json`: the hooks rename legacy field names in memory only (`migrateGwFields`: `fiPlanId`; `migrateGoals`: `planCreatedIn`, `planEndYear`, `monthlyExpense2047`). Is the renamed shape ever written back, and do files with the old names still exist? The new codecs must read both.
 4. `taxes/{year}.json`: `content` (base64) is legacy. Is it still written anywhere, or only read?
-5. Unknown fields: whole-file loaders pass them through (the golden test shows it). Does any UI edit path rebuild a record field by field and drop them?
+5. ~~Unknown fields: whole-file loaders pass them through (the golden test shows it). Does any UI edit path rebuild a record field by field and drop them?~~ Resolved in M7: the whole-file loaders passed them through, but the codecs behind the API rebuilt records field by field and dropped them. Every codec now keeps them (see above), with API-level tests for accounts, goals, loans, tax items, profile and the budget files.
 6. Is `budget/summary-cache.json` recomputed whenever the budget changes, or only when a page opens? A stale cache is not a data-loss risk but can show old numbers.

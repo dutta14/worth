@@ -17,16 +17,16 @@ interface Doc {
 
 const codec: ValueCodec<Doc> = {
   decode: raw => {
-    if (raw === undefined) return { items: [] }
+    if (raw === undefined) return { known: { items: [] }, extra: undefined }
     if (typeof raw !== 'object' || raw === null || !Array.isArray((raw as Doc).items)) throw new DecodeError('bad doc')
-    return raw as Doc
+    return { known: raw as Doc, extra: undefined }
   },
   encode: value => value,
 }
 
 const setup = (store = new MemoryFileStore()) => {
   const events: ChangeEvent[] = []
-  const repo = createFileValueRepository<Doc>({
+  const repo = createFileValueRepository({
     module: 'tools',
     scope: 'doc',
     path: 'doc.json',
@@ -58,7 +58,7 @@ describe('createFileValueRepository', () => {
 
   it('answers Corrupt for an unparseable file and Unavailable for a save, leaving the bytes alone', async () => {
     const store = openVault('corrupt-tools')
-    const repo = createFileValueRepository<Doc>({
+    const repo = createFileValueRepository({
       module: 'tools',
       path: 'leverage.json',
       storage: new FileStoreAdapter(store),
@@ -78,7 +78,7 @@ describe('createFileValueRepository', () => {
     const storage = new FileStoreAdapter(store)
     const write = vi.spyOn(storage, 'write').mockResolvedValue()
     Object.assign(storage.capabilities, { holdsFailedWrites: true })
-    const repo = createFileValueRepository<Doc>({
+    const repo = createFileValueRepository({
       module: 'tools',
       path: 'leverage.json',
       storage,
@@ -95,7 +95,7 @@ describe('createFileValueRepository', () => {
   it('answers UnsupportedVersion when the codec reports a newer file, without a path in the message', async () => {
     const store = new MemoryFileStore()
     await store.writeJSON('doc.json', { items: [] })
-    const repo = createFileValueRepository<Doc>({
+    const repo = createFileValueRepository({
       module: 'tools',
       path: 'doc.json',
       storage: new FileStoreAdapter(store),
@@ -119,7 +119,7 @@ describe('createFileValueRepository', () => {
     const storage = new FileStoreAdapter(store)
     Object.assign(storage.capabilities, { holdsFailedWrites: true })
     const write = vi.spyOn(storage, 'write').mockResolvedValue()
-    const repo = createFileValueRepository<Doc>({
+    const repo = createFileValueRepository({
       module: 'tools',
       path: 'leverage.json',
       storage,

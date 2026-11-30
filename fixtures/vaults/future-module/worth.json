@@ -1,0 +1,6 @@
+{
+  "formatVersion": { "major": 1, "minor": 3 },
+  "modules": { "accounts": 2, "goals": 1 },
+  "createdBy": "worth-web 2.x",
+  "createdAt": "2027-02-01T00:00:00.000Z"
+}

@@ -1,0 +1,22 @@
+{
+  "name": "a newer module version makes only that module read-only",
+  "vault": "future-module",
+  "steps": [
+    { "call": "compat.status" },
+    { "expect": { "at": "value.readOnly", "equals": "modules" } },
+    { "expect": { "at": "value.capabilities.accounts", "equals": "read" } },
+    { "expect": { "at": "value.capabilities.goals", "equals": "read-write" } },
+    { "call": "accounts.list" },
+    { "expect": { "ok": true } },
+    { "expect": { "at": "value.value", "minLength": 1 } },
+    { "call": "accounts.replace", "args": [[]] },
+    { "expect": { "ok": false, "code": "UnsupportedVersion" } },
+    { "call": "accounts.list" },
+    { "expect": { "at": "value.value", "minLength": 1 } },
+    { "call": "profile.update", "args": [{ "name": "Jordan" }] },
+    { "expect": { "ok": true } },
+    { "expect": { "at": "value.value.name", "equals": "Jordan" } },
+    { "call": "goals.replacePart", "args": ["financial", []] },
+    { "expect": { "ok": true } }
+  ]
+}

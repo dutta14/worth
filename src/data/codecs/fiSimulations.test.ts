@@ -5,24 +5,32 @@ import { fiSimulationsCodec } from './fiSimulations'
 
 describe('fiSimulationsCodec', () => {
   it('reads a missing file as no simulations', () => {
-    expect(fiSimulationsCodec.decode(undefined)).toEqual([])
+    expect(fiSimulationsCodec.decode(undefined).known).toEqual([])
   })
 
   it('rejects JSON that is not an array', () => {
     expect(() => fiSimulationsCodec.decode({})).toThrow(DecodeError)
   })
 
-  it('keeps entries as they are, including fields this version does not know', () => {
-    const sims = [{ name: 'A', annualExpense: 1, future: { x: 1 } }]
-    expect(fiSimulationsCodec.decode(sims)).toEqual(sims)
+  it('keeps fields this version does not know aside, by simulation name, and writes them back', () => {
+    const sims = [
+      { name: 'A', annualExpense: 1, future: { x: 1 } },
+      { name: 'B', annualExpense: 2 },
+    ]
+    const { known, extra } = fiSimulationsCodec.decode(sims)
+    expect(known).toEqual([
+      { name: 'A', annualExpense: 1 },
+      { name: 'B', annualExpense: 2 },
+    ])
+    expect(fiSimulationsCodec.encode([known[1], known[0]], extra)).toEqual([sims[1], sims[0]])
   })
 
   it.each(['legacy-v0', 'legacy-v0-unknown-fields'])(
     'decodes then encodes the %s fi-simulations.json to the identical bytes',
     async vault => {
       const text = await openVault(vault).readJSON<unknown>('fi-simulations.json', null)
-      const out = JSON.stringify(fiSimulationsCodec.encode(fiSimulationsCodec.decode(text)), null, 2)
-      expect(out).toBe(JSON.stringify(text, null, 2))
+      const { known, extra } = fiSimulationsCodec.decode(text)
+      expect(JSON.stringify(fiSimulationsCodec.encode(known, extra), null, 2)).toBe(JSON.stringify(text, null, 2))
     },
   )
 })

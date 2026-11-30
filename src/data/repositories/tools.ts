@@ -1,5 +1,4 @@
 import type { ChangeEvent } from '../../api/events'
-import type { CustomRatio, FISim, LeverageSettings, ManualYearLog, PaydownLoan } from '../../api/modules/tools'
 import { fiSimulationsCodec } from '../codecs/fiSimulations'
 import { allocationRatiosCodec } from '../codecs/allocationRatios'
 import { leverageCodec } from '../codecs/leverage'
@@ -15,7 +14,7 @@ interface Deps {
 }
 
 export const createFiSimulationsRepository = (deps: Deps) =>
-  createFileValueRepository<readonly FISim[]>({
+  createFileValueRepository({
     module: 'tools',
     scope: 'fiSimulations',
     path: PATHS.fiSimulations,
@@ -24,7 +23,7 @@ export const createFiSimulationsRepository = (deps: Deps) =>
   })
 
 export const createSavingsOverridesRepository = (deps: Deps) =>
-  createFileValueRepository<Record<number, ManualYearLog>>({
+  createFileValueRepository({
     module: 'tools',
     scope: 'savingsOverrides',
     path: PATHS.savingsOverrides,
@@ -33,7 +32,7 @@ export const createSavingsOverridesRepository = (deps: Deps) =>
   })
 
 export const createLeverageRepository = (deps: Deps) =>
-  createFileValueRepository<LeverageSettings>({
+  createFileValueRepository({
     module: 'tools',
     scope: 'leverage',
     path: PATHS.leverage,
@@ -42,7 +41,7 @@ export const createLeverageRepository = (deps: Deps) =>
   })
 
 export const createPaydownLoansRepository = (deps: Deps) =>
-  createFileValueRepository<readonly PaydownLoan[]>({
+  createFileValueRepository({
     module: 'tools',
     scope: 'paydownLoans',
     path: PATHS.paydownLoans,
@@ -51,7 +50,7 @@ export const createPaydownLoansRepository = (deps: Deps) =>
   })
 
 export const createAllocationRatiosRepository = (deps: Deps) =>
-  createFileValueRepository<readonly CustomRatio[]>({
+  createFileValueRepository({
     module: 'tools',
     scope: 'allocationRatios',
     path: PATHS.allocation,

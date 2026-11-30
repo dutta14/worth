@@ -1,6 +1,8 @@
 import type { CategoryRule } from '../../api/modules/budget'
 import { DecodeError, VersionError } from '../repositories/fileValueRepository'
 import type { ValueCodec } from '../repositories/fileValueRepository'
+import { isRecord, joinList, joinRecord, keysOf, splitList, splitRecord } from './extra'
+import type { ListExtra, RecordExtra } from './extra'
 
 /*
  * budget/category-rules.json: { schemaVersion: 1, rules: CategoryRule[] }, in the order they apply. A missing file reads
@@ -11,8 +13,14 @@ import type { ValueCodec } from '../repositories/fileValueRepository'
 
 export const RULES_SCHEMA_VERSION = 1
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
+const RULES_KEYS = new Set(['schemaVersion', 'rules'])
+const RULE_KEYS = keysOf<CategoryRule>({ id: true, match: true, category: true, enabled: true })
+
+/** What category-rules.json holds that the rules do not: its own unknown fields, and those of each rule (by id). */
+export interface RulesExtra {
+  readonly top: RecordExtra | undefined
+  readonly rules: ListExtra
+}
 
 function parseRule(raw: unknown): CategoryRule | null {
   if (!isRecord(raw) || !isRecord(raw.match)) return null
@@ -24,9 +32,9 @@ function parseRule(raw: unknown): CategoryRule | null {
   return { ...raw, match: { ...raw.match } } as unknown as CategoryRule
 }
 
-export const categoryRulesCodec: ValueCodec<readonly CategoryRule[]> = {
+export const categoryRulesCodec: ValueCodec<readonly CategoryRule[], RulesExtra | undefined> = {
   decode: raw => {
-    if (raw === undefined) return []
+    if (raw === undefined) return { known: [], extra: undefined }
     if (!isRecord(raw)) throw new DecodeError('the category rules are not an object')
     if (typeof raw.schemaVersion === 'number' && raw.schemaVersion > RULES_SCHEMA_VERSION) {
       throw new VersionError('the category rules are from a newer version')
@@ -34,11 +42,14 @@ export const categoryRulesCodec: ValueCodec<readonly CategoryRule[]> = {
     if (raw.schemaVersion !== RULES_SCHEMA_VERSION || !Array.isArray(raw.rules)) {
       throw new DecodeError('the category rules are not in the expected shape')
     }
-    return raw.rules.map(entry => {
+    const rules = splitList<unknown>(raw.rules, RULE_KEYS)
+    const known = rules.known.map(entry => {
       const rule = parseRule(entry)
       if (rule === null) throw new DecodeError('a category rule is not in the expected shape')
       return rule
     })
+    return { known, extra: { top: splitRecord(raw, RULES_KEYS).extra, rules: rules.extra } }
   },
-  encode: rules => ({ schemaVersion: RULES_SCHEMA_VERSION, rules }),
+  encode: (rules, extra) =>
+    joinRecord({ schemaVersion: RULES_SCHEMA_VERSION, rules: joinList(rules, extra?.rules) }, extra?.top),
 }

@@ -88,11 +88,11 @@ describe('goals repository', () => {
     expect((await read(store)).financialGoals).toEqual([goal(2)])
   })
 
-  it('drops an unknown top-level key when it writes, as the old writer did', async () => {
+  it('keeps an unknown top-level key when it writes', async () => {
     const { repo, store } = setup()
     await store.writeJSON('goals.json', { financialGoals: [], gwGoals: [], extra: 1 })
     await repo.savePart('gw', [])
-    expect(Object.keys(await read(store))).toEqual(['financialGoals', 'gwGoals'])
+    expect(await read(store)).toEqual({ financialGoals: [], gwGoals: [], extra: 1 })
   })
 
   it('does not overwrite a file that cannot be read', async () => {
