@@ -1,6 +1,8 @@
 import type { DateFormat, Delimiter, SavedFormat, SavedFormatColumns } from '../../api/modules/budget'
 import { DecodeError, VersionError } from '../repositories/fileValueRepository'
 import type { ValueCodec } from '../repositories/fileValueRepository'
+import { isRecord, joinList, joinRecord, keysOf, splitList, splitRecord } from './extra'
+import type { ListExtra, RecordExtra } from './extra'
 
 /*
  * budget/import-formats.json: { schemaVersion: 1, mappings: SavedFormat[] }. A missing file reads as no formats. The
@@ -33,9 +35,6 @@ const DATE_FORMAT_NAMES: Record<DateFormat, true> = {
 
 const isDateFormat = (value: unknown): value is DateFormat =>
   typeof value === 'string' && Object.hasOwn(DATE_FORMAT_NAMES, value)
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 function parseFormat(raw: unknown): SavedFormat | null {
   if (!isRecord(raw) || !isRecord(raw.columns)) return null
@@ -74,9 +73,30 @@ function parseFormat(raw: unknown): SavedFormat | null {
   }
 }
 
-export const importFormatsCodec: ValueCodec<readonly SavedFormat[]> = {
+const FORMATS_KEYS = new Set(['schemaVersion', 'mappings'])
+const FORMAT_KEYS = keysOf<SavedFormat>({
+  id: true,
+  name: true,
+  headerSignature: true,
+  delimiter: true,
+  hasHeader: true,
+  columns: true,
+  amountMode: true,
+  signConvention: true,
+  dateFormat: true,
+  decimalSeparator: true,
+  lastUsed: true,
+})
+
+/** What import-formats.json holds that the formats do not: its own unknown fields, and those of each format (by id). */
+export interface FormatsExtra {
+  readonly top: RecordExtra | undefined
+  readonly mappings: ListExtra
+}
+
+export const importFormatsCodec: ValueCodec<readonly SavedFormat[], FormatsExtra | undefined> = {
   decode: raw => {
-    if (raw === undefined) return []
+    if (raw === undefined) return { known: [], extra: undefined }
     if (!isRecord(raw)) throw new DecodeError('the saved formats are not an object')
     if (typeof raw.schemaVersion === 'number' && raw.schemaVersion > FORMATS_SCHEMA_VERSION) {
       throw new VersionError('the saved formats are from a newer version')
@@ -84,11 +104,14 @@ export const importFormatsCodec: ValueCodec<readonly SavedFormat[]> = {
     if (raw.schemaVersion !== FORMATS_SCHEMA_VERSION || !Array.isArray(raw.mappings)) {
       throw new DecodeError('the saved formats are not in the expected shape')
     }
-    return raw.mappings.map(entry => {
+    const mappings = splitList<unknown>(raw.mappings, FORMAT_KEYS)
+    const known = mappings.known.map(entry => {
       const format = parseFormat(entry)
       if (format === null) throw new DecodeError('a saved format is not in the expected shape')
       return format
     })
+    return { known, extra: { top: splitRecord(raw, FORMATS_KEYS).extra, mappings: mappings.extra } }
   },
-  encode: mappings => ({ schemaVersion: FORMATS_SCHEMA_VERSION, mappings }),
+  encode: (mappings, extra) =>
+    joinRecord({ schemaVersion: FORMATS_SCHEMA_VERSION, mappings: joinList(mappings, extra?.mappings) }, extra?.top),
 }

@@ -23,7 +23,7 @@ export const createGoalsRepository = (deps: {
   storage: StoragePort
   emit: (e: ChangeEvent) => void
 }): GoalsStore & Pick<WatchableStore<GoalsData>, 'watch'> => {
-  const file = createFileValueRepository<RawGoals>({
+  const file = createFileValueRepository({
     module: 'goals',
     path: PATHS.goals,
     codec: goalsCodec,

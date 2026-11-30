@@ -28,7 +28,7 @@ export const createTaxesRepository = (deps: { storage: StoragePort; emit: (event
   const yearFile = (year: number): WatchableStore<TaxYear> => {
     let repo = years.get(year)
     if (!repo) {
-      repo = createFileValueRepository<TaxYear>({
+      repo = createFileValueRepository({
         module: 'taxes',
         scope: String(year),
         path: taxYearFile(year),
@@ -40,7 +40,7 @@ export const createTaxesRepository = (deps: { storage: StoragePort; emit: (event
     }
     return repo
   }
-  const templates = createFileValueRepository<readonly TaxTemplate[]>({
+  const templates = createFileValueRepository({
     module: 'taxes',
     scope: 'templates',
     path: PATHS.taxTemplates,

@@ -21,18 +21,18 @@ const thrown = (raw: unknown): unknown => {
 
 describe('categoryRulesCodec', () => {
   it('reads what this version writes', () => {
-    expect(categoryRulesCodec.decode({ schemaVersion: 1, rules: [rule] })).toEqual([rule])
+    expect(categoryRulesCodec.decode({ schemaVersion: 1, rules: [rule] }).known).toEqual([rule])
   })
 
   it('writes the ordered list under schemaVersion 1', () => {
-    expect(categoryRulesCodec.encode([rule])).toEqual({ schemaVersion: 1, rules: [rule] })
+    expect(categoryRulesCodec.encode([rule], undefined)).toEqual({ schemaVersion: 1, rules: [rule] })
   })
 
   it('reads a missing file as no rules', () => {
-    expect(categoryRulesCodec.decode(undefined)).toEqual([])
+    expect(categoryRulesCodec.decode(undefined).known).toEqual([])
   })
 
-  it('keeps rules of an unknown type, with their extra keys, as they are', () => {
+  it('keeps the extra keys of a rule, of a type this version does not know, aside and writes them back with it', () => {
     const future = {
       id: 'r_02',
       match: { field: 'amount', type: 'between', value: [1, 2] },
@@ -40,7 +40,10 @@ describe('categoryRulesCodec', () => {
       enabled: true,
       note: 'x',
     }
-    expect(categoryRulesCodec.decode({ schemaVersion: 1, rules: [future] })).toEqual([future])
+    const raw = { schemaVersion: 1, topNote: 1, rules: [future] }
+    const { known, extra } = categoryRulesCodec.decode(raw)
+    expect(known).toEqual([{ id: 'r_02', match: future.match, category: 'Gas', enabled: true }])
+    expect(JSON.stringify(categoryRulesCodec.encode(known, extra))).toBe(JSON.stringify(raw))
   })
 
   it('reports a newer schema version as a version error and everything else unusable as corrupt', () => {

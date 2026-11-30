@@ -30,16 +30,23 @@ describe('importFormatsCodec', () => {
   const valid = () => ({ schemaVersion: 1, mappings: [checking()] })
 
   it('reads what this version writes', () => {
-    expect(importFormatsCodec.decode(JSON.parse(JSON.stringify(valid())))).toEqual([checking()])
+    expect(importFormatsCodec.decode(JSON.parse(JSON.stringify(valid()))).known).toEqual([checking()])
   })
 
   it('writes the list under schemaVersion 1', () => {
-    expect(importFormatsCodec.encode([checking()])).toEqual(valid())
+    expect(importFormatsCodec.encode([checking()], undefined)).toEqual(valid())
   })
 
   it('reads a missing file and an empty list as no formats', () => {
-    expect(importFormatsCodec.decode(undefined)).toEqual([])
-    expect(importFormatsCodec.decode({ schemaVersion: 1, mappings: [] })).toEqual([])
+    expect(importFormatsCodec.decode(undefined).known).toEqual([])
+    expect(importFormatsCodec.decode({ schemaVersion: 1, mappings: [] }).known).toEqual([])
+  })
+
+  it('writes back the unknown fields of the file and of each format, by format id', () => {
+    const raw = { schemaVersion: 1, note: 'n', mappings: [{ ...checking(), bank: 'x' }] }
+    const { known, extra } = importFormatsCodec.decode(JSON.parse(JSON.stringify(raw)))
+    expect(known).toEqual([checking()])
+    expect(JSON.stringify(importFormatsCodec.encode(known, extra))).toBe(JSON.stringify(raw))
   })
 
   it('reports a newer schema version as a version error, even when its shape is unknown', () => {
@@ -86,6 +93,6 @@ describe('importFormatsCodec', () => {
 
   it('allows a null date format', () => {
     const entry = { ...checking(), dateFormat: null }
-    expect(importFormatsCodec.decode({ schemaVersion: 1, mappings: [entry] })).toEqual([entry])
+    expect(importFormatsCodec.decode({ schemaVersion: 1, mappings: [entry] }).known).toEqual([entry])
   })
 })
