@@ -1,11 +1,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { compose } from '../../app/compose'
 import { createPreferenceStore } from '../../platform/preferenceStore'
 import { createIdGenerator } from '../../platform/idGenerator'
 import { systemClock } from '../../platform/clock'
-import { openVault } from '../../test/golden/vault'
+import type { FileStore } from '../../utils/fileStoreTypes'
+import { openBrowserVault, openVault } from '../../test/golden/vault'
 import { err, ok } from '../result'
 import type { DomainApi } from '../index'
 import { runScenario, type HarnessFactory, type Scenario } from './run'
@@ -142,23 +143,41 @@ const scenarios = fs
   .map(file => JSON.parse(fs.readFileSync(path.join(SCENARIOS_DIR, file), 'utf8')) as Scenario)
 
 /** The implementation under test; M4 onward it is the composed API over the vault, today it is still the stub. */
-const composedHarness: HarnessFactory = async vault => {
-  const fileStore = openVault(vault)
-  const api = compose({
-    fileStore,
-    clock: systemClock,
-    ids: createIdGenerator(systemClock),
-    prefs: createPreferenceStore(),
-    createManifest: true,
-  })
-  return { api, fileExists: p => fileStore.exists(p) }
+const composedHarness =
+  (open: (vault: string) => FileStore): HarnessFactory =>
+  async vault => {
+    const fileStore = open(vault)
+    const api = compose({
+      fileStore,
+      clock: systemClock,
+      ids: createIdGenerator(systemClock),
+      prefs: createPreferenceStore(),
+      createManifest: true,
+    })
+    return { api, fileExists: p => fileStore.exists(p) }
+  }
+
+/** The browser adapter debounces writes by 300 ms; a scenario runs on fake timers that are moved along until it ends. */
+const runOnFakeTimers = async (s: Scenario, harness: HarnessFactory): Promise<ReturnType<typeof runScenario>> => {
+  vi.useFakeTimers()
+  try {
+    const pending = runScenario(s, harness)
+    let settled = false
+    void pending.finally(() => {
+      settled = true
+    })
+    while (!settled) await vi.advanceTimersByTimeAsync(100)
+    return await pending
+  } finally {
+    vi.useRealTimers()
+  }
 }
 
 describe('conformance scenarios (fixtures/scenarios)', () => {
   for (const s of scenarios) {
     const run = s.skip ? it.skip : it
     run(`${s.name}${s.skip ? ` [skipped until ${s.skip}]` : ''}`, async () => {
-      const result = await runScenario(s, composedHarness)
+      const result = await runScenario(s, composedHarness(openVault))
       expect(result.failures).toEqual([])
     })
   }
@@ -166,4 +185,31 @@ describe('conformance scenarios (fixtures/scenarios)', () => {
   it('finds at least one scenario file', () => {
     expect(scenarios.length).toBeGreaterThan(0)
   })
+})
+
+/*
+ * The one allowed difference between the adapters (design 7.8): a store that holds a write for a file it could not
+ * read rejects it as Corrupt, where the memory store leaves the refusal to the repository (Unavailable).
+ */
+const HELD_WRITE_SCENARIO = 'a failed load of accounts.json disables save and leaves the file alone'
+const asHeldWrite = (s: Scenario): Scenario =>
+  s.name !== HELD_WRITE_SCENARIO
+    ? s
+    : {
+        ...s,
+        steps: s.steps.map(step =>
+          'expect' in step && step.expect.code === 'Unavailable'
+            ? { expect: { ...step.expect, code: 'Corrupt' } }
+            : step,
+        ),
+      }
+
+describe('conformance scenarios on the browser-folder adapter (fake directory handle)', () => {
+  for (const s of scenarios) {
+    const run = s.skip ? it.skip : it
+    run(`${s.name}${s.skip ? ` [skipped until ${s.skip}]` : ''}`, async () => {
+      const result = await runOnFakeTimers(asHeldWrite(s), composedHarness(openBrowserVault))
+      expect(result.failures).toEqual([])
+    })
+  }
 })
