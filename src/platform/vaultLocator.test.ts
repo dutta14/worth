@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { clearHandle, loadHandle, saveHandle } from './handlePersistence'
+import { clearHandle, loadHandle, saveHandle } from './vaultLocator'
 
 describe('handlePersistence', () => {
   beforeEach(async () => {
