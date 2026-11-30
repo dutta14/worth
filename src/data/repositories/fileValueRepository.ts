@@ -16,6 +16,9 @@ export interface ValueCodec<T> {
 
 export class DecodeError extends Error {}
 
+/** The file is a newer version than this build reads: it is left as it is and read as `UnsupportedVersion`. */
+export class VersionError extends DecodeError {}
+
 export interface FileValueRepositoryOptions<T> {
   module: ModuleName
   scope?: string
@@ -23,6 +26,11 @@ export interface FileValueRepositoryOptions<T> {
   storage: StoragePort
   emit: (event: ChangeEvent) => void
   codec: ValueCodec<T>
+  /**
+   * Refuse to write over a file that could not be read, even on a store that holds writes it cannot make, and answer
+   * with the code the read failed with (Corrupt, UnsupportedVersion) instead of Unavailable.
+   */
+  keepUnreadable?: boolean
 }
 
 export interface WatchableStore<T> extends ValueStore<T> {
@@ -53,7 +61,7 @@ const encoder = new TextEncoder()
  * save answers Unavailable), and a caller's expectedRevision that no longer matches answers Stale without writing.
  */
 export const createFileValueRepository = <T>(options: FileValueRepositoryOptions<T>): WatchableStore<T> => {
-  const { module, scope, path, storage, emit, codec } = options
+  const { module, scope, path, storage, emit, codec, keepUnreadable } = options
   // What this repository last saw or wrote, so a store notification for our own write is not reported again.
   let known: string | null = null
 
@@ -63,14 +71,18 @@ export const createFileValueRepository = <T>(options: FileValueRepositoryOptions
       bytes = await storage.read(path)
     } catch (cause) {
       const code = storageErrorCode(cause)
-      return err(code, `${path}: ${messageOf(cause)}`, module)
+      return err(code, `The ${module} file could not be read: ${messageOf(cause)}`, module)
     }
     try {
       const text = bytes ? decoder.decode(bytes) : null
       const value = codec.decode(text === null ? undefined : (JSON.parse(text) as unknown))
       return ok({ value, revision: text === null ? ABSENT : revisionOf(text) })
     } catch (cause) {
-      return err('Corrupt', `${path}: ${messageOf(cause)}`, module)
+      return err(
+        cause instanceof VersionError ? 'UnsupportedVersion' : 'Corrupt',
+        `The ${module} file is not one this version can read: ${messageOf(cause)}`,
+        module,
+      )
     }
   }
 
@@ -87,18 +99,23 @@ export const createFileValueRepository = <T>(options: FileValueRepositoryOptions
     const current = await load()
     // A store that holds writes it cannot make (the browser folder with its safety net) must still be handed the
     // write: that is how an edit to a corrupt file is kept and offered back, instead of being lost here.
-    const storeHolds = storage.capabilities.holdsFailedWrites === true && opts?.expectedRevision === undefined
+    const storeHolds =
+      storage.capabilities.holdsFailedWrites === true && opts?.expectedRevision === undefined && !keepUnreadable
     if (!current.ok && !storeHolds) {
-      return err('Unavailable', `${path} could not be read (${current.error.code}); not overwritten`, module)
+      return err(
+        keepUnreadable ? current.error.code : 'Unavailable',
+        `The ${module} file could not be read (${current.error.code}); not overwritten`,
+        module,
+      )
     }
     if (current.ok && opts?.expectedRevision !== undefined && opts.expectedRevision !== current.value.revision) {
-      return err('Stale', `${path} changed since it was read`, module)
+      return err('Stale', `The ${module} file changed since it was read`, module)
     }
     let text: string | undefined
     let saved: T
     try {
       text = JSON.stringify(codec.encode(value), null, 2)
-      if (text === undefined) return err('Validation', `${path}: value is not serializable`, module)
+      if (text === undefined) return err('Validation', `The ${module} value is not serializable`, module)
       saved = codec.decode(JSON.parse(text) as unknown)
     } catch (cause) {
       return err('Validation', messageOf(cause), module)
@@ -110,7 +127,7 @@ export const createFileValueRepository = <T>(options: FileValueRepositoryOptions
       await storage.write(path, encoder.encode(text))
     } catch (cause) {
       known = seen(current)
-      return err(storageErrorCode(cause), `${path}: ${messageOf(cause)}`, module)
+      return err(storageErrorCode(cause), `The ${module} file could not be written: ${messageOf(cause)}`, module)
     }
     emit({ module, scope, cause: 'local', revision })
     return ok({ value: saved, revision })

@@ -151,6 +151,7 @@ export const createTransactionsRepository = (deps: {
         storageErrorCode(first?.reason),
         `Could not write ${failed.join(', ')}: ${messageOf(first?.reason)}`,
         'transactions',
+        failed,
       )
     }
 

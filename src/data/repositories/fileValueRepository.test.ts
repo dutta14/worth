@@ -3,7 +3,13 @@ import type { ChangeEvent } from '../../api/events'
 import { MemoryFileStore } from '../../utils/memoryFileStore'
 import { openVault, snapshotFiles } from '../../test/golden/vault'
 import { FileStoreAdapter } from '../storage/adapters/fileStoreAdapter'
-import { createFileValueRepository, DecodeError, revisionOf, type ValueCodec } from './fileValueRepository'
+import {
+  createFileValueRepository,
+  DecodeError,
+  revisionOf,
+  VersionError,
+  type ValueCodec,
+} from './fileValueRepository'
 
 interface Doc {
   items: string[]
@@ -84,6 +90,48 @@ describe('createFileValueRepository', () => {
 
     expect(saved.ok).toBe(true)
     expect(write).toHaveBeenCalledTimes(1)
+  })
+
+  it('answers UnsupportedVersion when the codec reports a newer file, without a path in the message', async () => {
+    const store = new MemoryFileStore()
+    await store.writeJSON('doc.json', { items: [] })
+    const repo = createFileValueRepository<Doc>({
+      module: 'tools',
+      path: 'doc.json',
+      storage: new FileStoreAdapter(store),
+      emit: vi.fn(),
+      codec: {
+        decode: () => {
+          throw new VersionError('from the future')
+        },
+        encode: value => value,
+      },
+    })
+
+    const result = await repo.load()
+
+    expect(!result.ok && result.error.code).toBe('UnsupportedVersion')
+    expect(!result.ok && result.error.message).not.toContain('doc.json')
+  })
+
+  it('with keepUnreadable, refuses a file it cannot read with the read error, even on a store that holds writes', async () => {
+    const store = openVault('corrupt-tools')
+    const storage = new FileStoreAdapter(store)
+    Object.assign(storage.capabilities, { holdsFailedWrites: true })
+    const write = vi.spyOn(storage, 'write').mockResolvedValue()
+    const repo = createFileValueRepository<Doc>({
+      module: 'tools',
+      path: 'leverage.json',
+      storage,
+      emit: vi.fn(),
+      codec,
+      keepUnreadable: true,
+    })
+
+    const saved = await repo.save({ items: ['x'] })
+
+    expect(!saved.ok && saved.error.code).toBe('Corrupt')
+    expect(write).not.toHaveBeenCalled()
   })
 
   it('answers Corrupt when the JSON parses but the codec rejects it', async () => {

@@ -172,6 +172,7 @@ describe('createTransactionsRepository saveMonths', () => {
       expect(result.error.message).toContain('2025-02')
       expect(result.error.message).not.toContain('2025-01')
       expect(result.error.message).not.toMatch(/transactions\//)
+      expect(result.error.failed).toEqual(['2025-02'])
     }
     expect(await store.exists('transactions/2025/2025-01.csv')).toBe(true)
     expect(await store.exists('transactions/2025/2025-03.csv')).toBe(true)
