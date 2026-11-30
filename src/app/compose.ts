@@ -25,6 +25,7 @@ import { createAccountsApi } from '../domain/modules/accounts/accounts'
 import { createBalancesApi } from '../domain/modules/balances/balances'
 import { createBudgetApi } from '../domain/modules/budget/budget'
 import { createDriveApi } from '../domain/modules/drive/drive'
+import { createSearchApi } from '../domain/modules/search/search'
 import { createGoalsApi } from '../domain/modules/goals/goals'
 import { createProfileApi } from '../domain/modules/profile/profile'
 import { createTaxesApi } from '../domain/modules/taxes/taxes'
@@ -37,7 +38,6 @@ import { createValueApi, validateFiSimulations, validateSavingsOverrides } from 
 import type { FileStore } from '../utils/fileStoreTypes'
 import type { PreferenceStore } from '../platform/preferenceStore'
 import {
-  announceToLegacyBudget,
   LEGACY_BUDGET_MODULES,
   watchLegacyBudgetChanged,
   watchLegacyBudgetConfig,
@@ -110,9 +110,6 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
     },
   })
   const budgetApi = createBudgetApi({ budget: budgetStore, transactions: transactionsStore, clock })
-  // TODO(M6.D): the import tools and the annual review listen for 'budget-changed' without subscribing to the API.
-  announceToLegacyBudget(feed)
-
   // Files are watched only while someone listens, so an idle API holds no store subscriptions.
   interface Watcher {
     /**
@@ -136,8 +133,8 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
       () => watchLegacyDataChanged(emit),
     ].map((watch): Watcher => ({ watch })),
     { modules: ['budget'], watch: budgetStore.watch },
-    // TODO(M6.D): the legacy budget watchers go with the last window-event users; they stay out of the way of other
-    // modules' subscribers.
+    // TODO(M9): the window event 'budget-changed' stays a safety net (see legacyEvents); it stays out of the way of
+    // other modules' subscribers.
     { modules: LEGACY_BUDGET_MODULES, watch: () => watchLegacyBudgetChanged(emit) },
     { modules: LEGACY_BUDGET_MODULES, watch: () => watchLegacyBudgetConfig(storage, emit) },
   ]
@@ -158,22 +155,29 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
   }
 
   const growthSettings = createGrowthSettings(growthPreferences(prefs))
+  const profile = createProfileApi(profileStore)
+  const accounts = createAccountsApi(accountsStore)
+  const balances = createBalancesApi(balancesStore)
+  const goals = createGoalsApi({ store: goalsStore, ids, clock })
+  const savingsOverrides = createValueApi(savingsOverridesStore, 'tools', validateSavingsOverrides)
+  const taxes = createTaxesApi({ store: taxesStore, ids, clock })
+  const allocationRatios = { ...createValueApi(allocationRatiosStore, 'tools'), newId: () => ids.unique() }
   return {
-    profile: createProfileApi(profileStore),
-    accounts: createAccountsApi(accountsStore),
-    balances: createBalancesApi(balancesStore),
+    profile,
+    accounts,
+    balances,
     transactions: createTransactionsApi(transactionsStore),
     // The budget module is whole now: the import, the rules and mergeCategories are in the Domain.
     budget: budgetApi,
-    goals: createGoalsApi({ store: goalsStore, ids, clock }),
-    taxes: createTaxesApi({ store: taxesStore, ids, clock }),
+    goals,
+    taxes,
     tools: {
       growthSettings,
       fiSimulations: createValueApi(fiSimulationsStore, 'tools', validateFiSimulations),
-      savingsOverrides: createValueApi(savingsOverridesStore, 'tools', validateSavingsOverrides),
+      savingsOverrides,
       leverage: createValueApi(leverageStore, 'tools'),
       paydownLoans: { ...createValueApi(paydownLoansStore, 'tools'), newId: () => ids.numeric() },
-      allocationRatios: { ...createValueApi(allocationRatiosStore, 'tools'), newId: () => ids.unique() },
+      allocationRatios,
     },
     calculations: partlyMigrated<CalculationsApi>(
       'calculations',
@@ -182,9 +186,18 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
         budget: { ...budgetStore, loadConfig: () => budgetApi.getConfig() },
         transactions: transactionsStore,
         parse: csv => parseCSV(csv),
+        review: {
+          accounts,
+          balances,
+          goals,
+          profile,
+          budget: budgetApi,
+          tools: { savingsOverrides, growthSettings },
+          clock,
+        },
       }),
     ),
-    search: notMigrated('search'),
+    search: createSearchApi({ accounts, goals, budget: budgetApi, taxes, tools: { allocationRatios } }),
     drive: createDriveApi({
       transactions: transactionsStore,
       taxes: taxesStore,

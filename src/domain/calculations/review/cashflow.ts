@@ -1,9 +1,10 @@
-import { getIncomeGroups } from '../../budget/utils/budgetStorage'
-import type { CategoryGroup, Transaction } from '../../budget/types'
+import type { CategoryGroup } from '../../../api/modules/budget'
+import type { CashflowReview } from '../../../api/modules/calculations'
 import type { ManualYearLog } from '../../../api/modules/tools'
-import type { CashflowReview } from '../types'
-import { roundCents } from './math'
-import { monthsOfYear } from './netWorth'
+import { getIncomeGroups } from '../../modules/budget/groups'
+import { roundCents } from '../math'
+import { monthsOfYear } from '../netWorth'
+import type { ReviewTransaction } from './types'
 
 export const REMOVED_GROUP_ID = 'removed'
 
@@ -22,7 +23,7 @@ export function classifyCategories(categoryGroups: CategoryGroup[]): CategoryCla
 /** Month keys of `year` that have a readable CSV and are not flagged unreadable. */
 export function readableMonths(
   year: number,
-  transactionsByMonth: Record<string, Transaction[]>,
+  transactionsByMonth: Record<string, ReviewTransaction[]>,
   unreadableMonths: string[],
 ): string[] {
   const unreadable = new Set(unreadableMonths)
@@ -42,7 +43,7 @@ export interface BudgetYear {
 export function summarizeBudgetYear(
   year: number,
   today: Date,
-  transactionsByMonth: Record<string, Transaction[]>,
+  transactionsByMonth: Record<string, ReviewTransaction[]>,
   unreadableMonths: string[],
   categoryGroups: CategoryGroup[],
 ): BudgetYear {

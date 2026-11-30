@@ -3,16 +3,13 @@ import { MemoryRouter } from 'react-router-dom'
 import { describe, it, expect, vi } from 'vitest'
 import SavingsGrowthTracker from '../../tools/components/SavingsGrowthTracker'
 import { FileStoreTestProvider } from '../../../test/fileStoreTestUtils'
-import { balancesFor, GROUPS, makeAccounts, makeInputs } from '../../../test/reviewFixtures'
+import { balancesFor, GROUPS, makeAccounts } from '../../../test/reviewFixtures'
 import { MemoryFileStore } from '../../../utils/memoryFileStore'
 import { compose } from '../../../app/compose'
 import { systemClock } from '../../../platform/clock'
 import { createIdGenerator } from '../../../platform/idGenerator'
 import { createPreferenceStore } from '../../../platform/preferenceStore'
-import { parseCSV } from '../../budget/utils/csvParser'
-import type { Transaction } from '../../budget/types'
 import { formatMoney } from './format'
-import { selectAnnualReview } from './selectAnnualReview'
 
 const { mockUseData } = vi.hoisted(() => ({ mockUseData: vi.fn() }))
 vi.mock('../../../contexts/DataContext', () => ({ useData: () => mockUseData() }))
@@ -49,19 +46,17 @@ describe('Annual Review and Growth tab parity (M-2)', () => {
       await store.writeCSV(`transactions/2025/2025-${String(m).padStart(2, '0')}.csv`, [ROWS[0]])
     }
 
-    const loaded = await compose({
+    const api = compose({
       fileStore: store,
       clock: systemClock,
       ids: createIdGenerator(systemClock),
       prefs: createPreferenceStore(),
-    }).budget.getStore()
-    if (!loaded.ok) throw new Error(loaded.error.message)
-    const budgetStore = loaded.value.value
-    const transactionsByMonth: Record<string, Transaction[]> = {}
-    for (const [key, csv] of Object.entries(budgetStore.csvs)) transactionsByMonth[key] = parseCSV(csv.csv)
-    const review = selectAnnualReview(
-      makeInputs({ accounts, balances, transactionsByMonth, categoryGroups: budgetStore.categoryGroups ?? [] }),
-    )
+    })
+    await api.accounts.replace(accounts)
+    await api.balances.replace(balances)
+    const result = await api.calculations.annualReview(2025)
+    if (!result.ok) throw new Error(result.error.message)
+    const review = result.value
 
     mockUseData.mockReturnValue({ accounts, balances, allMonths: [], setAccounts: vi.fn(), setBalances: vi.fn() })
     render(

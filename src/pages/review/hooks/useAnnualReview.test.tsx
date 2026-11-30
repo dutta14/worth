@@ -4,16 +4,13 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FileStoreTestProvider } from '../../../test/fileStoreTestUtils'
 import { balancesFor, GROUPS, makeAccounts } from '../../../test/reviewFixtures'
+import { seedReviewVault } from '../../../test/reviewVault'
 import { MemoryFileStore } from '../../../utils/memoryFileStore'
 import { PATHS } from '../../../data/format/paths'
 import { useAnnualReview } from './useAnnualReview'
 
-const { mockUseData, mockUseGoals } = vi.hoisted(() => ({ mockUseData: vi.fn(), mockUseGoals: vi.fn() }))
-vi.mock('../../../contexts/DataContext', () => ({ useData: () => mockUseData() }))
-vi.mock('../../../contexts/GoalsContext', () => ({ useGoals: () => mockUseGoals() }))
-
 const accounts = makeAccounts({ goalType: 'fi' })
-const balances = [...balancesFor(1, { '2024-12': 400000, '2025-12': 460000 })]
+const balances = balancesFor(1, { '2024-12': 400000, '2025-12': 460000 })
 const HEADER = ['Date', 'Category', 'Amount']
 
 const OVERRIDES_PATH = PATHS.savingsOverrides
@@ -37,13 +34,12 @@ const seedBudget = async () => {
   }
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear()
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(2026, 10, 8))
   store = new MemoryFileStore()
-  mockUseData.mockReturnValue({ accounts, balances, allMonths: [], isLoaded: true })
-  mockUseGoals.mockReturnValue({ goals: [], profile: { birthday: '1990-01' } })
+  await seedReviewVault(store, { accounts, balances })
 })
 
 afterEach(() => {
@@ -60,9 +56,15 @@ describe('useAnnualReview', () => {
     await waitFor(() => expect(result.current.status).toBe('ready'))
   })
 
-  it('stays loading while DataContext has not loaded, so empty balances are not mistaken for no data', async () => {
-    mockUseData.mockReturnValue({ accounts: [], balances: [], allMonths: [], isLoaded: false })
-    const { result, rerender } = renderHook(() => useAnnualReview(2025), { wrapper })
+  it('stays loading while the balances have not been read, so empty balances are not mistaken for no data', async () => {
+    const listFiles = store.listFiles.bind(store)
+    let stalled = true
+    const releases: Array<() => void> = []
+    vi.spyOn(store, 'listFiles').mockImplementation(async (dir, ...rest) => {
+      if (stalled && dir === 'balances') await new Promise<void>(resolve => releases.push(resolve))
+      return listFiles(dir, ...rest)
+    })
+    const { result } = renderHook(() => useAnnualReview(2025), { wrapper })
 
     await act(async () => {
       await Promise.resolve()
@@ -70,13 +72,15 @@ describe('useAnnualReview', () => {
     expect(result.current.status).toBe('loading')
     expect(result.current.review).toBeNull()
 
-    mockUseData.mockReturnValue({ accounts, balances, allMonths: [], isLoaded: true })
-    rerender()
+    stalled = false
+    await act(async () => {
+      releases.forEach(release => release())
+    })
     await waitFor(() => expect(result.current.status).toBe('ready'))
     expect(result.current.review?.netWorth.change).toBe(60000)
   })
 
-  it('builds the review for the requested year from context data and the budget files', async () => {
+  it('builds the review for the requested year from the API data and the budget files', async () => {
     await seedBudget()
     await store.writeJSON(OVERRIDES_PATH, { '2025': { netIncome: 118000, savings: 40000 } })
 
@@ -90,6 +94,20 @@ describe('useAnnualReview', () => {
     expect(review.cashflow.source).toBe('budget')
     expect(review.cashflow.income).toBe(120000)
     expect(review.notes.map(n => n.code)).toContain('mismatch')
+  })
+
+  it('shows the review of the new year, not the previous one, after the year changes', async () => {
+    const { result, rerender } = renderHook(({ year }) => useAnnualReview(year), {
+      wrapper,
+      initialProps: { year: 2025 as number | null },
+    })
+    await waitFor(() => expect(result.current.review?.year).toBe(2025))
+
+    rerender({ year: 2024 })
+
+    expect(result.current.review).toBeNull()
+    expect(result.current.status).toBe('loading')
+    await waitFor(() => expect(result.current.review?.year).toBe(2024))
   })
 
   it('lists the years that have data, newest first, and the default year', async () => {
@@ -121,14 +139,6 @@ describe('useAnnualReview', () => {
 
     expect(result.current.review?.cashflow.unreadableMonths).toEqual(['2025-03'])
     expect(result.current.review?.notes).toContainEqual({ code: 'unreadable', months: ['2025-03'] })
-  })
-
-  it('uses a fallback birthday when the profile has none', async () => {
-    mockUseGoals.mockReturnValue({ goals: [], profile: { birthday: '' } })
-    const { result } = renderHook(() => useAnnualReview(2025), { wrapper })
-
-    await waitFor(() => expect(result.current.status).toBe('ready'))
-    expect(result.current.review?.goals).toEqual([])
   })
 
   describe('read errors', () => {
@@ -172,7 +182,7 @@ describe('useAnnualReview', () => {
       },
     )
 
-    it('keeps the last good data when a reload fails and restores the review once a reload succeeds', async () => {
+    it('keeps the last good years when a reload fails and restores the review once a reload succeeds', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {})
       await seedBudget()
       const { result } = renderHook(() => useAnnualReview(2025), { wrapper })
@@ -198,28 +208,6 @@ describe('useAnnualReview', () => {
       })
       await waitFor(() => expect(result.current.status).toBe('ready'))
       expect(result.current.review?.cashflow.income).toBe(120000)
-    })
-
-    it('reports an error while DataContext failed to load accounts or balances, and asks it to reload on retry', async () => {
-      const reload = vi.fn()
-      mockUseData.mockReturnValue({
-        accounts: [],
-        balances: [],
-        allMonths: [],
-        isLoaded: true,
-        loadFailed: true,
-        reload,
-      })
-      const { result, rerender } = renderHook(() => useAnnualReview(2025), { wrapper })
-      await waitFor(() => expect(result.current.status).toBe('error'))
-      expect(result.current.review).toBeNull()
-
-      act(() => result.current.retry())
-      expect(reload).toHaveBeenCalledTimes(1)
-
-      mockUseData.mockReturnValue({ accounts, balances, allMonths: [], isLoaded: true, loadFailed: false })
-      rerender()
-      await waitFor(() => expect(result.current.status).toBe('ready'))
     })
   })
 
@@ -259,32 +247,44 @@ describe('useAnnualReview', () => {
       await waitFor(() => expect(result.current.review?.cashflow.source).toBe('manual'))
     })
 
+    it('reads the data again when the growth settings change', async () => {
+      const { result } = renderHook(() => useAnnualReview(2025), { wrapper })
+      await waitFor(() => expect(result.current.status).toBe('ready'))
+      const readJSON = vi.spyOn(store, 'readJSON')
+
+      await act(async () => {
+        localStorage.setItem('goal-growth-settings', JSON.stringify({ preBoundaryGrowth: 5 }))
+        window.dispatchEvent(new StorageEvent('storage', { key: 'goal-growth-settings' }))
+      })
+
+      await waitFor(() => expect(readJSON).toHaveBeenCalled())
+    })
+
     it('ignores a slow read that was overtaken by a newer one', async () => {
       const { result } = renderHook(() => useAnnualReview(2025), { wrapper })
       await waitFor(() => expect(result.current.status).toBe('ready'))
 
       const readJSON = store.readJSON.bind(store)
-      let releaseSlow: () => void = () => {}
-      let calls = 0
+      let slow = true
+      const stale: Array<() => void> = []
       vi.spyOn(store, 'readJSON').mockImplementation(async (path, fallback) => {
         if (path !== OVERRIDES_PATH) return readJSON(path, fallback)
-        calls += 1
-        if (calls === 1) {
-          await new Promise<void>(resolve => {
-            releaseSlow = resolve
-          })
-          return { '2025': { netIncome: 1, savings: 1 } } as typeof fallback
-        }
-        return { '2025': { netIncome: 90000, savings: 18000 } } as typeof fallback
+        if (!slow) return readJSON(path, fallback)
+        await new Promise<void>(resolve => stale.push(resolve))
+        return { '2025': { netIncome: 1, savings: 1 } } as typeof fallback
       })
 
-      act(() => {
-        void store.writeJSON(OVERRIDES_PATH, { '2025': { netIncome: 1, savings: 1 } })
-        void store.writeJSON(OVERRIDES_PATH, { '2025': { netIncome: 2, savings: 2 } })
+      await act(async () => {
+        await store.writeJSON(OVERRIDES_PATH, { '2025': { netIncome: 1, savings: 1 } })
+      })
+      await waitFor(() => expect(stale.length).toBeGreaterThan(0))
+      slow = false
+      await act(async () => {
+        await store.writeJSON(OVERRIDES_PATH, { '2025': { netIncome: 90000, savings: 18000 } })
       })
       await waitFor(() => expect(result.current.review?.cashflow.income).toBe(90000))
       await act(async () => {
-        releaseSlow()
+        stale.forEach(release => release())
         await Promise.resolve()
       })
 

@@ -4,17 +4,16 @@
  * Run once with `npm run golden:generate` and commit the output. Do not run it in CI: the fixtures are the
  * reference for "files written by the app do not change", so regenerating them silently would defeat the test.
  *
- * `legacy-v0` is what the current app writes for the demo dataset (Math.random and Date are pinned), plus the
+ * `legacy-v0` is what the app writes for the demo dataset (a seeded random and a frozen clock), plus the
  * file kinds the demo does not create (documents, backups, a user's own file). The other vaults are derived
  * from it with small, explicit edits.
  */
 import fs from 'node:fs'
 import path from 'node:path'
 import { MemoryFileStore } from '../src/utils/memoryFileStore'
-import { seedDemoData } from '../src/pages/settings/demoMode'
-import { emptyFormatsFile } from '../src/pages/budget/import/savedFormats'
-import { RULES_SCHEMA_VERSION } from '../src/pages/budget/import/rules'
-import { loadBudgetStoreStrict, saveBudgetStore } from '../src/pages/budget/utils/budgetStorage'
+import { seedDemoData } from '../src/app/seedDemo'
+import { emptyFormatsFile } from '../src/domain/modules/budget/import/formats'
+import { RULES_SCHEMA_VERSION } from '../src/domain/modules/budget/import/rules'
 
 const OUT = path.resolve(import.meta.dirname, '../fixtures/vaults')
 const FROZEN_NOW = '2026-01-15T12:00:00Z'
@@ -32,7 +31,6 @@ const bytes = (text: string): ArrayBuffer => new TextEncoder().encode(text).buff
 
 async function seedLegacyV0(): Promise<Map<string, Entry>> {
   const RealDate = Date
-  const realRandom = Math.random
   const frozen = new RealDate(FROZEN_NOW).getTime()
   class FrozenDate extends RealDate {
     constructor(...args: ConstructorParameters<typeof Date>) {
@@ -44,19 +42,12 @@ async function seedLegacyV0(): Promise<Map<string, Entry>> {
     }
   }
   globalThis.Date = FrozenDate as DateConstructor
-  Math.random = mulberry32(20260115)
   const store = new MemoryFileStore()
   try {
-    await seedDemoData(store)
+    await seedDemoData(store, mulberry32(20260115))
   } finally {
     globalThis.Date = RealDate
-    Math.random = realRandom
   }
-
-  // The demo seed writes categories.json un-normalized; the app rewrites it normalized on its first budget save
-  // (group order, "Others" groups). A golden vault is one the app has already saved, so apply that step here.
-  ;(globalThis as { window?: unknown }).window = { dispatchEvent: () => true }
-  await saveBudgetStore(store, await loadBudgetStoreStrict(store))
 
   // File kinds the demo seed does not create.
   await store.writeJSON('paydown-loans.json', [

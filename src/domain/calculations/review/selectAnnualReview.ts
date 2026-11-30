@@ -1,8 +1,9 @@
-import type { AnnualReview, ReviewInputs, ReviewNote } from '../types'
+import type { AnnualReview, ReviewNote } from '../../../api/modules/calculations'
+import { buildMonthTotals, buildNetWorthReview, emptyNetWorthReview } from '../netWorth'
 import { chooseCashflow, summarizeBudgetYear } from './cashflow'
 import { snapshotGoals } from './goals'
-import { buildMonthTotals, buildNetWorthReview, emptyNetWorthReview } from './netWorth'
 import { rankGroups } from './spending'
+import type { ReviewInputs } from './types'
 
 const emptyReview = (year: number): AnnualReview => ({
   year,

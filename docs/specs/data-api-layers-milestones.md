@@ -125,7 +125,7 @@ Also in scope but not callers of the hook: `src/pages/settings/demoMode.ts` (see
 
 ### Tasks
 
-1. **1.1 Generator.** Add `scripts/generate-golden-vaults.ts`. It runs the existing `seedDemoData` from `src/pages/settings/demoMode.ts` against a `MemoryFileStore` with `Math.random` replaced by a fixed-seed generator (a 10-line mulberry32 is enough) and `Date` frozen to `2026-01-15T12:00:00Z`, then writes every file in the store to `fixtures/vaults/legacy-v0/` using `node:fs`. Run it once and commit the output (`npm run golden:generate`). Do not run it in CI. As built, the same script also derives the variants of 1.2, and applies one budget save to the seeded vault first because the demo seed writes `budget/categories.json` un-normalized (the app normalizes it on its first save).
+1. **1.1 Generator.** Add `scripts/generate-golden-vaults.ts`. It runs the existing `seedDemoData` from `src/pages/settings/demoMode.ts` against a `MemoryFileStore` with `Math.random` replaced by a fixed-seed generator (a 10-line mulberry32 is enough) and `Date` frozen to `2026-01-15T12:00:00Z`, then writes every file in the store to `fixtures/vaults/legacy-v0/` using `node:fs`. Run it once and commit the output (`npm run golden:generate`). Do not run it in CI. As built, the same script also derives the variants of 1.2. (Since 6.D the seed is `seedDemoData(store, random)` from `src/app/seedDemo.ts`, which writes the normalized budget config itself, so the extra budget save is no longer needed.)
 2. **1.2 Variants.** Copy `legacy-v0` and edit by hand:
    - `legacy-v0-unknown-fields`: add `"futureField": "x"` to one account, one goal, one paydown loan, one tax item; add an extra column to one transaction CSV.
    - `future-major`: add `worth.json` with `{"formatVersion":{"major":99,"minor":0}}`.
@@ -404,6 +404,8 @@ Also in scope but not callers of the hook: `src/pages/settings/demoMode.ts` (see
 - 6.D.3 `Home.tsx`: replace `loadBudgetStore(fileStore)` with `api.budget.getSummary` / `api.transactions` and `calculations.spendingTargetsLine`; `useYearMonthlySaving.ts` too.
 - 6.D.4 Delete the remaining bridge (`src/data/legacy/budgetBridge.ts`) and the FI calculator's temporary use of it (it now calls the real `lastYearExpense`).
 - 6.D.5 Convert the remaining sections of `demoMode.ts` (transactions, budget, targets, taxes, allocation, tools) to API calls; the file becomes `src/app/seedDemo.ts` and takes `random`.
+
+**As built (6.D).** `calculations.annualReview(year)` and `annualReviewYears()` are Domain use cases (the year list does not need the manual savings log). `search.indexData()` is on the API. `spendingTargetsLine` moved to the Domain. `useBudget.uploadCSV` and the income-seeding write are gone (income categories are derived on read); the UI `addDiscoveredCategories` copy and `renameBudgetMonth` are deleted. `src/app/seedDemo.ts` seeds through the API; `scripts/generate-golden-vaults.ts` passes it a seeded `random` and the committed fixtures are byte-identical. The API-to-window `budget-changed` bridge is removed. Kept on purpose: the window-to-feed `budget-changed` listener and the `categories.json` external-change watcher (`e2e/annual-review.spec.ts` and `e2e/import-wizard.spec.ts` depend on them; M9), `data-changed` (`SafetyNetContext`, M8), and the `app/budgetRules`, `app/importRules` and `app/calculations` facades (the UI still holds whole-store state in `useBudget` and the wizard plans on screen; M9).
 
 ### Tests
 

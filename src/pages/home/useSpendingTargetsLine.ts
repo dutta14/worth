@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useApi } from '../../app/ApiContext'
+import { currentMonthKey } from '../../app/calculations'
+import type { SpendingTargetsLine } from '../../api/modules/calculations'
 import type { BudgetStore } from '../budget/types'
 import { parseCSV } from '../budget/utils/csvParser'
 import type { BudgetTargetsFile } from '../budget/utils/budgetTargets'
-import { buildSpendingTargetsLine, currentMonthKey } from './spendingTargetsLine'
-import type { SpendingTargetsLine } from './spendingTargetsLine'
+
+export type { SpendingTargetsLine }
 
 /**
  * Loads budget/targets.json once (Home has no subscription either) and derives the line for the newest
@@ -39,12 +41,12 @@ export function useSpendingTargetsLine(store: BudgetStore | null): SpendingTarge
         .filter(([month]) => month.startsWith(`${year}-`))
         .map(([month, { csv }]) => [month, parseCSV(csv)]),
     )
-    return buildSpendingTargetsLine({
+    return api.calculations.spendingTargetsLine({
       groups: store.categoryGroups ?? [],
       targets,
       anchorMonth,
       transactionsByMonth,
-      nowMonth: currentMonthKey(),
+      nowMonth: currentMonthKey(new Date()),
     })
-  }, [targets, store])
+  }, [api, targets, store])
 }

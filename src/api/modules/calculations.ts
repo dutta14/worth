@@ -411,6 +411,8 @@ export interface CalculationsApi {
   cashflow(store: BudgetStore, period: CashflowPeriod): Cashflow
   // read use cases
   annualReview(year: number): Promise<Result<AnnualReview>>
+  /** Years that have any balance, transaction month or manual log plus this year, newest first, and the one to open. */
+  annualReviewYears(): Promise<Result<{ years: number[]; defaultYear: number }>>
   lastYearExpense(year: number): Promise<Result<number>>
   /** Income and expense totals per calendar year that has readable transactions. */
   budgetYearTotals(): Promise<Result<ReadonlyMap<number, BudgetYearTotals>>>

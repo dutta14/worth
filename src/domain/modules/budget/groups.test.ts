@@ -4,7 +4,6 @@ import {
   getGlobalCategoryGroups,
   updateGlobalCategoryGroups,
   createYear,
-  renameBudgetMonth,
   getExpenseGroups,
   getIncomeGroups,
 } from './groups'
@@ -149,52 +148,6 @@ describe('updateGlobalCategoryGroups', () => {
     const updated = updateGlobalCategoryGroups(store, newGroups)
     expect(updated.categoryGroups).toBe(newGroups)
     expect(updated.csvs).toBe(store.csvs)
-  })
-})
-
-describe('renameBudgetMonth', () => {
-  it('moves CSV from old key to new key', () => {
-    const store: BudgetStore = {
-      csvs: { '2025-05': { month: '2025-05', csv: 'data', uploadedAt: '' } },
-      configs: {},
-      years: [2025],
-      categoryGroups: DEFAULT_GROUPS,
-    }
-    const result = renameBudgetMonth(store, '2025-05', '2025-04')
-    expect(result.csvs['2025-04']).toBeTruthy()
-    expect(result.csvs['2025-04'].month).toBe('2025-04')
-    expect(result.csvs['2025-04'].csv).toBe('data')
-    expect(result.csvs['2025-05']).toBeUndefined()
-  })
-
-  it('returns same store when oldKey === newKey', () => {
-    const store: BudgetStore = {
-      csvs: { '2025-05': { month: '2025-05', csv: 'data', uploadedAt: '' } },
-      configs: {},
-      years: [2025],
-      categoryGroups: DEFAULT_GROUPS,
-    }
-    const result = renameBudgetMonth(store, '2025-05', '2025-05')
-    expect(result).toBe(store)
-  })
-
-  it('returns same store when oldKey does not exist', () => {
-    const store: BudgetStore = { csvs: {}, configs: {}, years: [], categoryGroups: DEFAULT_GROUPS }
-    const result = renameBudgetMonth(store, '2025-05', '2025-04')
-    expect(result).toBe(store)
-  })
-
-  it('adds new year when moving to a different year', () => {
-    const store: BudgetStore = {
-      csvs: { '2025-05': { month: '2025-05', csv: 'data', uploadedAt: '' } },
-      configs: {},
-      years: [2025],
-      categoryGroups: DEFAULT_GROUPS,
-    }
-    const result = renameBudgetMonth(store, '2025-05', '2024-12')
-    expect(result.years).toContain(2024)
-    expect(result.years).toContain(2025)
-    expect(result.years).toEqual([2024, 2025])
   })
 })
 

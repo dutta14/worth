@@ -149,158 +149,82 @@ describe('useBudget — unreadable budget files', () => {
     expect(result.current.loaded).toBe(false)
 
     act(() => {
-      result.current.uploadCSV('2025-05', VALID_CSV)
+      result.current.addTransaction('2025-05', '2025-05-01,Salary,5000,Paycheck')
     })
 
     expect(saveBudgetStore).not.toHaveBeenCalled()
   })
 })
 
-describe('useBudget — uploadCSV', () => {
-  it('parses uploaded CSV and creates transactions for the given month key', async () => {
+describe('useBudget — addTransaction', () => {
+  it('adds the entry to its month and selects nothing else', async () => {
     const { result } = await renderAndLoad()
 
-    let uploadResult: ReturnType<typeof result.current.uploadCSV>
     act(() => {
-      uploadResult = result.current.uploadCSV('2025-05', VALID_CSV)
+      result.current.addTransaction('2025-05', '2025-05-02,Groceries,-120,Weekly groceries')
+    })
+    act(() => {
+      result.current.setSelectedYear(2025)
     })
 
-    expect(uploadResult!.ok).toBe(true)
-    expect(uploadResult!.transactions).toHaveLength(3)
-    expect(uploadResult!.transactions![0].category).toBe('Salary')
-    expect(uploadResult!.transactions![1].amount).toBe(-120)
-  })
-
-  it('auto-discovers new categories from uploaded CSV and adds to global category groups', async () => {
-    const { result } = await renderAndLoad()
-
-    let uploadResult: ReturnType<typeof result.current.uploadCSV>
-    act(() => {
-      uploadResult = result.current.uploadCSV('2025-05', VALID_CSV)
-    })
-
-    expect(uploadResult!.ok).toBe(true)
-    expect(uploadResult!.newCategories).toContain('Salary')
-    expect(uploadResult!.newCategories).toContain('Groceries')
-    expect(uploadResult!.newCategories).toContain('Rent')
+    expect(result.current.yearTransactions['2025-05']).toHaveLength(1)
+    expect(result.current.yearTransactions['2025-05'][0]).toMatchObject({ category: 'Groceries', amount: -120 })
   })
 
   it('assigns unknown categories to the "Others" group', async () => {
     const { result } = await renderAndLoad()
 
     act(() => {
-      result.current.uploadCSV('2025-05', VALID_CSV)
+      result.current.addTransaction('2025-05', '2025-05-02,Groceries,-120,Weekly groceries')
     })
 
-    const othersGroup = result.current.categoryGroups.find(g => g.id === 'others')
-    expect(othersGroup).toBeTruthy()
-    expect(othersGroup!.categories).toContain('Groceries')
-    expect(othersGroup!.categories).toContain('Rent')
+    expect(result.current.categoryGroups.find(g => g.id === 'others')?.categories).toContain('Groceries')
   })
 
   it('assigns unknown income categories to the income others group', async () => {
     const { result } = await renderAndLoad()
 
     act(() => {
-      result.current.uploadCSV('2025-05', VALID_CSV)
+      result.current.addTransaction('2025-05', '2025-05-01,Salary,5000,Paycheck')
     })
 
-    const incomeOthersGroup = result.current.incomeCategoryGroups.find(g => g.id === 'income-others')
-    expect(incomeOthersGroup).toBeTruthy()
-    expect(incomeOthersGroup!.categories).toContain('Salary')
+    expect(result.current.incomeCategoryGroups.find(g => g.id === 'income-others')?.categories).toContain('Salary')
     expect(result.current.categoryGroups.find(g => g.id === 'others')?.categories).not.toContain('Salary')
   })
 
-  it('recalculates allCategories when a new CSV is uploaded', async () => {
+  it('recalculates allCategories once the month is in the selected year', async () => {
     const { result } = await renderAndLoad()
 
     expect(result.current.allCategories.size).toBe(0)
 
     act(() => {
-      result.current.uploadCSV('2025-05', VALID_CSV)
+      result.current.addTransaction('2025-05', '2025-05-01,Salary,5000,Paycheck')
     })
-
-    // After setting selected year to 2025 to see the data
     act(() => {
       result.current.setSelectedYear(2025)
     })
 
-    // VALID_CSV has 3 categories: Salary, Groceries, Rent
-    expect(result.current.allCategories.size).toBe(3)
+    expect(result.current.allCategories.size).toBe(1)
   })
 
-  it('handles CSV with extra columns gracefully', async () => {
-    const csvWithExtra = 'Date,Category,Amount,Description,Extra1,Extra2\n2025-05-01,Food,-50,Lunch,ignore,me'
+  it('keeps quoted fields intact', async () => {
     const { result } = await renderAndLoad()
 
-    let uploadResult: ReturnType<typeof result.current.uploadCSV>
     act(() => {
-      uploadResult = result.current.uploadCSV('2025-05', csvWithExtra)
+      result.current.addTransaction('2025-05', '2025-05-01,"Dining, Restaurants",-75,"Dinner with ""friends"""')
+    })
+    act(() => {
+      result.current.setSelectedYear(2025)
     })
 
-    expect(uploadResult!.ok).toBe(true)
-    expect(uploadResult!.transactions).toHaveLength(1)
-    expect(uploadResult!.transactions![0].category).toBe('Food')
+    expect(result.current.yearTransactions['2025-05'][0].category).toBe('Dining, Restaurants')
   })
 
-  it('handles malformed CSV lines without crashing', async () => {
-    const malformedCSV = 'Date,Category,Amount\n2025-05-01,Food,-50\n\nbad line\n2025-05-03,Rent,-1000'
-    const { result } = await renderAndLoad()
-
-    let uploadResult: ReturnType<typeof result.current.uploadCSV>
-    act(() => {
-      uploadResult = result.current.uploadCSV('2025-05', malformedCSV)
-    })
-
-    expect(uploadResult!.ok).toBe(true)
-    // Valid lines: "2025-05-01,Food,-50" and "2025-05-03,Rent,-1000" (empty and "bad line" are skipped)
-    expect(uploadResult!.transactions!).toHaveLength(2)
-  })
-
-  it('returns error when CSV has no valid transactions', async () => {
-    const emptyCSV = 'Date,Category,Amount\n'
-    const { result } = await renderAndLoad()
-
-    let uploadResult: ReturnType<typeof result.current.uploadCSV>
-    act(() => {
-      uploadResult = result.current.uploadCSV('2025-05', emptyCSV)
-    })
-
-    expect(uploadResult!.ok).toBe(false)
-    expect(uploadResult!.error).toContain('No valid transactions')
-  })
-
-  it('returns error when CSV headers are missing required columns', async () => {
-    const badCSV = 'Name,Value\nfoo,100'
-    const { result } = await renderAndLoad()
-
-    let uploadResult: ReturnType<typeof result.current.uploadCSV>
-    act(() => {
-      uploadResult = result.current.uploadCSV('2025-05', badCSV)
-    })
-
-    expect(uploadResult!.ok).toBe(false)
-    expect(uploadResult!.error).toContain('CSV must have headers: Date, Category, Amount')
-  })
-
-  it('handles quoted CSV fields correctly', async () => {
-    const quotedCSV = 'Date,Category,Amount,Description\n2025-05-01,"Dining, Restaurants",-75,"Dinner with ""friends"""'
-    const { result } = await renderAndLoad()
-
-    let uploadResult: ReturnType<typeof result.current.uploadCSV>
-    act(() => {
-      uploadResult = result.current.uploadCSV('2025-05', quotedCSV)
-    })
-
-    expect(uploadResult!.ok).toBe(true)
-    expect(uploadResult!.transactions![0].category).toBe('Dining, Restaurants')
-  })
-
-  it('saves the store through the budget API after uploads', async () => {
+  it('saves the store through the budget API', async () => {
     const { result } = await renderAndLoad()
 
     act(() => {
-      result.current.uploadCSV('2025-05', VALID_CSV)
+      result.current.addTransaction('2025-05', '2025-05-01,Salary,5000,Paycheck')
     })
 
     // The change announcement is the Domain's job now (see the budget module tests), not the hook's.
@@ -316,51 +240,38 @@ describe('useBudget — uploadCSV', () => {
         { id: 'removed', name: 'Remove from Budget', categories: [] },
       ],
     }
-
     const { result } = await renderAndLoad()
 
-    let uploadResult: ReturnType<typeof result.current.uploadCSV>
     act(() => {
-      uploadResult = result.current.uploadCSV(
-        '2025-05',
-        'Date,Category,Amount\n2025-05-01,Groceries,-50\n2025-05-02,NewCat,-30',
-      )
+      result.current.addTransaction('2025-05', '2025-05-01,Groceries,-50,')
     })
 
-    // Groceries already grouped, only NewCat should be new
-    expect(uploadResult!.newCategories).not.toContain('Groceries')
-    expect(uploadResult!.newCategories).toContain('NewCat')
+    expect(result.current.categoryGroups.find(g => g.id === 'others')?.categories).toEqual([])
+    expect(result.current.categoryGroups.find(g => g.id === 'food')?.categories).toEqual(['Groceries'])
   })
 
-  it('auto-creates Others group if it does not exist', async () => {
+  it('creates the Others group if it does not exist', async () => {
     mockStore = {
       ...EMPTY_STORE,
       categoryGroups: [{ id: 'removed', name: 'Remove from Budget', categories: [] }],
     }
-
     const { result } = await renderAndLoad()
 
     act(() => {
-      result.current.uploadCSV('2025-05', 'Date,Category,Amount\n2025-05-01,Food,-50')
+      result.current.addTransaction('2025-05', '2025-05-01,Food,-50,')
     })
 
-    const lastCall = updateGlobalCategoryGroups.mock.calls[updateGlobalCategoryGroups.mock.calls.length - 1]
-    const groups = lastCall[1] as CategoryGroup[]
-    const others = groups.find(g => g.id === 'others')
-    expect(others).toBeTruthy()
-    expect(others!.categories).toContain('Food')
+    const saved = saveBudgetStore.mock.calls[saveBudgetStore.mock.calls.length - 1][0]
+    expect(saved.categoryGroups?.find(g => g.id === 'others')?.categories).toContain('Food')
   })
 
-  it('does not classify zero-amount categories as new expense or income groups', async () => {
+  it('does not classify zero-amount categories as new expense or income categories', async () => {
     const { result } = await renderAndLoad()
 
-    let uploadResult: ReturnType<typeof result.current.uploadCSV>
     act(() => {
-      uploadResult = result.current.uploadCSV('2025-05', 'Date,Category,Amount\n2025-05-01,Pending,0')
+      result.current.addTransaction('2025-05', '2025-05-01,Pending,0,')
     })
 
-    expect(uploadResult!.ok).toBe(true)
-    expect(uploadResult!.newCategories).toEqual([])
     expect(result.current.categoryGroups.find(g => g.id === 'others')?.categories).not.toContain('Pending')
     expect(result.current.incomeCategoryGroups.find(g => g.id === 'income-others')?.categories).not.toContain('Pending')
   })
@@ -525,7 +436,7 @@ describe('useBudget — yearTransactions and computed data', () => {
     expect(result.current.categorySums['Salary']).toBeDefined()
   })
 
-  it('seeds missing income categories into the income others group during migration', async () => {
+  it('shows missing income categories under the income others group without writing them', async () => {
     mockStore = {
       csvs: {
         '2025-01': {
@@ -545,15 +456,17 @@ describe('useBudget — yearTransactions and computed data', () => {
     }
 
     const { result } = await renderAndLoad()
+    saveBudgetStore.mockClear()
 
     act(() => {
       result.current.setSelectedYear(2025)
     })
 
     expect(result.current.incomeCategoryGroups.find(g => g.id === 'income-others')?.categories).toContain('Salary')
+    expect(saveBudgetStore).not.toHaveBeenCalled()
   })
 
-  it('seeds missing income categories even when the store has no category groups yet', async () => {
+  it('shows missing income categories even when the store has no category groups yet', async () => {
     mockStore = {
       csvs: {
         '2025-01': {
@@ -573,11 +486,10 @@ describe('useBudget — yearTransactions and computed data', () => {
       result.current.setSelectedYear(2025)
     })
 
-    expect(updateGlobalCategoryGroups).toHaveBeenCalled()
     expect(result.current.incomeCategoryGroups.find(g => g.id === 'income-others')?.categories).toContain('Salary')
   })
 
-  it('does not reseed income categories that are already grouped', async () => {
+  it('does not list income categories twice when a group already holds them', async () => {
     mockStore = {
       csvs: {
         '2025-01': {
@@ -602,7 +514,8 @@ describe('useBudget — yearTransactions and computed data', () => {
       result.current.setSelectedYear(2025)
     })
 
-    expect(updateGlobalCategoryGroups).not.toHaveBeenCalled()
+    expect(result.current.incomeCategoryGroups.find(g => g.id === 'income-others')?.categories).toEqual([])
+    expect(result.current.incomeCategoryGroups.find(g => g.id === 'paychecks')?.categories).toEqual(['Salary'])
   })
 
   it('treats mixed-sign categories as expenses and ignores zero-only categories in the summary', async () => {
@@ -987,21 +900,6 @@ describe('useBudget — applyConfig', () => {
   })
 })
 
-describe('useBudget — header row detection', () => {
-  it('detects header row with different casing and spacing', async () => {
-    const csv = ' Date , Category , Amount \n2025-05-01,Food,-50'
-    const { result } = await renderAndLoad()
-
-    let uploadResult: ReturnType<typeof result.current.uploadCSV>
-    act(() => {
-      uploadResult = result.current.uploadCSV('2025-05', csv)
-    })
-
-    expect(uploadResult!.ok).toBe(true)
-    expect(uploadResult!.transactions).toHaveLength(1)
-  })
-})
-
 describe('useBudget — addTransaction', () => {
   it('appends a CSV line to an existing month CSV', async () => {
     const csv = 'Date,Category,Amount\n2025-01-01,Salary,5000'
@@ -1014,26 +912,36 @@ describe('useBudget — addTransaction', () => {
 
     const { result } = await renderAndLoad()
 
-    let addResult: ReturnType<typeof result.current.addTransaction>
     act(() => {
-      addResult = result.current.addTransaction('2025-01', '2025-01-15,Food,-50,Lunch')
+      result.current.addTransaction('2025-01', '2025-01-15,Food,-50,Lunch')
     })
 
-    expect(addResult!.ok).toBe(true)
-    expect(addResult!.transactions!.length).toBeGreaterThan(1)
+    expect(result.current.store.csvs['2025-01'].csv).toBe(`${csv}\n2025-01-15,Food,-50,Lunch`)
   })
 
   it('creates a new CSV with headers when month has no existing data', async () => {
     const { result } = await renderAndLoad()
 
-    let addResult: ReturnType<typeof result.current.addTransaction>
     act(() => {
-      addResult = result.current.addTransaction('2025-03', '2025-03-01,Groceries,-80,Weekly')
+      result.current.addTransaction('2025-03', '2025-03-01,Groceries,-80,Weekly')
     })
 
-    expect(addResult!.ok).toBe(true)
-    expect(addResult!.transactions).toHaveLength(1)
-    expect(addResult!.transactions![0].category).toBe('Groceries')
+    expect(result.current.store.csvs['2025-03'].csv).toBe(
+      'Date,Category,Amount,Description\n2025-03-01,Groceries,-80,Weekly',
+    )
+    expect(result.current.store.years).toContain(2025)
+  })
+
+  it('leaves the store alone when the entry parses to no transaction', async () => {
+    const { result } = await renderAndLoad()
+    saveBudgetStore.mockClear()
+
+    act(() => {
+      result.current.addTransaction('2025-05', ',,')
+    })
+
+    expect(result.current.store.csvs['2025-05']).toBeUndefined()
+    expect(saveBudgetStore).not.toHaveBeenCalled()
   })
 })
 
@@ -1246,33 +1154,6 @@ describe('useBudget — parsedCSVs handles malformed CSV gracefully', () => {
   })
 })
 
-describe('useBudget — uploadCSV discovers new categories and adds to Others', () => {
-  it('adds new categories from uploaded CSV into the Others group', async () => {
-    const year = new Date().getFullYear()
-    const key = `${year}-01`
-    mockStore = {
-      csvs: {},
-      configs: {},
-      years: [],
-      categoryGroups: [
-        { id: 'others', name: 'Others', categories: [] },
-        { id: 'removed', name: 'Remove from Budget', categories: [] },
-      ],
-    }
-
-    const { result } = await renderAndLoad()
-    const csv = `Date,Category,Amount\n${year}-01-01,NewCat,-50`
-
-    act(() => {
-      result.current.uploadCSV(key, csv)
-    })
-
-    const groups = result.current.categoryGroups
-    const others = groups.find(g => g.id === 'others')
-    expect(others?.categories).toContain('NewCat')
-  })
-})
-
 describe('useBudget — addTransaction builds CSV for new month', () => {
   it('creates CSV with headers when no existing CSV for that month', async () => {
     const year = new Date().getFullYear()
@@ -1433,28 +1314,6 @@ describe('useBudget — deleteCategory', () => {
 /* ═══════════════════════════════════════════════════════════════
    Branch coverage: additional edge cases
    ═══════════════════════════════════════════════════════════════ */
-
-describe('useBudget — uploadCSV catch branch (line 69)', () => {
-  it('returns error message from thrown Error object', async () => {
-    // Trigger the catch branch by providing CSV that causes parseCSV to throw
-    const { result } = await renderAndLoad()
-
-    // A completely garbled CSV that has valid headers but causes a non-Error throw
-    // We need to trigger the catch(e) → e instanceof Error path
-    // Provide CSV where parseCSV throws (missing required columns after header match)
-    let uploadResult: ReturnType<typeof result.current.uploadCSV>
-    act(() => {
-      // headers look valid but data is so malformed parseCSV throws
-      uploadResult = result.current.uploadCSV('2025-05', 'Date,Category,Amount\n,,')
-    })
-
-    // The catch branch: either ok=false with error string, or ok=true with 0 txns
-    // Line 69 is the catch — if parseCSV doesn't throw for this input, we need a different approach
-    // Actually the "No valid transactions" path at line 43-44 is what we hit
-    expect(uploadResult!.ok).toBe(false)
-    expect(uploadResult!.error).toContain('No valid transactions')
-  })
-})
 
 describe('useBudget — addTransaction with existing CSV ending in newline (line 81)', () => {
   it('does not double-newline when existing CSV ends with newline', async () => {

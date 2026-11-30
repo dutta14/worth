@@ -4,7 +4,7 @@ import BudgetAggregatedView from '../budget/components/BudgetAggregatedView'
 import type { CategoryGroup } from '../budget/types'
 import { sumByCategory } from '../budget/utils/budgetTargets'
 import type { BudgetTargetsFile } from '../budget/utils/budgetTargets'
-import { buildSpendingTargetsLine } from './spendingTargetsLine'
+import { buildSpendingTargetsLine } from '../../domain/calculations/spendingTargetsLine'
 
 type Tx = { category: string; amount: number }
 

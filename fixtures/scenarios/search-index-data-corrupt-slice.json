@@ -1,0 +1,9 @@
+{
+  "name": "search.indexData leaves out a slice that cannot be read and still answers",
+  "vault": "corrupt-budget",
+  "steps": [
+    { "call": "search.indexData" },
+    { "expect": { "ok": true } },
+    { "expect": { "at": "value.categoryGroups", "equals": [] } }
+  ]
+}

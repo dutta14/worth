@@ -9,6 +9,7 @@ import {
   buildAllocationByScope,
   goalPercentages,
 } from './allocation'
+import { createAnnualReview, type AnnualReviewDeps } from './annualReview'
 import { createBudgetCalculations } from './budgetCalculations'
 import { formatBalanceCsv, parseBalanceCsv } from './balanceCsv'
 import { calculateFI } from './fiCalculations'
@@ -18,12 +19,15 @@ import { computeAcquisition, leverageRatio } from './leverage'
 import { getCheckInState, getMonthStatus } from './monthStatus'
 import { buildMonthTotals } from './netWorth'
 import { buildExpectedSchedule } from './paydown'
+import { buildSpendingTargetsLine } from './spendingTargetsLine'
 import { delta } from './savingsCalc'
 
 export interface CalculationsDeps {
   budget: BudgetStore
   transactions: TransactionsStore
   parse: ParseTransactions
+  /** The API modules the annual review reads; the parser is shared with `parse`. */
+  review: Omit<AnnualReviewDeps, 'parse'>
 }
 
 /** The calculations that are real so far; the rest arrive with the module that owns their inputs. */
@@ -52,6 +56,9 @@ export const createCalculations = (
   | 'goalMetrics'
   | 'lifecycle'
   | 'requiredMonthlySaving'
+  | 'annualReview'
+  | 'annualReviewYears'
+  | 'spendingTargetsLine'
 > => ({
   netWorth: buildMonthTotals,
   goalTotals,
@@ -72,5 +79,7 @@ export const createCalculations = (
   goalMetrics,
   lifecycle: goalLifecycle,
   requiredMonthlySaving,
+  spendingTargetsLine: buildSpendingTargetsLine,
   ...createBudgetCalculations(deps),
+  ...createAnnualReview({ ...deps.review, parse: deps.parse }),
 })

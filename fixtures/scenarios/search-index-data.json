@@ -1,0 +1,12 @@
+{
+  "name": "search.indexData gathers goals, accounts, budget categories, tax items and allocation ratios",
+  "vault": "legacy-v0",
+  "steps": [
+    { "call": "search.indexData" },
+    { "expect": { "ok": true } },
+    { "expect": { "at": "value.accounts", "minLength": 1 } },
+    { "expect": { "at": "value.goals", "minLength": 1 } },
+    { "expect": { "at": "value.categoryGroups", "minLength": 1 } },
+    { "expect": { "at": "value.taxTemplates", "minLength": 1 } }
+  ]
+}

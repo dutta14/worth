@@ -1,7 +1,8 @@
 import type { GrowthSettings } from '../hooks/useGrowthSettings'
 import type { CategoryGroup, Transaction } from '../pages/budget/types'
 import type { Account, BalanceEntry } from '../pages/data/types'
-import type { AnnualReview, ReviewInputs } from '../pages/review/types'
+import type { AnnualReview } from '../pages/review/types'
+import type { ReviewInputs } from '../domain/calculations/review/types'
 import { makeAccount, makeTransaction } from './factories'
 
 /** 2026-11-08, the date the spec's worked examples assume. */

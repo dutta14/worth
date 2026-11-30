@@ -1,0 +1,23 @@
+{
+  "name": "calculations.annualReview builds a past year from balances and budget transactions, and years lists the data years",
+  "vault": "legacy-v0",
+  "steps": [
+    { "call": "calculations.annualReview", "args": [2025] },
+    { "expect": { "ok": true } },
+    { "expect": { "at": "value.year", "equals": 2025 } },
+    { "expect": { "at": "value.status", "equals": "complete" } },
+    { "expect": { "at": "value.netWorth.start.month", "equals": "2024-12" } },
+    { "expect": { "at": "value.netWorth.end.total", "equals": 1080069 } },
+    { "expect": { "at": "value.netWorth.change", "equals": 136332 } },
+    { "expect": { "at": "value.cashflow.source", "equals": "budget" } },
+    { "expect": { "at": "value.cashflow.income", "equals": 108565 } },
+    { "expect": { "at": "value.cashflow.expenses", "equals": 37281 } },
+    { "call": "calculations.annualReview", "args": [1990] },
+    { "expect": { "ok": true } },
+    { "expect": { "at": "value.status", "equals": "empty" } },
+    { "call": "calculations.annualReviewYears" },
+    { "expect": { "ok": true } },
+    { "expect": { "at": "value.defaultYear", "equals": 2025 } },
+    { "expect": { "at": "value.years", "minLength": 11 } }
+  ]
+}

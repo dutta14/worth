@@ -39,7 +39,7 @@ vi.mock('../utils/handlePersistence', () => ({
   clearHandle: clearHandleMock,
 }))
 
-vi.mock('../pages/settings/demoMode', () => ({
+vi.mock('../app/seedDemo', () => ({
   seedDemoData: seedDemoDataMock,
 }))
 
