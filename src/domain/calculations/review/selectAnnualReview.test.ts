@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { makeGoal } from '../../../test/factories'
 import { balancesFor, makeAccounts, makeInputs, TODAY, yearOfTransactions } from '../../../test/reviewFixtures'
-import { getFiTarget } from '../../goal/utils/goalCalculations'
+import { getFiTarget } from '../goalCalculations'
 import { selectAnnualReview } from './selectAnnualReview'
 
-vi.mock('../../goal/utils/goalCalculations', () => ({ getFiTarget: vi.fn(() => 0) }))
+vi.mock('../goalCalculations', () => ({ getFiTarget: vi.fn(() => 0) }))
 
 beforeEach(() => {
   vi.mocked(getFiTarget).mockReturnValue(0)

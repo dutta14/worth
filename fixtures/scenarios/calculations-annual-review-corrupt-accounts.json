@@ -1,0 +1,10 @@
+{
+  "name": "calculations.annualReview fails instead of reviewing an empty folder when accounts.json is corrupt",
+  "vault": "corrupt-accounts",
+  "steps": [
+    { "call": "calculations.annualReview", "args": [2025] },
+    { "expect": { "ok": false, "code": "Corrupt" } },
+    { "call": "calculations.annualReviewYears" },
+    { "expect": { "ok": false, "code": "Corrupt" } }
+  ]
+}

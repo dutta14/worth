@@ -158,19 +158,24 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
   }
 
   const growthSettings = createGrowthSettings(growthPreferences(prefs))
+  const profile = createProfileApi(profileStore)
+  const accounts = createAccountsApi(accountsStore)
+  const balances = createBalancesApi(balancesStore)
+  const goals = createGoalsApi({ store: goalsStore, ids, clock })
+  const savingsOverrides = createValueApi(savingsOverridesStore, 'tools', validateSavingsOverrides)
   return {
-    profile: createProfileApi(profileStore),
-    accounts: createAccountsApi(accountsStore),
-    balances: createBalancesApi(balancesStore),
+    profile,
+    accounts,
+    balances,
     transactions: createTransactionsApi(transactionsStore),
     // The budget module is whole now: the import, the rules and mergeCategories are in the Domain.
     budget: budgetApi,
-    goals: createGoalsApi({ store: goalsStore, ids, clock }),
+    goals,
     taxes: createTaxesApi({ store: taxesStore, ids, clock }),
     tools: {
       growthSettings,
       fiSimulations: createValueApi(fiSimulationsStore, 'tools', validateFiSimulations),
-      savingsOverrides: createValueApi(savingsOverridesStore, 'tools', validateSavingsOverrides),
+      savingsOverrides,
       leverage: createValueApi(leverageStore, 'tools'),
       paydownLoans: { ...createValueApi(paydownLoansStore, 'tools'), newId: () => ids.numeric() },
       allocationRatios: { ...createValueApi(allocationRatiosStore, 'tools'), newId: () => ids.unique() },
@@ -182,6 +187,15 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
         budget: { ...budgetStore, loadConfig: () => budgetApi.getConfig() },
         transactions: transactionsStore,
         parse: csv => parseCSV(csv),
+        review: {
+          accounts,
+          balances,
+          goals,
+          profile,
+          budget: budgetApi,
+          tools: { savingsOverrides, growthSettings },
+          clock,
+        },
       }),
     ),
     search: notMigrated('search'),

@@ -1,4 +1,4 @@
-import type { ReviewInputs } from '../types'
+import type { ReviewInputs } from './types'
 
 const hasManualData = (log: object | undefined): boolean =>
   log !== undefined && Object.values(log).some(v => typeof v === 'number' && Number.isFinite(v))

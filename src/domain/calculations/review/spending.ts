@@ -1,8 +1,9 @@
-import { getExpenseGroups } from '../../budget/utils/budgetStorage'
-import type { CategoryGroup, Transaction } from '../../budget/types'
-import type { GroupSpend, SpendingReview } from '../types'
+import type { CategoryGroup } from '../../../api/modules/budget'
+import type { GroupSpend, SpendingReview } from '../../../api/modules/calculations'
+import { getExpenseGroups } from '../../modules/budget/groups'
+import { roundCents } from '../math'
 import { classifyCategories, REMOVED_GROUP_ID } from './cashflow'
-import { roundCents } from './math'
+import type { ReviewTransaction } from './types'
 
 export const UNCATEGORIZED_CATEGORY = 'Uncategorized'
 const UNCATEGORIZED_GROUP_ID = 'uncategorized'
@@ -15,7 +16,7 @@ const TOP_GROUP_COUNT = 5
  */
 export function rankGroups(
   months: string[],
-  transactionsByMonth: Record<string, Transaction[]>,
+  transactionsByMonth: Record<string, ReviewTransaction[]>,
   categoryGroups: CategoryGroup[],
 ): SpendingReview {
   const { removed, income } = classifyCategories(categoryGroups)

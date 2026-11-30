@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
 import { makeGoal, makeGwGoal } from '../../../test/factories'
 import { balancesFor, GROWTH, makeAccounts } from '../../../test/reviewFixtures'
-import { getFiTarget } from '../../goal/utils/goalCalculations'
-import { getGwTarget } from '../../goal/utils/goalMath'
-import type { NetWorthAnchor } from '../types'
+import { getFiTarget } from '../goalCalculations'
+import { getGwTarget } from '../goalMath'
+import type { NetWorthAnchor } from '../../../api/modules/calculations'
 import { snapshotGoals } from './goals'
 
 const anchor = (month: string | null, status: NetWorthAnchor['status'] = 'exact'): NetWorthAnchor => ({

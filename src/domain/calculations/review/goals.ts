@@ -1,13 +1,14 @@
-import type { FinancialGoal, GwGoal } from '../../../types'
-import type { GrowthSettings } from '../../../hooks/useGrowthSettings'
-import { getFiTarget } from '../../goal/utils/goalCalculations'
-import { getGwTarget } from '../../goal/utils/goalMath'
-import type { Account, BalanceEntry } from '../../data/types'
-import type { GoalSnapshot, NetWorthAnchor } from '../types'
-import { roundCents } from './math'
+import type { Account } from '../../../api/modules/accounts'
+import type { Balance } from '../../../api/modules/balances'
+import type { GoalSnapshot, NetWorthAnchor } from '../../../api/modules/calculations'
+import type { FinancialGoal, GwGoal } from '../../../api/modules/goals'
+import type { GrowthSettings } from '../../../api/modules/tools'
+import { getFiTarget } from '../goalCalculations'
+import { getGwTarget } from '../goalMath'
+import { roundCents } from '../math'
 
 /** Sum of a goal type's balances in a month, active or not, so a past snapshot does not depend on today's status. */
-function goalBalanceAt(month: string, accounts: Account[], balances: BalanceEntry[], goalType: 'fi' | 'gw'): number {
+function goalBalanceAt(month: string, accounts: Account[], balances: Balance[], goalType: 'fi' | 'gw'): number {
   const ids = new Set(accounts.filter(a => a.goalType === goalType).map(a => a.id))
   const byAccount = new Map<number, number>()
   for (const b of balances) if (b.month === month && ids.has(b.accountId)) byAccount.set(b.accountId, b.balance)
@@ -45,7 +46,7 @@ export function snapshotGoals(
   profileBirthday: string,
   growth: GrowthSettings,
   accounts: Account[],
-  balances: BalanceEntry[],
+  balances: Balance[],
   start: NetWorthAnchor,
   end: NetWorthAnchor,
   gwGoals: GwGoal[] = [],
