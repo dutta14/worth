@@ -1,9 +1,9 @@
 import type { BudgetStore } from '../types'
-import { parseCSV as parseCSVRows, serializeCSV } from '../../../utils/csvUtils'
+import { parseCSV as parseCSVRows } from '../../../utils/csvUtils'
 import type { FileStore } from '../../../utils/fileStoreTypes'
 import { monthCsvPath, saveMonths, SaveMonthsError } from '../utils/budgetStorage'
 import { addDiscoveredCategories } from '../utils/categoryDiscovery'
-import { appendRowsToMonthCsv, replaceMonthCsv } from '../../../app/importRules'
+import { appendRowsToMonthCsv, canUndoImport, normalizeCsv, replaceMonthCsv } from '../../../app/importRules'
 import { noopPreImportSnapshot, type PreImportSnapshot } from './importStorage'
 import type { ImportPlan } from './types'
 import type { UndoRecord, UndoResult } from '../../../api/modules/budget'
@@ -44,7 +44,7 @@ export interface ExecuteImportArgs {
 }
 
 /** Month text as a reload would produce it, so it can be compared with the in-memory store. */
-export const normalizeCsv = (text: string): string => serializeCSV(parseCSVRows(text))
+export { canUndoImport, normalizeCsv }
 
 const yearOf = (monthKey: string): number => parseInt(monthKey.split('-')[0], 10)
 
@@ -141,14 +141,6 @@ export async function executeImport({
     },
     store: discovered.store,
   }
-}
-
-/** Undo is offered only while every touched month still holds exactly what the import wrote. */
-export function canUndoImport(record: UndoRecord, store: BudgetStore): boolean {
-  return Object.entries(record.months).every(([month, { after }]) => {
-    const current = store.csvs[month]?.csv
-    return current !== undefined && normalizeCsv(current) === after
-  })
 }
 
 /** Puts the touched months back, removes the categories and years the import added, and writes the result. */
