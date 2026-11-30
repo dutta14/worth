@@ -37,7 +37,7 @@ const { mockEnterDemo, mockExitDemo, memoryStore } = vi.hoisted(() => ({
   memoryStore: { current: null as unknown },
 }))
 
-vi.mock('./contexts/FileStoreContext', async () => {
+vi.mock('./app/VaultContext', async () => {
   const { MemoryFileStore } = await import('./data/storage/adapters/memory')
   const fileStore = new MemoryFileStore()
   memoryStore.current = fileStore
@@ -45,16 +45,17 @@ vi.mock('./contexts/FileStoreContext', async () => {
     fileStore,
     isReady: true,
     folderName: 'test-folder',
+    safetyEnabled: false,
     disconnect: vi.fn(),
     pickFolder: vi.fn(),
     enterDemo: mockEnterDemo,
     exitDemo: mockExitDemo,
   }
   return {
-    FileStoreProvider: ({ children }: { children: React.ReactNode }) => children,
-    useFileStore: () => value,
+    VaultProvider: ({ children }: { children: React.ReactNode }) => children,
+    useVault: () => value,
     isDemoActive: () => localStorage.getItem('_demoMode') === '1',
-    FileStoreContext: { Provider: ({ children }: { children: React.ReactNode }) => children },
+    VaultContext: { Provider: ({ children }: { children: React.ReactNode }) => children },
   }
 })
 

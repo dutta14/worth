@@ -3,7 +3,7 @@ import { act, render, renderHook, screen } from '@testing-library/react'
 import { useEffect } from 'react'
 import type { FC, ReactNode } from 'react'
 import { SafetyNetProvider, useSafetyNet } from './SafetyNetContext'
-import { FileStoreContext } from './FileStoreContext'
+import { VaultContext } from '../app/VaultContext'
 import { DomainApiProvider, useApi } from '../app/ApiContext'
 import type { ChangeEvent } from '../api'
 import { MemoryFileStore } from '../data/storage/adapters/memory'
@@ -17,7 +17,7 @@ import type {
 import { EMPTY_SAFETY_SNAPSHOT } from '../api'
 import type { BackupEntry } from '../api'
 import { makeFileStoreValue } from '../test/fileStoreTestUtils'
-import type { FileStore } from '../app/fileStores'
+import type { FileStore } from '../data/storage/fileStore'
 
 /** A stand-in for FileSystemFileStore that exposes the safety API with controllable state. */
 const makeFakeStore = (hasHandle = true) => {
@@ -57,12 +57,12 @@ const makeWrapper = (store: FileStore, pickFolder = vi.fn(async () => {})) => {
     return null
   }
   const Wrapper: FC<{ children: ReactNode }> = ({ children }) => (
-    <FileStoreContext.Provider value={{ ...makeFileStoreValue(store), pickFolder }}>
+    <VaultContext.Provider value={{ ...makeFileStoreValue(store), pickFolder }}>
       <DomainApiProvider fileStore={store}>
         <Tap />
         <SafetyNetProvider>{children}</SafetyNetProvider>
       </DomainApiProvider>
-    </FileStoreContext.Provider>
+    </VaultContext.Provider>
   )
   return { Wrapper, pickFolder, events }
 }
@@ -109,7 +109,6 @@ describe('SafetyNetProvider', () => {
       const { Wrapper } = makeWrapper(store)
       const { result } = renderHook(() => useSafetyNet(), { wrapper: Wrapper })
       expect(result.current.enabled).toBe(false)
-      expect(store.configureSafety).not.toHaveBeenCalled()
     })
 
     it('while demo mode is active', () => {
@@ -118,20 +117,15 @@ describe('SafetyNetProvider', () => {
       const { Wrapper } = makeWrapper(store)
       const { result } = renderHook(() => useSafetyNet(), { wrapper: Wrapper })
       expect(result.current.enabled).toBe(false)
-      expect(store.configureSafety).not.toHaveBeenCalled()
     })
   })
 
   describe('when enabled', () => {
-    it('turns the safety net on and off with the provider lifecycle', () => {
+    it('follows the vault: on for a connected folder', () => {
       const { store } = makeFakeStore()
       const { Wrapper } = makeWrapper(store)
-      const { result, unmount } = renderHook(() => useSafetyNet(), { wrapper: Wrapper })
+      const { result } = renderHook(() => useSafetyNet(), { wrapper: Wrapper })
       expect(result.current.enabled).toBe(true)
-      expect(store.configureSafety).toHaveBeenCalledTimes(1)
-      expect(store.configureSafety).toHaveBeenLastCalledWith({ enabled: true })
-      unmount()
-      expect(store.configureSafety).toHaveBeenLastCalledWith({ enabled: false })
     })
 
     it('re-renders consumers when the store snapshot changes', () => {

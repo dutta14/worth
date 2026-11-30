@@ -15,7 +15,7 @@ const Taxes = lazy(() => import('./pages/taxes/Taxes'))
 const Guide = lazy(() => import('./pages/guide/Guide'))
 import { DataProvider } from './contexts/DataContext'
 import { SettingsProvider, useSettings } from './contexts/SettingsContext'
-import { FileStoreProvider, useFileStore, isDemoActive } from './contexts/FileStoreContext'
+import { VaultProvider, useVault, isDemoActive } from './app/VaultContext'
 import { GoalsProvider, useGoals } from './contexts/GoalsContext'
 import { LayoutProvider, useLayout } from './contexts/LayoutContext'
 import { FlagProvider } from './flags/FlagContext'
@@ -37,16 +37,16 @@ import { DomainApiProvider } from './app/ApiContext'
 /*
  * Provider dependency order (outermost → innermost):
  *
- * FileStoreProvider – owns the connected data folder; everything that reads
+ * VaultProvider – owns the connected data folder; everything that reads
  *   or writes user data depends on it.
  *
  * Tier 1 – independent (no context dependencies):
  *   SettingsProvider, LayoutProvider
  *
- * (FileStoreGate blocks Tier 2 until a folder is connected, then mounts
- * DomainApiProvider, which composes the Domain API from the FileStore)
+ * (VaultGate blocks Tier 2 until a folder is connected, then mounts
+ * DomainApiProvider, which composes the Domain API over the vault)
  *
- * Tier 2 – need a ready FileStore:
+ * Tier 2 – need a ready vault:
  *   GoalsProvider (uses useProfile hook, not a context)
  *   DataProvider
  *   FlagProvider
@@ -61,7 +61,7 @@ const AppShell: FC = () => {
   const location = useLocation()
   const { setDarkMode } = useSettings()
   const { pendingDelete, handleUndoDelete, dismissPendingDelete } = useGoals()
-  const { enterDemo, exitDemo } = useFileStore()
+  const { enterDemo, exitDemo } = useVault()
   const { sidebarOpen, setSidebarOpen, isMobile, isNarrow, searchOpen, setSearchOpen, setSettingsOpenSection } =
     useLayout()
   const searchIndexData = useSearchIndexData(searchOpen)
@@ -279,8 +279,8 @@ const AppShell: FC = () => {
     </div>
   )
 }
-const FileStoreGate: FC = () => {
-  const { isReady, fileStore } = useFileStore()
+const VaultGate: FC = () => {
+  const { isReady, fileStore } = useVault()
 
   if (!isReady) return <FolderPicker />
 
@@ -295,11 +295,11 @@ const FileStoreGate: FC = () => {
 
 const App: FC = () => (
   <ErrorBoundary variant="page">
-    <FileStoreProvider>
+    <VaultProvider>
       <OuterProviders>
-        <FileStoreGate />
+        <VaultGate />
       </OuterProviders>
-    </FileStoreProvider>
+    </VaultProvider>
   </ErrorBoundary>
 )
 export default App

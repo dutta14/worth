@@ -22,8 +22,8 @@ vi.mock('../../budget/utils/csvParser', () => ({
   buildMonthKey: vi.fn((year: number, month: number) => `${year}-${String(month + 1).padStart(2, '0')}`),
 }))
 
-vi.mock('../../../contexts/FileStoreContext', () => ({
-  useFileStore: vi.fn(() => ({
+vi.mock('../../../app/VaultContext', () => ({
+  useVault: vi.fn(() => ({
     fileStore: stableFileStore,
     isReady: true,
     folderName: 'test',

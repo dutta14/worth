@@ -1,9 +1,9 @@
 import { FC, useState } from 'react'
-import { isDemoActive, useFileStore } from '../../../contexts/FileStoreContext'
+import { isDemoActive, useVault } from '../../../app/VaultContext'
 import { usePreferenceStore } from '../../../app/ApiContext'
 
 const LabsPane: FC = () => {
-  const { enterDemo, exitDemo } = useFileStore()
+  const { enterDemo, exitDemo } = useVault()
   const preferences = usePreferenceStore()
   const [labPdfToCsv, setLabPdfToCsv] = useState(() => preferences.get('lab-pdf-to-csv', '0') === '1')
   const [demoActive] = useState(isDemoActive)

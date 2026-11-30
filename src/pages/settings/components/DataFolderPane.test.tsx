@@ -9,8 +9,8 @@ const { mockPickFolder, mockDisconnect, storeState } = vi.hoisted(() => ({
   storeState: { folderName: 'Household', isReady: true },
 }))
 
-vi.mock('../../../contexts/FileStoreContext', () => ({
-  useFileStore: () => ({
+vi.mock('../../../app/VaultContext', () => ({
+  useVault: () => ({
     folderName: storeState.folderName,
     isReady: storeState.isReady,
     pickFolder: mockPickFolder,

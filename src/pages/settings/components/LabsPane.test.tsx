@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { FileStoreContext } from '../../../contexts/FileStoreContext'
+import { VaultContext } from '../../../app/VaultContext'
 import { makeFileStoreValue } from '../../../test/fileStoreTestUtils'
 import { MemoryFileStore } from '../../../data/storage/adapters/memory'
 
@@ -25,13 +25,11 @@ const mockExitDemo = vi.fn()
 const renderPane = (preferences?: PreferenceStore) => {
   const store = new MemoryFileStore()
   return render(
-    <FileStoreContext.Provider
-      value={{ ...makeFileStoreValue(store), enterDemo: mockEnterDemo, exitDemo: mockExitDemo }}
-    >
+    <VaultContext.Provider value={{ ...makeFileStoreValue(store), enterDemo: mockEnterDemo, exitDemo: mockExitDemo }}>
       <DomainApiProvider fileStore={store} preferences={preferences}>
         <LabsPane />
       </DomainApiProvider>
-    </FileStoreContext.Provider>,
+    </VaultContext.Provider>,
   )
 }
 

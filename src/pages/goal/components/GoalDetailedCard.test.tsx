@@ -27,8 +27,8 @@ const { stableFileStore } = vi.hoisted(() => {
   return { stableFileStore: { readJSON: r, writeJSON: w, subscribe: vi.fn(() => () => {}) } }
 })
 
-vi.mock('../../../contexts/FileStoreContext', () => ({
-  useFileStore: vi.fn(() => ({
+vi.mock('../../../app/VaultContext', () => ({
+  useVault: vi.fn(() => ({
     fileStore: stableFileStore,
     isReady: true,
     folderName: 'test',

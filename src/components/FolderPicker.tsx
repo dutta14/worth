@@ -1,5 +1,5 @@
 import { FC, useCallback, useState } from 'react'
-import { useFileStore } from '../contexts/FileStoreContext'
+import { useVault } from '../app/VaultContext'
 import '../styles/FolderPicker.css'
 
 const FolderIcon: FC = () => (
@@ -22,7 +22,7 @@ const FolderIcon: FC = () => (
 const isSupported = (): boolean => typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function'
 
 const FolderPicker: FC = () => {
-  const { pickFolder, enterDemo } = useFileStore()
+  const { pickFolder, enterDemo } = useVault()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const supported = isSupported()

@@ -27,8 +27,8 @@ vi.mock('../contexts/DataContext', () => ({
   }),
 }))
 
-vi.mock('../contexts/FileStoreContext', () => ({
-  useFileStore: () => ({
+vi.mock('../app/VaultContext', () => ({
+  useVault: () => ({
     fileStore: {
       readJSON: mockReadJSON,
       writeJSON: mockWriteJSON,
