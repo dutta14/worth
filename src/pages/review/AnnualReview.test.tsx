@@ -505,7 +505,7 @@ describe('AnnualReview error state', () => {
       failing && dir === 'balances' ? Promise.reject(new Error('disk gone')) : listFiles(dir, ...rest),
     )
     act(() => {
-      window.dispatchEvent(new Event('budget-changed'))
+      store.announce('budget/categories.json')
     })
 
     const alert = await screen.findByRole('alert')
