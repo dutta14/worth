@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "years": [2025],
+  "categoryGroups": [
+    { "id": "food", "name": "Food", "categories": ["Groceries"] },
+    { "id": "salary", "name": "Salary", "categories": ["Paycheck"], "type": "income" }
+  ],
+  "incomeCategoryGroups": [
+    { "id": "salary", "name": "", "categories": ["Bonus"] },
+    { "id": "commissions", "name": "Commissions", "categories": ["Commission"] }
+  ]
+}

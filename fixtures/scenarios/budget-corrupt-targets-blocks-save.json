@@ -1,0 +1,11 @@
+{
+  "name": "an unreadable targets file answers Corrupt, blocks the save and is left alone",
+  "vault": "corrupt-targets",
+  "steps": [
+    { "call": "budget.getTargets" },
+    { "expect": { "ok": false, "code": "Corrupt" } },
+    { "call": "budget.saveTargets", "args": [{ "version": 1, "groups": {} }] },
+    { "expect": { "ok": false, "code": "Corrupt" } },
+    { "expectFiles": { "present": ["budget/targets.json"] } }
+  ]
+}
