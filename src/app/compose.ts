@@ -37,13 +37,7 @@ import { createGrowthSettings, GROWTH_SETTINGS_KEY } from '../domain/modules/too
 import { createValueApi, validateFiSimulations, validateSavingsOverrides } from '../domain/modules/tools/valueApi'
 import type { FileStore } from '../utils/fileStoreTypes'
 import type { PreferenceStore } from '../platform/preferenceStore'
-import {
-  announceToLegacyBudget,
-  LEGACY_BUDGET_MODULES,
-  watchLegacyBudgetChanged,
-  watchLegacyBudgetConfig,
-  watchLegacyDataChanged,
-} from './legacyEvents'
+import { LEGACY_BUDGET_MODULES, watchLegacyBudgetChanged, watchLegacyDataChanged } from './legacyEvents'
 
 export interface ComposeDeps {
   fileStore: FileStore
@@ -111,9 +105,6 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
     },
   })
   const budgetApi = createBudgetApi({ budget: budgetStore, transactions: transactionsStore, clock })
-  // TODO(M6.D): the import tools and the annual review listen for 'budget-changed' without subscribing to the API.
-  announceToLegacyBudget(feed)
-
   // Files are watched only while someone listens, so an idle API holds no store subscriptions.
   interface Watcher {
     /**
@@ -137,10 +128,9 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
       () => watchLegacyDataChanged(emit),
     ].map((watch): Watcher => ({ watch })),
     { modules: ['budget'], watch: budgetStore.watch },
-    // TODO(M6.D): the legacy budget watchers go with the last window-event users; they stay out of the way of other
-    // modules' subscribers.
+    // TODO(M9): the window event 'budget-changed' stays a safety net (see legacyEvents); it stays out of the way of
+    // other modules' subscribers.
     { modules: LEGACY_BUDGET_MODULES, watch: () => watchLegacyBudgetChanged(emit) },
-    { modules: LEGACY_BUDGET_MODULES, watch: () => watchLegacyBudgetConfig(storage, emit) },
   ]
   const running = watchers.map(() => ({ count: 0, stop: () => {} }))
   const retain = (filter?: ChangeFilter): (() => void) => {

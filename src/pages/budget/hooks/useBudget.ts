@@ -103,43 +103,6 @@ export function useBudget() {
     }
   }, [selectedYear, store.years, persist, loaded])
 
-  const uploadCSV = useCallback(
-    (
-      monthKey: string,
-      csvText: string,
-    ): { ok: boolean; error?: string; transactions?: Transaction[]; newCategories?: string[] } => {
-      try {
-        const transactions = parseCSV(csvText)
-        if (transactions.length === 0) {
-          return { ok: false, error: 'No valid transactions found. Check CSV format.' }
-        }
-        // Pure in-memory update (disk write happens via persist → saveBudgetStore)
-        const year = parseInt(monthKey.split('-')[0], 10)
-        let next: BudgetStore = {
-          ...storeRef.current,
-          csvs: {
-            ...storeRef.current.csvs,
-            [monthKey]: { month: monthKey, csv: csvText, uploadedAt: '' },
-          },
-          years: storeRef.current.years.includes(year)
-            ? storeRef.current.years
-            : [...storeRef.current.years, year].sort((a, b) => a - b),
-        }
-
-        // Discover new categories and add them to the right "Others" group if not already grouped
-        const discovered = addDiscoveredCategories(next, transactions)
-        next = discovered.store
-        const newCategories = discovered.newCategories
-
-        persist(next)
-        return { ok: true, transactions, newCategories }
-      } catch (e) {
-        return { ok: false, error: e instanceof Error ? e.message : 'Failed to parse CSV' }
-      }
-    },
-    [persist],
-  )
-
   /**
    * Applies an import plan. Unlike `persist`, every write is awaited and failures are returned, so the wizard
    * never reports success for data that was not saved. Only the touched months and categories.json are written.
@@ -177,20 +140,29 @@ export function useBudget() {
     [api],
   )
 
+  /** Adds one manual entry to its month; categories the groups do not know yet land in "Others". */
   const addTransaction = useCallback(
     (monthKey: string, csvLine: string) => {
       const current = storeRef.current
       const existing = current.csvs[monthKey]
-      let updatedCsv: string
+      let csv: string
       if (existing) {
         const base = existing.csv.endsWith('\n') ? existing.csv : existing.csv + '\n'
-        updatedCsv = base + csvLine
+        csv = base + csvLine
       } else {
-        updatedCsv = 'Date,Category,Amount,Description\n' + csvLine
+        csv = 'Date,Category,Amount,Description\n' + csvLine
       }
-      return uploadCSV(monthKey, updatedCsv)
+      const transactions = parseCSV(csv)
+      if (transactions.length === 0) return
+      const year = parseInt(monthKey.split('-')[0], 10)
+      const withMonth: BudgetStore = {
+        ...current,
+        csvs: { ...current.csvs, [monthKey]: { month: monthKey, csv, uploadedAt: '' } },
+        years: current.years.includes(year) ? current.years : [...current.years, year].sort((a, b) => a - b),
+      }
+      persist(addDiscoveredCategories(withMonth, transactions).store)
     },
-    [uploadCSV],
+    [persist],
   )
 
   const removeCSV = useCallback(
@@ -393,45 +365,27 @@ export function useBudget() {
     return getGlobalCategoryGroups(store)
   }, [store])
 
+  // Income categories that no group holds yet show under "Others"; reading never writes, the next save keeps them.
   const incomeCategoryGroups = useMemo((): CategoryGroup[] => {
-    return getIncomeGroups(store.categoryGroups || [])
-  }, [store])
-
-  // Migrate: seed existing income categories into income-others if not already grouped
-  useEffect(() => {
-    // Classify: any month with negative value = expense, purely positive = income
-    const catHasNegative = new Map<string, boolean>()
-    const catHasPositive = new Map<string, boolean>()
+    const groups = getIncomeGroups(store.categoryGroups || [])
+    // Any month with a negative value makes a category an expense, purely positive ones are income
+    const hasNegative = new Set<string>()
+    const hasPositive = new Set<string>()
     Object.values(yearTransactions).forEach(txs =>
       txs.forEach(t => {
-        if (t.amount < 0) catHasNegative.set(t.category, true)
-        if (t.amount > 0) catHasPositive.set(t.category, true)
+        if (t.amount < 0) hasNegative.add(t.category)
+        if (t.amount > 0) hasPositive.add(t.category)
       }),
     )
-    const allIncomeCats = new Set<string>()
-    catHasPositive.forEach((_, cat) => {
-      if (!catHasNegative.get(cat)) allIncomeCats.add(cat)
-    })
-
-    const alreadyGrouped = new Set(incomeCategoryGroups.flatMap(g => g.categories))
-    const missing = [...allIncomeCats].filter(c => !alreadyGrouped.has(c))
-
-    if (missing.length > 0) {
-      const updatedIncomeGroups = incomeCategoryGroups.map(g =>
-        g.id === INCOME_OTHERS_GROUP_ID
-          ? { ...g, categories: [...g.categories, ...missing], type: 'income' as const }
-          : g,
-      )
-      persist(
-        updateGlobalCategoryGroups(
-          storeRef.current,
-          mergeGroupsByType(storeRef.current.categoryGroups || [], updatedIncomeGroups, 'income'),
-        ),
-      )
-    }
-    // Only run when yearTransactions changes (on year switch or CSV upload)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [yearTransactions])
+    const grouped = new Set(groups.flatMap(g => g.categories))
+    const missing = [...hasPositive].filter(category => !hasNegative.has(category) && !grouped.has(category))
+    if (missing.length === 0) return groups
+    return groups.map(g =>
+      g.id === INCOME_OTHERS_GROUP_ID
+        ? { ...g, categories: [...g.categories, ...missing], type: 'income' as const }
+        : g,
+    )
+  }, [store, yearTransactions])
 
   // Categories in the "Remove from Budget" group
   const removedCategories = useMemo((): Set<string> => {
@@ -542,7 +496,6 @@ export function useBudget() {
     setViewMode,
     spreadsheetMode,
     setSpreadsheetMode,
-    uploadCSV,
     commitImport,
     undoImport,
     removeCSV,

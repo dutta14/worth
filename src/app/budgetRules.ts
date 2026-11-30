@@ -16,7 +16,6 @@ export {
   getIncomeGroups,
   migrateToGlobalGroups,
   normalizeGroups,
-  renameBudgetMonth,
   updateGlobalCategoryGroups,
 } from '../domain/modules/budget/groups'
 export {
@@ -24,6 +23,7 @@ export {
   OTHERS_GROUP_ID,
   REMOVED_GROUP_ID,
   addCategoriesToGroup,
+  addDiscoveredCategories,
   discoverCategories,
   mergeGroupsByType,
 } from '../domain/modules/budget/discovery'

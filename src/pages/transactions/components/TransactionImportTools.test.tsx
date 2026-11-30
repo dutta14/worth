@@ -126,18 +126,14 @@ describe('TransactionImportTools', () => {
       await screen.findByRole('heading', { name: 'Apply rules to 1 uncategorized transaction?' }),
     ).toBeInTheDocument()
 
-    const changed = vi.fn()
-    window.addEventListener('budget-changed', changed)
     await user.click(screen.getByRole('button', { name: 'Apply rules' }))
     expect(await screen.findByRole('heading', { name: 'Rules applied' })).toBeInTheDocument()
     expect(await categoriesIn(store)).toEqual(['Dining', 'Uncategorized', 'Dining'])
     expect(onInvalidate).toHaveBeenCalled()
-    expect(changed).toHaveBeenCalled()
 
     await user.click(await screen.findByRole('button', { name: 'Undo' }))
     expect(await screen.findByRole('heading', { name: 'Undone' })).toBeInTheDocument()
     expect(await categoriesIn(store)).toEqual(['Uncategorized', 'Uncategorized', 'Dining'])
-    window.removeEventListener('budget-changed', changed)
   })
 
   it('says nothing matches when there are no rules', async () => {

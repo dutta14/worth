@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { emptyStore } from '../../../test/importHelpers'
-import { addDiscoveredCategories, discoverCategories } from './categoryDiscovery'
+import { addDiscoveredCategories, discoverCategories } from './discovery'
 
 const groups = emptyStore().categoryGroups ?? []
 
