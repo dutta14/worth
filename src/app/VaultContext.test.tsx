@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { ReactNode, useState } from 'react'
+import { ReactNode, useEffect, useState } from 'react'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -213,6 +213,32 @@ describe('VaultContext', () => {
       expect(fsConfigureSafetyMock).toHaveBeenLastCalledWith({ enabled: true })
       unmount()
       expect(fsConfigureSafetyMock).toHaveBeenLastCalledWith({ enabled: false })
+    })
+
+    it('is already on when the first screen of a connected folder runs its effects', async () => {
+      const user = userEvent.setup()
+      pickVaultRootMock.mockResolvedValueOnce({ name: 'Finance Root' } as FileSystemDirectoryHandle)
+      let switchCallsSeenByScreen = -1
+      // A child effect runs before the provider's own effects. A production build has no StrictMode replay to cover
+      // for a switch that is only flipped there, and a corrupt file read on mount would then go unnoticed.
+      const Screen = () => {
+        const { isReady } = useVault()
+        useEffect(() => {
+          if (isReady) switchCallsSeenByScreen = fsConfigureSafetyMock.mock.calls.length
+        }, [isReady])
+        return null
+      }
+      renderProvider(
+        <>
+          <Consumer />
+          <Screen />
+        </>,
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Pick' }))
+
+      await waitFor(() => expect(screen.getByTestId('ready')).toHaveTextContent('true'))
+      expect(switchCallsSeenByScreen).toBe(1)
     })
 
     it('stays off before a folder is connected and in demo mode', async () => {

@@ -47,7 +47,7 @@ const isE2eMode = (): boolean => {
 }
 
 /** A store over the user's folder, with the data safety net in front of it. It has no folder until `init`. */
-const createFolderFileStore = (): FileStore => new GuardedFileStore(new BrowserFolderAdapter())
+const createFolderFileStore = (): GuardedFileStore => new GuardedFileStore(new BrowserFolderAdapter())
 
 /** The vault that is on offer when no folder is connected: nothing in it, and nothing is saved. */
 const createMemoryFileStore = (): MemoryAdapter => new MemoryAdapter()
@@ -119,6 +119,9 @@ export const VaultProvider: FC<{ children: ReactNode }> = ({ children }) => {
   const connect = useCallback(async (handle: VaultRoot) => {
     const store = createFolderFileStore()
     await store.init(handle)
+    // On before any screen mounts: the first read of a corrupt file must already run through the safety net. The
+    // effect below only runs after the children's effects, which in a production build (no StrictMode replay) is too late.
+    if (!isDemoActive()) store.configureSafety({ enabled: true })
     setFileStore(store)
     setFolderName(handle.name)
     setIsReady(true)
