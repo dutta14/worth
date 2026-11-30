@@ -1,6 +1,6 @@
 /*
- * Every path in the vault, in one place (design 10.1). Nothing reads these yet: until each module moves behind the
- * Domain API, its old code keeps its own literals, which src/enforcement/pathLiterals.test.ts counts down to zero.
+ * Every path in the vault, in one place (design 10.1). src/enforcement/pathLiterals.test.ts fails when a vault path
+ * is spelled out anywhere else in production code.
  */
 import type { ModuleName } from '../../api/types'
 

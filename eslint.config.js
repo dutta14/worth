@@ -25,23 +25,24 @@ export default tseslint.config(
     },
   },
   eslintConfigPrettier,
-  // Layering rule from the data/API layers design (13.1). Report mode: off by default so CI stays at zero warnings;
-  // `npm run lint:arch` turns it on to list today's violations. M9 makes it an error.
+  // Layering rule from the data/API layers design (13.1); src/enforcement/dependencies.test.ts checks the same thing
+  // for every layer.
   {
-    files: ['src/pages/**', 'src/components/**', 'src/hooks/**', 'src/contexts/**', 'src/search/**'],
+    files: ['src/pages/**', 'src/components/**', 'src/hooks/**', 'src/contexts/**', 'src/search/**', 'src/flags/**'],
     ignores: ['**/*.test.ts', '**/*.test.tsx'],
     rules: {
       'no-restricted-imports': [
-        process.env.ARCH_LINT === 'warn' ? 'warn' : 'off',
+        'error',
         {
           patterns: [
             {
-              // Layer 1 and 2 folders listed explicitly: a bare **/data/** would also match src/pages/data.
-              group: [
-                '**/data/{storage,format,codecs,repositories,middleware,legacy}/**',
-                '**/data/changeFeed',
-                '**/domain/**',
-              ],
+              // Regex rather than globs: the gitignore-style matcher behind `group` skips specifiers that start
+              // with `../`. Layer 1 and 2 folders are listed explicitly because src/pages/data is a UI folder.
+              regex: '^(\\.\\./)+data/((storage|format|codecs|repositories|middleware)(/|$)|changeFeed$)',
+              message: 'UI talks to the Domain API (src/api) only.',
+            },
+            {
+              regex: '^(\\.\\./)+domain(/|$)',
               message: 'UI talks to the Domain API (src/api) only.',
             },
           ],

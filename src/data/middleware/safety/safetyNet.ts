@@ -2,6 +2,7 @@
  * Pure types and helpers for the data safety net (docs/specs/data-safety-net.md).
  * No I/O lives here so everything is trivially unit-testable.
  */
+import { PATHS } from '../../format/paths'
 
 export type WriteFailureKind = 'permission' | 'disk-full' | 'other'
 
@@ -176,7 +177,7 @@ export const compareFingerprint = (
 
 /* ── Backups ──────────────────────────────────────────────── */
 
-export const BACKUPS_DIR = '_backups'
+export const BACKUPS_DIR = PATHS.backupsDir
 export const BACKUPS_PER_FILE = 10
 /** A long session takes a fresh snapshot of a file once its last one is this old. */
 export const SNAPSHOT_REFRESH_MS = 6 * 60 * 60 * 1000
@@ -255,7 +256,7 @@ export const isBackupEligible = (path: string): boolean => {
   const lower = segments.join('/').toLowerCase()
   if (!lower.endsWith('.json') && !lower.endsWith('.csv')) return false
   if (segments[0] === BACKUPS_DIR) return false
-  if (lower === 'budget/summary-cache.json') return false
+  if (lower === PATHS.budgetSummaryCache) return false
   return !(segments[0] === 'taxes' && segments[2] === 'files')
 }
 

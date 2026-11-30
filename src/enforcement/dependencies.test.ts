@@ -3,7 +3,6 @@ import {
   importSpecifiers,
   listSourceFiles,
   readSource,
-  reportAgainstBaseline,
   resolveRelative,
   type Violation,
 } from '../test/enforcement/scan'
@@ -52,22 +51,19 @@ const collect = (): Violation[] =>
     }),
   )
 
-describe('layer dependencies (report mode)', () => {
-  it('has no more violations than the checked-in baseline', () => {
-    const { count, baseline, shouldUpdate } = reportAgainstBaseline(
-      'dependency violations',
-      'dependencyViolations',
-      collect(),
-    )
-    if (!shouldUpdate) expect(count).toBeLessThanOrEqual(baseline)
+describe('layer dependencies', () => {
+  const violations = collect()
+
+  it('has no import that crosses a layer boundary the wrong way', () => {
+    expect(violations).toEqual([])
   })
 
   it('never lets src/api reach outside itself', () => {
-    expect(collect().filter(v => v.file.startsWith('api/'))).toEqual([])
+    expect(violations.filter(v => v.file.startsWith('api/'))).toEqual([])
   })
 
   it('never lets src/utils import src/api', () => {
-    expect(collect().filter(v => v.file.startsWith('utils/') && v.detail.includes('src/api'))).toEqual([])
+    expect(violations.filter(v => v.file.startsWith('utils/') && v.detail.includes('src/api'))).toEqual([])
   })
 })
 

@@ -71,32 +71,31 @@ export const stringLiterals = (source: ts.SourceFile): string[] => {
   return found
 }
 
-const BASELINE = path.resolve(SRC, 'enforcement/baseline.json')
+const LISTENER_CALLS = new Set(['addEventListener', 'removeEventListener'])
+const EVENT_CONSTRUCTORS = new Set(['Event', 'CustomEvent'])
 
-export interface Baseline {
-  dependencyViolations: number
-  pathLiterals: number
-}
-
-export const readBaseline = (): Baseline => JSON.parse(fs.readFileSync(BASELINE, 'utf8')) as Baseline
-
-export const writeBaselineKey = (key: keyof Baseline, count: number): void => {
-  const current = fs.existsSync(BASELINE) ? readBaseline() : { dependencyViolations: 0, pathLiterals: 0 }
-  fs.writeFileSync(BASELINE, `${JSON.stringify({ ...current, [key]: count }, null, 2)}\n`)
-}
-
-/** Prints the current violations (report mode) and fails only when there are more than the checked-in baseline. */
-export const reportAgainstBaseline = (
-  title: string,
-  key: keyof Baseline,
-  violations: Violation[],
-): { count: number; baseline: number; shouldUpdate: boolean } => {
-  const shouldUpdate = process.env.UPDATE_ENFORCEMENT_BASELINE === '1'
-  if (shouldUpdate) writeBaselineKey(key, violations.length)
-  const baseline = shouldUpdate ? violations.length : readBaseline()[key]
-  const lines = violations.map(v => `  ${v.file}: ${v.detail}`)
-  console.warn(
-    `[enforcement] ${title}: ${violations.length} (baseline ${baseline})${lines.length ? `\n${lines.join('\n')}` : ''}`,
-  )
-  return { count: violations.length, baseline, shouldUpdate }
+/**
+ * Event names given as a string literal to `addEventListener`, `removeEventListener`, `new Event(...)` or
+ * `new CustomEvent(...)`. A dispatch is found through the constructor, so every name is reported once per call site.
+ */
+export const eventNames = (source: ts.SourceFile): string[] => {
+  const found: string[] = []
+  const literalOf = (node: ts.Expression | undefined): string | null =>
+    node && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) ? node.text : null
+  const calleeName = (expr: ts.Expression): string | null =>
+    ts.isPropertyAccessExpression(expr) ? expr.name.text : ts.isIdentifier(expr) ? expr.text : null
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node)) {
+      const name = calleeName(node.expression)
+      const literal = name && LISTENER_CALLS.has(name) ? literalOf(node.arguments[0]) : null
+      if (literal) found.push(literal)
+    } else if (ts.isNewExpression(node)) {
+      const name = calleeName(node.expression)
+      const literal = name && EVENT_CONSTRUCTORS.has(name) ? literalOf(node.arguments?.[0]) : null
+      if (literal) found.push(literal)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(source)
+  return found
 }
