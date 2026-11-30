@@ -3,7 +3,7 @@ import { FileSystemFileStore } from '../utils/fileStore'
 import { MemoryFileStore } from '../utils/memoryFileStore'
 import type { FileStore } from '../utils/fileStoreTypes'
 import { clearHandle, loadHandle, saveHandle } from '../utils/handlePersistence'
-import { seedDemoData } from '../pages/settings/demoMode'
+import { seedDemoData } from '../app/seedDemo'
 import { parseCSV, serializeCSV } from '../utils/csvUtils'
 
 const DEMO_FLAG = '_demoMode'
@@ -79,7 +79,7 @@ export const FileStoreProvider: FC<{ children: ReactNode }> = ({ children }) => 
 
   const enterDemo = useCallback(() => {
     const memory = new MemoryFileStore()
-    seedDemoData(memory)
+    seedDemoData(memory, Math.random)
       .then(() => {
         try {
           localStorage.setItem(DEMO_FLAG, '1')
@@ -395,7 +395,7 @@ export const FileStoreProvider: FC<{ children: ReactNode }> = ({ children }) => 
 
       if (isDemoActive()) {
         const memory = new MemoryFileStore()
-        await seedDemoData(memory)
+        await seedDemoData(memory, Math.random)
         if (cancelled) return
         setFileStore(memory)
         setFolderName('Demo data')

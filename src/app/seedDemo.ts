@@ -2,23 +2,26 @@
  * Demo Mode seed data.
  *
  * Demo mode swaps the disk-backed FileStore for an in-memory one seeded with
- * realistic sample data, so nothing on the user's disk is ever touched.
+ * realistic sample data, so nothing on the user's disk is ever touched. The data
+ * goes in through the Domain API, like any other write, so demo data is always
+ * something the app could have saved itself. Dates come from the clock and
+ * variation from `random`, which makes a seeded run reproducible.
  */
 
-import type { FinancialGoal, GwGoal } from '../../types'
-import type { Account } from '../data/types'
-import type { Balance } from '../../api/modules/balances'
-import type { CategoryGroup } from '../budget/types'
-import type { BudgetTargetsFile } from '../budget/utils/budgetTargets'
-import type { FileStore } from '../../utils/fileStoreTypes'
-import type { DomainApi } from '../../api'
-import type { CustomRatio, FISim } from '../../api/modules/tools'
-import type { TaxTemplate, TaxYear } from '../../api/modules/taxes'
-import type { Result } from '../../api/result'
-import { compose } from '../../app/compose'
-import { systemClock } from '../../platform/clock'
-import { createIdGenerator } from '../../platform/idGenerator'
-import { createPreferenceStore } from '../../platform/preferenceStore'
+import type { DomainApi } from '../api'
+import type { Account } from '../api/modules/accounts'
+import type { Balance } from '../api/modules/balances'
+import type { BudgetTargetsFile, CategoryGroup } from '../api/modules/budget'
+import type { FinancialGoal, GwGoal } from '../api/modules/goals'
+import type { TaxTemplate, TaxYear } from '../api/modules/taxes'
+import type { CustomRatio, FISim } from '../api/modules/tools'
+import type { Result } from '../api/result'
+import type { Clock } from '../domain/ports/clock'
+import { systemClock } from '../platform/clock'
+import { createIdGenerator } from '../platform/idGenerator'
+import { createPreferenceStore } from '../platform/preferenceStore'
+import type { FileStore } from '../utils/fileStoreTypes'
+import { compose } from './compose'
 
 function demoProfile() {
   return {
@@ -207,10 +210,9 @@ function demoAccounts(): Account[] {
   ]
 }
 
-function demoBalances(): Balance[] {
+function demoBalances(now: Date, random: () => number): Balance[] {
   const balances: Balance[] = []
   const startYear = 2016
-  const now = new Date()
   const endYear = now.getFullYear()
   const endMonth = now.getMonth() + 1
 
@@ -232,7 +234,7 @@ function demoBalances(): Balance[] {
       for (let m = 1; m <= maxMonth; m++) {
         balance += monthlyAdd
         balance *= 1 + monthlyGrowth
-        balance *= 1 + (Math.random() - 0.5) * vol * 2
+        balance *= 1 + (random() - 0.5) * vol * 2
         balance = Math.round(balance)
 
         balances.push({
@@ -260,7 +262,10 @@ function demoBudgetTargets(): BudgetTargetsFile {
   }
 }
 
-function demoBudget(): { groups: CategoryGroup[]; years: number[]; csvs: Record<string, string> } {
+function demoBudget(
+  now: Date,
+  random: () => number,
+): { groups: CategoryGroup[]; years: number[]; csvs: Record<string, string> } {
   const categories = {
     income: ['Salary', 'Side Income', 'Interest'],
     housing: ['Rent', 'Utilities', 'Internet'],
@@ -281,7 +286,6 @@ function demoBudget(): { groups: CategoryGroup[]; years: number[]; csvs: Record<
 
   const csvs: Record<string, string> = {}
   const years: number[] = []
-  const now = new Date()
 
   for (let y = now.getFullYear() - 2; y <= now.getFullYear(); y++) {
     years.push(y)
@@ -292,26 +296,26 @@ function demoBudget(): { groups: CategoryGroup[]; years: number[]; csvs: Record<
       const monthKey = `${y}-${mm}`
       const lines = ['Date,Category,Amount']
 
-      lines.push(`${y}-${mm}-01,Salary,${8500 + Math.round(Math.random() * 500)}`)
-      if (Math.random() > 0.6) lines.push(`${y}-${mm}-15,Side Income,${300 + Math.round(Math.random() * 700)}`)
-      lines.push(`${y}-${mm}-28,Interest,${20 + Math.round(Math.random() * 30)}`)
+      lines.push(`${y}-${mm}-01,Salary,${8500 + Math.round(random() * 500)}`)
+      if (random() > 0.6) lines.push(`${y}-${mm}-15,Side Income,${300 + Math.round(random() * 700)}`)
+      lines.push(`${y}-${mm}-28,Interest,${20 + Math.round(random() * 30)}`)
 
-      lines.push(`${y}-${mm}-01,Rent,${-(1800 + Math.round(Math.random() * 200))}`)
-      lines.push(`${y}-${mm}-05,Utilities,${-(120 + Math.round(Math.random() * 80))}`)
+      lines.push(`${y}-${mm}-01,Rent,${-(1800 + Math.round(random() * 200))}`)
+      lines.push(`${y}-${mm}-05,Utilities,${-(120 + Math.round(random() * 80))}`)
       lines.push(`${y}-${mm}-05,Internet,-79`)
 
       for (let w = 0; w < 4; w++) {
         const day = String(3 + w * 7).padStart(2, '0')
-        lines.push(`${y}-${mm}-${day},Groceries,${-(80 + Math.round(Math.random() * 60))}`)
+        lines.push(`${y}-${mm}-${day},Groceries,${-(80 + Math.round(random() * 60))}`)
       }
-      if (Math.random() > 0.3) lines.push(`${y}-${mm}-12,Restaurants,${-(40 + Math.round(Math.random() * 80))}`)
-      if (Math.random() > 0.5) lines.push(`${y}-${mm}-20,Coffee,${-(15 + Math.round(Math.random() * 25))}`)
+      if (random() > 0.3) lines.push(`${y}-${mm}-12,Restaurants,${-(40 + Math.round(random() * 80))}`)
+      if (random() > 0.5) lines.push(`${y}-${mm}-20,Coffee,${-(15 + Math.round(random() * 25))}`)
 
-      lines.push(`${y}-${mm}-10,Gas,${-(45 + Math.round(Math.random() * 35))}`)
+      lines.push(`${y}-${mm}-10,Gas,${-(45 + Math.round(random() * 35))}`)
       if (m % 6 === 1) lines.push(`${y}-${mm}-15,Car Insurance,-650`)
-      if (Math.random() > 0.85) lines.push(`${y}-${mm}-18,Maintenance,${-(100 + Math.round(Math.random() * 400))}`)
+      if (random() > 0.85) lines.push(`${y}-${mm}-18,Maintenance,${-(100 + Math.round(random() * 400))}`)
 
-      if (Math.random() > 0.4) lines.push(`${y}-${mm}-08,Shopping,${-(30 + Math.round(Math.random() * 120))}`)
+      if (random() > 0.4) lines.push(`${y}-${mm}-08,Shopping,${-(30 + Math.round(random() * 120))}`)
       lines.push(`${y}-${mm}-01,Subscriptions,-45`)
       lines.push(`${y}-${mm}-01,Gym,-50`)
 
@@ -322,8 +326,7 @@ function demoBudget(): { groups: CategoryGroup[]; years: number[]; csvs: Record<
   return { groups, years, csvs }
 }
 
-function demoTaxYears(): Record<number, TaxYear> {
-  const currentYear = new Date().getFullYear()
+function demoTaxYears(currentYear: number): Record<number, TaxYear> {
   return {
     [currentYear - 1]: {
       items: [
@@ -386,7 +389,7 @@ function demoAllocationRatios(): CustomRatio[] {
   ]
 }
 
-/** A throwaway Domain API over the store being seeded, for the modules that are already behind the API. */
+/** A throwaway Domain API over the store being seeded. */
 const seedApi = (store: FileStore): DomainApi =>
   compose({ fileStore: store, clock: systemClock, ids: createIdGenerator(systemClock), prefs: createPreferenceStore() })
 
@@ -395,31 +398,27 @@ const must = <T>(result: Result<T>): T => {
   return result.value
 }
 
-/** Writes the full demo dataset into the given (in-memory) store. */
-export async function seedDemoData(store: FileStore): Promise<void> {
-  const api = seedApi(store)
+/** Writes the full demo dataset into the given (in-memory) store; `random` varies the amounts. */
+export const seedDemoData = (store: FileStore, random: () => number): Promise<void> =>
+  seedDemo(seedApi(store), { clock: systemClock, random })
+
+/** Writes the full demo dataset through the Domain API. */
+export async function seedDemo(api: DomainApi, options: { clock: Clock; random: () => number }): Promise<void> {
+  const { clock, random } = options
+  const now = clock.now()
+  const year = now.getFullYear()
   must(await api.profile.update(demoProfile()))
   must(await api.goals.importAll(demoGoals()))
   must(await api.accounts.replace(demoAccounts()))
-  must(await api.balances.replace(demoBalances()))
+  must(await api.balances.replace(demoBalances(now, random)))
 
-  const budget = demoBudget()
-  await store.writeJSON('budget/categories.json', {
-    version: 1,
-    years: budget.years,
-    categoryGroups: budget.groups,
-  })
-  await store.writeJSON('budget/targets.json', demoBudgetTargets())
-  for (const [monthKey, csv] of Object.entries(budget.csvs)) {
-    const year = monthKey.slice(0, 4)
-    await store.writeCSV(
-      `transactions/${year}/${monthKey}.csv`,
-      csv.split('\n').map(line => line.split(',')),
-    )
-  }
+  const budget = demoBudget(now, random)
+  must(await api.budget.saveConfig({ version: 1, years: budget.years, categoryGroups: budget.groups }))
+  must(await api.budget.saveTargets(demoBudgetTargets()))
+  for (const [month, csv] of Object.entries(budget.csvs)) must(await api.transactions.saveMonth(month, csv))
 
-  for (const [year, data] of Object.entries(demoTaxYears())) {
-    must(await api.taxes.saveYear(Number(year), data))
+  for (const [taxYear, data] of Object.entries(demoTaxYears(year))) {
+    must(await api.taxes.saveYear(Number(taxYear), data))
   }
   must(await api.taxes.saveTemplates(demoTaxTemplates()))
 
@@ -431,7 +430,7 @@ export async function seedDemoData(store: FileStore): Promise<void> {
         name: 'Base Case',
         annualExpense: 60000,
         growthRate: 8,
-        lastYear: new Date().getFullYear() - 1,
+        lastYear: year - 1,
         retireYear: 2042,
         primary401kYear: 2052,
         partner401kYear: 2054,
