@@ -22,7 +22,7 @@ import {
   createSavingsOverridesRepository,
 } from '../data/repositories/tools'
 import { FileStoreAdapter } from '../data/storage/adapters/fileStoreAdapter'
-import { withSafetyMiddleware } from '../data/middleware/safety'
+import { createInertSafetyApis, createSafetyApis, withSafetyMiddleware } from '../data/middleware/safety'
 import { createCalculations } from '../domain/calculations/calculations'
 import { createAccountsApi } from '../domain/modules/accounts/accounts'
 import { createBalancesApi } from '../domain/modules/balances/balances'
@@ -39,13 +39,37 @@ import type { GrowthPreferences } from '../domain/ports/preferences'
 import { createGrowthSettings, GROWTH_SETTINGS_KEY } from '../domain/modules/tools/growthSettings'
 import { createValueApi, validateFiSimulations, validateSavingsOverrides } from '../domain/modules/tools/valueApi'
 import type { FileStore } from '../utils/fileStoreTypes'
+import { isSafetyNetStore } from '../utils/fileStoreTypes'
 import type { PreferenceStore } from '../platform/preferenceStore'
-import {
-  LEGACY_BUDGET_MODULES,
-  watchLegacyBudgetChanged,
-  watchLegacyBudgetConfig,
-  watchLegacyDataChanged,
-} from './legacyEvents'
+import { watchBudgetConfigFile } from '../data/repositories/budgetConfigWatch'
+
+/** Modules a write to the budget files can change: the budget itself and the transactions. */
+const BUDGET_MODULES: readonly ModuleName[] = ['budget', 'transactions']
+
+/*
+ * TODO(M9): delete with the safety net. Nothing in the app dispatches the window event 'budget-changed' any more:
+ * every screen reads and writes through api.budget and api.transactions and listens through api.subscribe. This one
+ * direction stays because e2e/annual-review.spec.ts announces a change by dispatching it (it has no file to
+ * rewrite for that), and the e2e specs may not change. It reaches api.subscribe as a change of the budget and
+ * transactions modules. Only this composition-root file touches the window; Domain and Data code never do.
+ */
+const watchBudgetChangedEvent = (emit: (event: ChangeEvent) => void): (() => void) => {
+  if (typeof window === 'undefined') return () => {}
+  const controller = new AbortController()
+  let count = 0
+  window.addEventListener(
+    'budget-changed',
+    () => {
+      const revision = `window-budget-${++count}`
+      // The old code never said what it had written, so for the budget it counts as a change of the category config,
+      // which is what makes the Budget page re-read the whole store.
+      emit({ module: 'budget', scope: 'categories', cause: 'local', revision })
+      emit({ module: 'transactions', cause: 'local', revision })
+    },
+    { signal: controller.signal },
+  )
+  return () => controller.abort()
+}
 
 export interface ComposeDeps {
   fileStore: FileStore
@@ -97,7 +121,8 @@ const growthPreferences = (prefs: PreferenceStore): GrowthPreferences => ({
 export const compose = ({ fileStore, clock, prefs, ids, createManifest }: ComposeDeps): DomainApi => {
   const feed = new InMemoryChangeFeed()
   // The safety net wraps only a store that can tell a file changed outside this tab; the memory store is left bare.
-  const storage = new FileStoreAdapter(withSafetyMiddleware(fileStore))
+  const guarded = withSafetyMiddleware(fileStore)
+  const storage = new FileStoreAdapter(guarded)
   const gate = createVaultGate({
     storage,
     clock,
@@ -106,6 +131,7 @@ export const compose = ({ fileStore, clock, prefs, ids, createManifest }: Compos
   // Each module sees the storage through its own guard: a module the vault marks read-only refuses its writes.
   const storageFor = (module: ModuleName): StoragePort => guardStorage(storage, module, gate)
   const emit = (event: ChangeEvent): void => feed.emit(event)
+  const safety = isSafetyNetStore(guarded) ? createSafetyApis({ store: guarded, emit }) : createInertSafetyApis()
   const profileStore = createProfileRepository({ storage: storageFor('profile'), emit })
   const accountsStore = createAccountsRepository({ storage: storageFor('accounts'), emit })
   const balancesStore = createBalancesRepository({ storage: storageFor('balances'), emit })
@@ -148,13 +174,10 @@ export const compose = ({ fileStore, clock, prefs, ids, createManifest }: Compos
       leverageStore.watch,
       paydownLoansStore.watch,
       allocationRatiosStore.watch,
-      () => watchLegacyDataChanged(emit),
     ].map((watch): Watcher => ({ watch })),
     { modules: ['budget'], watch: budgetStore.watch },
-    // TODO(M9): the window event 'budget-changed' stays a safety net (see legacyEvents); it stays out of the way of
-    // other modules' subscribers.
-    { modules: LEGACY_BUDGET_MODULES, watch: () => watchLegacyBudgetChanged(emit) },
-    { modules: LEGACY_BUDGET_MODULES, watch: () => watchLegacyBudgetConfig(storage, emit) },
+    { modules: BUDGET_MODULES, watch: () => watchBudgetChangedEvent(emit) },
+    { modules: BUDGET_MODULES, watch: () => watchBudgetConfigFile(storage, emit) },
   ]
   const running = watchers.map(() => ({ count: 0, stop: () => {} }))
   const retain = (filter?: ChangeFilter): (() => void) => {
@@ -222,8 +245,8 @@ export const compose = ({ fileStore, clock, prefs, ids, createManifest }: Compos
       accounts: accountsStore,
       profile: profileStore,
     }),
-    backups: notMigrated('backups'),
-    health: notMigrated('health'),
+    backups: safety.backups,
+    health: safety.health,
     compat: {
       status: () =>
         gate.status().then(

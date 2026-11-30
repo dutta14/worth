@@ -45,7 +45,9 @@ const monthCsv = (month: Month, csv: string): MonthCsv => ({ month, csv, uploade
  *    month is reported by name while the others still land (legacy saveMonths);
  *  - nothing is announced unless every write succeeded.
  * A save without expectedRevision does not read first (that read would delay the writes).
- * Month files cannot be watched one by one; outside changes arrive as legacy `data-changed` events (app/legacyEvents).
+ * Month files cannot be watched one by one, so a change from outside reaches subscribers when the safety net resolves
+ * it (api.health and api.backups announce it with cause 'external' or 'restore') or the category config is rewritten
+ * (see budgetConfigWatch).
  */
 export const createTransactionsRepository = (deps: {
   storage: StoragePort

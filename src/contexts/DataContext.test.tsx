@@ -177,23 +177,6 @@ describe('DataContext', () => {
     })
   })
 
-  it('refreshes when a custom data-changed event fires', async () => {
-    renderWithStore(<Consumer />, store)
-    await waitFor(() => expect(JSON.parse(screen.getByTestId('accounts').textContent!)).toEqual([]))
-
-    const acct = [makeAccount()]
-    await store.writeJSON('accounts.json', acct)
-
-    act(() => {
-      window.dispatchEvent(new Event('data-changed'))
-    })
-
-    await waitFor(() => {
-      const accounts = JSON.parse(screen.getByTestId('accounts').textContent!)
-      expect(accounts).toHaveLength(1)
-    })
-  })
-
   it('ignores balance rows with invalid data', async () => {
     await store.writeCSV('balances/2024.csv', [
       ['month', 'accountId', 'balance'],
@@ -245,8 +228,8 @@ describe('DataContext', () => {
     expect(screen.getByTestId('isLoaded')).toHaveTextContent('true')
 
     failing = false
-    act(() => {
-      window.dispatchEvent(new Event('data-changed'))
+    await act(async () => {
+      await store.writeJSON('accounts.json', [makeAccount()])
     })
     await waitFor(() => expect(screen.getByTestId('loadFailed')).toHaveTextContent('false'))
   })

@@ -39,7 +39,8 @@ const revisionOfFiles = (files: readonly (readonly [string, string])[]): string 
  * A save without expectedRevision does not read first once the files have been read (that read would delay the
  * writes); balances are rewritten whole. The rows of a year file that are not balances (see UnparsedRow) are taken
  * from the last read and written back with it, so a repository that has not read yet reads before its first save.
- * The folder cannot be watched file by file, so outside changes arrive as legacy `data-changed` events (see app/legacyEvents).
+ * The folder cannot be watched file by file, so a change from outside reaches subscribers when the safety net
+ * resolves it (api.health and api.backups announce it with cause 'external' or 'restore').
  */
 export const createBalancesRepository = (deps: {
   storage: StoragePort

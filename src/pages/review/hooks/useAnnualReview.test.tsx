@@ -195,16 +195,22 @@ describe('useAnnualReview', () => {
         if (failing) throw new Error('transient')
         return readCSV(path)
       })
-      act(() => {
-        window.dispatchEvent(new Event('data-changed'))
+      await act(async () => {
+        await store.writeJSON(
+          'accounts.json',
+          accounts.map(account => ({ ...account, name: `${account.name} a` })),
+        )
       })
       await waitFor(() => expect(result.current.status).toBe('error'))
       expect(result.current.years).toContain(2025)
       expect(result.current.defaultYear).toBe(2025)
 
       failing = false
-      act(() => {
-        window.dispatchEvent(new Event('data-changed'))
+      await act(async () => {
+        await store.writeJSON(
+          'accounts.json',
+          accounts.map(account => ({ ...account, name: `${account.name} b` })),
+        )
       })
       await waitFor(() => expect(result.current.status).toBe('ready'))
       expect(result.current.review?.cashflow.income).toBe(120000)
@@ -212,13 +218,13 @@ describe('useAnnualReview', () => {
   })
 
   describe('reloading', () => {
-    it.each(['budget-changed', 'data-changed'])('reads the files again on %s', async eventName => {
+    it('reads the files again on a budget-changed window event', async () => {
       const { result } = renderHook(() => useAnnualReview(2025), { wrapper })
       await waitFor(() => expect(result.current.review?.cashflow.source).toBe('none'))
 
       await store.writeJSON(OVERRIDES_PATH, { '2025': { netIncome: 90000, savings: 18000 } })
       act(() => {
-        window.dispatchEvent(new Event(eventName))
+        window.dispatchEvent(new Event('budget-changed'))
       })
 
       await waitFor(() => expect(result.current.review?.cashflow.source).toBe('manual'))
