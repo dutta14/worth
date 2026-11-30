@@ -11,8 +11,13 @@ import {
   makeGoal as buildGoal,
   makeGwGoal as buildGwGoal,
 } from '../../../test/factories'
-import { getFiTarget } from '../utils/goalCalculations'
-import { calcMonthlySaving, getGwTarget, getRetirementMonth, monthsBetween } from '../utils/goalMath'
+import {
+  getFiTarget,
+  calcMonthlySaving,
+  getGwTarget,
+  getRetirementMonth,
+  monthsBetween,
+} from '../../../app/calculations'
 
 const { stableFileStore } = vi.hoisted(() => {
   const r = vi.fn((_p: unknown, fb: unknown) => Promise.resolve(fb))
@@ -24,8 +29,8 @@ vi.mock('../../../contexts/DataContext', () => ({
   useData: vi.fn(),
 }))
 
-vi.mock('../../../contexts/FileStoreContext', () => ({
-  useFileStore: vi.fn(() => ({
+vi.mock('../../../app/VaultContext', () => ({
+  useVault: vi.fn(() => ({
     fileStore: stableFileStore,
     isReady: true,
     folderName: 'test',

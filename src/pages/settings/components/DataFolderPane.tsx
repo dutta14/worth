@@ -1,10 +1,10 @@
 import { FC, useCallback, useState } from 'react'
-import { useFileStore } from '../../../contexts/FileStoreContext'
+import { useVault } from '../../../app/VaultContext'
 import { useSafetyNet } from '../../../contexts/SafetyNetContext'
 import BackupsSection from './BackupsSection'
 
 const DataFolderPane: FC = () => {
-  const { folderName, isReady, pickFolder, disconnect } = useFileStore()
+  const { folderName, isReady, pickFolder, disconnect } = useVault()
   const { enabled: safetyNetEnabled } = useSafetyNet()
   const [error, setError] = useState('')
 

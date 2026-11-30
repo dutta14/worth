@@ -8,7 +8,7 @@ import {
 import type { DomainApi } from '../api'
 import type { BudgetApi } from '../api/modules/budget'
 import { DomainApiProvider, useApi } from '../app/ApiContext'
-import { useFileStore } from '../contexts/FileStoreContext'
+import { useVault } from '../app/VaultContext'
 
 interface Props {
   children: ReactNode
@@ -17,11 +17,11 @@ interface Props {
 }
 
 /**
- * Mounts the real composed Domain API over the FileStore of the surrounding FileStoreContext (its in-memory default
+ * Mounts the real composed Domain API over the vault of the surrounding VaultContext (its in-memory default
  * when there is none). A FileStoreTestProvider inside mounts its own API over its own store, which then wins.
  */
 export const ApiTestProvider: FC<Props> = ({ children, api }) => {
-  const { fileStore } = useFileStore()
+  const { fileStore } = useVault()
   return (
     <DomainApiProvider fileStore={fileStore} api={api}>
       {children}
@@ -33,7 +33,7 @@ type Wrapper = RenderOptions['wrapper']
 
 const BudgetOverlay: FC<{ budget: Partial<BudgetApi>; children: ReactNode }> = ({ budget, children }) => {
   const real = useApi()
-  const { fileStore } = useFileStore()
+  const { fileStore } = useVault()
   const api = useMemo(() => ({ ...real, budget: { ...real.budget, ...budget } }) as DomainApi, [real, budget])
   return (
     <DomainApiProvider fileStore={fileStore} api={api}>

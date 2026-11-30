@@ -106,23 +106,28 @@ describe('compose', () => {
     off()
   })
 
-  it('bridges the legacy budget-changed event only for subscribers of budget or transactions', () => {
-    const api = build()
+  it('does not listen to any window event for data changes, and reports an outside rewrite of the budget config as external', () => {
+    const store = new MemoryFileStore()
+    const api = compose({
+      fileStore: store,
+      clock: systemClock,
+      ids: createIdGenerator(systemClock),
+      prefs: createPreferenceStore(),
+    })
     const add = vi.spyOn(window, 'addEventListener')
-    const offGoals = api.subscribe(vi.fn(), { modules: ['goals'] })
-    const offUnfiltered = api.subscribe(vi.fn())
-    expect(add.mock.calls.filter(([type]) => type === 'budget-changed')).toHaveLength(0)
-    offGoals()
-    offUnfiltered()
-
     const handler = vi.fn()
     const off = api.subscribe(handler, { modules: ['transactions'] })
-    window.dispatchEvent(new Event('budget-changed'))
-    off()
-    window.dispatchEvent(new Event('budget-changed'))
+    expect(add.mock.calls.filter(([type]) => type === 'budget-changed')).toHaveLength(0)
     add.mockRestore()
+
+    window.dispatchEvent(new Event('budget-changed'))
+    expect(handler).not.toHaveBeenCalled()
+
+    store.announce('budget/categories.json')
+    off()
+    store.announce('budget/categories.json')
     expect(handler).toHaveBeenCalledTimes(1)
-    expect(handler).toHaveBeenCalledWith(expect.objectContaining({ module: 'transactions', cause: 'local' }))
+    expect(handler).toHaveBeenCalledWith(expect.objectContaining({ module: 'transactions', cause: 'external' }))
   })
 })
 

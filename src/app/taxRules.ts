@@ -1,7 +1,7 @@
 /*
- * TODO(M9): delete. The tax rules the page and its hook apply, reachable from the UI through the composition root.
- * The layer rules stop UI files importing src/domain, so the tax hook, which still holds the years in state so edits
- * show at once, takes the pure rules from here until that state moves behind api.taxes.
+ * The tax rules the page and its hook apply, reachable from the UI through the composition root.
+ * The layer rules stop UI files importing src/domain, so the tax hook, which holds the years in state so edits show
+ * at once, takes the pure rules from here. Follow-up: goes away when that state moves behind api.taxes.
  */
 export {
   addFile,

@@ -2,7 +2,7 @@ import React, { cloneElement, isValidElement, type ReactNode } from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import LifecycleChart from './LifecycleChart'
-import { ProjectionRow } from '../utils/lifecycleProjection'
+import { ProjectionRow } from '../../../app/calculations'
 
 let lastChartData: Array<{
   month: string

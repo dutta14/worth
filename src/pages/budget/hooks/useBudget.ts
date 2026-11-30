@@ -1,24 +1,22 @@
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react'
 import { BudgetStore, Transaction, CategoryGroup, BudgetViewMode, BudgetConfigData, SpreadsheetMode } from '../types'
 import {
-  createYear,
-  getGlobalCategoryGroups,
-  getExpenseGroups,
-  getIncomeGroups,
-  updateGlobalCategoryGroups,
-} from '../utils/budgetStorage'
-import { EMPTY_STORE } from '../../../app/budgetRules'
-import { useApi } from '../../../app/ApiContext'
-import { parseCSV, buildMonthKey, parseCSVLine, getValidLineIndices } from '../utils/csvParser'
-import {
+  EMPTY_STORE,
   OTHERS_GROUP_ID,
   REMOVED_GROUP_ID,
   INCOME_OTHERS_GROUP_ID,
   addCategoriesToGroup,
   addDiscoveredCategories,
-  countTransactionsByCategory,
+  createYear,
+  getGlobalCategoryGroups,
+  getExpenseGroups,
+  getIncomeGroups,
   mergeGroupsByType,
-} from '../utils/categoryDiscovery'
+  updateGlobalCategoryGroups,
+} from '../../../app/budgetRules'
+import { useApi } from '../../../app/ApiContext'
+import { parseCSV, buildMonthKey, parseCSVLine, getValidLineIndices } from '../utils/csvParser'
+import { countTransactionsByCategory } from '../utils/categoryDiscovery'
 import { executeImport, executeUndo, type CommitResult, type UndoRecord, type UndoResult } from '../import/commitImport'
 import type { PreImportSnapshot } from '../import/importStorage'
 import { mergeCategoriesInStore } from '../../../app/importRules'

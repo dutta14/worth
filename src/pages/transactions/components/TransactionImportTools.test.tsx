@@ -169,7 +169,7 @@ describe('TransactionImportTools', () => {
         'transactions/2026/2026-10.csv',
         parseCSV(`${OCT}\n2026-10-09,Uncategorized,-1.00,Extra`),
       )
-      window.dispatchEvent(new Event('budget-changed'))
+      fileStore.announce('budget/categories.json')
     })
     await user.click(screen.getByRole('button', { name: 'Apply rules' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/changed while this window was open/)
@@ -212,7 +212,7 @@ describe('TransactionImportTools', () => {
       await screen.findByRole('button', { name: 'Undo' })
       await act(async () => {
         await store.writeCSV('transactions/2026/2026-10.csv', parseCSV(`${OCT}\n2026-10-09,Dining,-1.00,Extra`))
-        window.dispatchEvent(new Event('budget-changed'))
+        store.announce('budget/categories.json')
         await new Promise(resolve => setTimeout(resolve, 50))
       })
       await user.click(screen.getByRole('button', { name: 'Undo' }))

@@ -1,17 +1,6 @@
 import type { BudgetStore } from '../types'
 import { parseCSVLine } from './csvParser'
 
-export {
-  INCOME_OTHERS_GROUP_ID,
-  OTHERS_GROUP_ID,
-  REMOVED_GROUP_ID,
-  addCategoriesToGroup,
-  addDiscoveredCategories,
-  discoverCategories,
-  mergeGroupsByType,
-} from '../../../app/budgetRules'
-export type { DiscoveredCategories, DiscoveryItem } from '../../../app/budgetRules'
-
 /** Transaction count per category across every year's CSV; categories without transactions are absent. */
 export function countTransactionsByCategory(csvs: BudgetStore['csvs']): Map<string, number> {
   const counts = new Map<string, number>()

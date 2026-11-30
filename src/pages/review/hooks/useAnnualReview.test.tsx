@@ -218,13 +218,13 @@ describe('useAnnualReview', () => {
   })
 
   describe('reloading', () => {
-    it('reads the files again on a budget-changed window event', async () => {
+    it('reads the files again when the budget config is rewritten outside the app', async () => {
       const { result } = renderHook(() => useAnnualReview(2025), { wrapper })
       await waitFor(() => expect(result.current.review?.cashflow.source).toBe('none'))
 
       await store.writeJSON(OVERRIDES_PATH, { '2025': { netIncome: 90000, savings: 18000 } })
       act(() => {
-        window.dispatchEvent(new Event('budget-changed'))
+        store.announce('budget/categories.json')
       })
 
       await waitFor(() => expect(result.current.review?.cashflow.source).toBe('manual'))
@@ -303,7 +303,7 @@ describe('useAnnualReview', () => {
       const readSpy = vi.spyOn(store, 'readJSON')
 
       unmount()
-      window.dispatchEvent(new Event('budget-changed'))
+      store.announce('budget/categories.json')
 
       expect(readSpy).not.toHaveBeenCalled()
     })

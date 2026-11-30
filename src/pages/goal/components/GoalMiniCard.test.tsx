@@ -5,7 +5,7 @@ import type { MouseEvent } from 'react'
 import GoalMiniCard from './GoalMiniCard'
 import { makeGoal } from '../../../test/factories'
 import { FinancialGoal } from '../../../types'
-import { getFiTarget } from '../utils/goalCalculations'
+import { getFiTarget } from '../../../app/calculations'
 
 const defaultGoal = makeGoal({ id: 1, goalName: 'Retire Early', retirementAge: 50 })
 const profileBirthday = '1990-01-15'

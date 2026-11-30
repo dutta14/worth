@@ -7,7 +7,8 @@ import { GOAL_TEMPLATES } from '../data/goalTemplates'
 
 vi.mock('../../../styles/Goal.css', () => ({}))
 vi.mock('../../../styles/TemplatePicker.css', () => ({}))
-vi.mock('../utils/goalCalculations', () => ({
+vi.mock('../../../app/calculations', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../../app/calculations')>()),
   // #54: Provide realistic mock values instead of all-zeros
   calculateGoalMetrics: vi.fn(() => ({
     monthlyExpenseAtCreation: 4167,

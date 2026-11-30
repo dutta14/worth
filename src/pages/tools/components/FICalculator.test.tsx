@@ -57,8 +57,8 @@ vi.mock('../../../hooks/useProfile', () => ({
   })),
 }))
 
-vi.mock('../../../contexts/FileStoreContext', () => ({
-  useFileStore: vi.fn(() => ({
+vi.mock('../../../app/VaultContext', () => ({
+  useVault: vi.fn(() => ({
     fileStore: stableFileStore,
     isReady: true,
     folderName: 'test',

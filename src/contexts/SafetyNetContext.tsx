@@ -11,7 +11,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
-import { isDemoActive, useFileStore } from './FileStoreContext'
+import { useVault } from '../app/VaultContext'
 import { useApi } from '../app/ApiContext'
 import { EMPTY_SAFETY_SNAPSHOT } from '../api'
 import type {
@@ -23,7 +23,6 @@ import type {
   FileRef,
   SafetySnapshot,
 } from '../api'
-import { isSafetyNetStore } from '../app/fileStores'
 
 const FOCUS_CHECK_MIN_INTERVAL_MS = 5000
 const NOTICE_MS = 1000
@@ -86,7 +85,7 @@ const defaultValue: SafetyNetContextValue = {
 
 export const SafetyNetContext = createContext<SafetyNetContextValue>(defaultValue)
 
-/** Components without a provider (tests, stories) get an inert default, like `useFileStore`. */
+/** Components without a provider (tests, stories) get an inert default, like `useVault`. */
 export const useSafetyNet = (): SafetyNetContextValue => useContext(SafetyNetContext)
 
 const subscribeNothing = (): (() => void) => () => {}
@@ -94,26 +93,12 @@ const getEmptySnapshot = (): SafetySnapshot => EMPTY_SAFETY_SNAPSHOT
 
 export const SafetyNetProvider: FC<{ children: ReactNode }> = ({ children }) => {
   const { health, backups } = useApi()
-  const { fileStore, pickFolder } = useFileStore()
+  const { safetyEnabled: active, pickFolder } = useVault()
   const [reconnectDenied, setReconnectDenied] = useState(false)
   const lastCheckRef = useRef(0)
   // Remounts the app shell after Reload so pages that read once on mount pick up the disk version.
   const [epoch, setEpoch] = useState(0)
   const [notice, setNotice] = useState('')
-
-  // TODO(M9): the safety net is switched on here, through the raw store, because the API has no such call; the
-  // folder lifecycle (VaultLocator) owns it then.
-  const store = useMemo(
-    () => (isSafetyNetStore(fileStore) && fileStore.getHandle() !== null && !isDemoActive() ? fileStore : null),
-    [fileStore],
-  )
-  const active = store !== null
-
-  useEffect(() => {
-    if (!store) return
-    store.configureSafety({ enabled: true })
-    return () => store.configureSafety({ enabled: false })
-  }, [store])
 
   useEffect(() => {
     if (!active) return
@@ -230,7 +215,7 @@ export const SafetyNetProvider: FC<{ children: ReactNode }> = ({ children }) => 
 
   const value = useMemo<SafetyNetContextValue>(
     () => ({
-      enabled: store !== null,
+      enabled: active,
       snapshot,
       reconnectDenied,
       retryFailed,
@@ -243,7 +228,7 @@ export const SafetyNetProvider: FC<{ children: ReactNode }> = ({ children }) => 
       notice,
     }),
     [
-      store,
+      active,
       snapshot,
       reconnectDenied,
       retryFailed,

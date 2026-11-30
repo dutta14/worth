@@ -10,7 +10,7 @@ import {
   Dispatch,
   SetStateAction,
 } from 'react'
-import { isDemoActive, useFileStore } from './FileStoreContext'
+import { isDemoActive, useVault } from '../app/VaultContext'
 
 export interface LayoutContextValue {
   sidebarOpen: boolean
@@ -38,7 +38,7 @@ export const useLayout = (): LayoutContextValue => {
 }
 
 export const LayoutProvider: FC<{ children: ReactNode }> = ({ children }) => {
-  const { enterDemo, exitDemo } = useFileStore()
+  const { enterDemo, exitDemo } = useVault()
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [isMobile, setIsMobile] = useState(() => window.innerWidth <= 900)
   const [isNarrow, setIsNarrow] = useState(() => window.innerWidth <= 479)

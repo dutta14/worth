@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import BudgetAggregatedView from '../budget/components/BudgetAggregatedView'
 import type { CategoryGroup } from '../budget/types'
-import { sumByCategory } from '../budget/utils/budgetTargets'
-import type { BudgetTargetsFile } from '../budget/utils/budgetTargets'
+import { sumByCategory } from '../../app/calculations'
+import type { BudgetTargetsFile } from '../../app/calculations'
 import { buildSpendingTargetsLine } from '../../domain/calculations/spendingTargetsLine'
 
 type Tx = { category: string; amount: number }

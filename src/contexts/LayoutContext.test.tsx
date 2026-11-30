@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, act } from '@testing-library/react'
 import { renderHook } from '@testing-library/react'
 import { LayoutProvider, useLayout } from './LayoutContext'
-import { FileStoreContext } from './FileStoreContext'
+import { VaultContext } from '../app/VaultContext'
 import { makeFileStoreValue } from '../test/fileStoreTestUtils'
 import { MemoryFileStore } from '../data/storage/adapters/memory'
 import type { ReactNode } from 'react'
@@ -254,11 +254,11 @@ describe('LayoutContext', () => {
     const enterDemo = vi.fn()
     const exitDemo = vi.fn()
     render(
-      <FileStoreContext.Provider value={{ ...makeFileStoreValue(new MemoryFileStore()), enterDemo, exitDemo }}>
+      <VaultContext.Provider value={{ ...makeFileStoreValue(new MemoryFileStore()), enterDemo, exitDemo }}>
         <LayoutProvider>
           <LayoutConsumer />
         </LayoutProvider>
-      </FileStoreContext.Provider>,
+      </VaultContext.Provider>,
     )
 
     act(() => {
@@ -274,11 +274,11 @@ describe('LayoutContext', () => {
     const enterDemo = vi.fn()
     const exitDemo = vi.fn()
     render(
-      <FileStoreContext.Provider value={{ ...makeFileStoreValue(new MemoryFileStore()), enterDemo, exitDemo }}>
+      <VaultContext.Provider value={{ ...makeFileStoreValue(new MemoryFileStore()), enterDemo, exitDemo }}>
         <LayoutProvider>
           <LayoutConsumer />
         </LayoutProvider>
-      </FileStoreContext.Provider>,
+      </VaultContext.Provider>,
     )
 
     act(() => {

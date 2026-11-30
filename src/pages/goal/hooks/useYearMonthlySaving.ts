@@ -1,8 +1,8 @@
 import { useMemo, useState, useEffect } from 'react'
-import { getGlobalCategoryGroups } from '../../budget/utils/budgetStorage'
+import { getGlobalCategoryGroups } from '../../../app/budgetRules'
 import { parseCSV, buildMonthKey } from '../../budget/utils/csvParser'
 import { useApi } from '../../../app/ApiContext'
-import type { BudgetStore } from '../../budget/utils/budgetStorage'
+import type { BudgetStore } from '../../budget/types'
 
 const EMPTY_STORE: BudgetStore = { csvs: {}, categoryGroups: [], configs: {}, years: [] }
 

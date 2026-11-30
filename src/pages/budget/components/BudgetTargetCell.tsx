@@ -1,5 +1,5 @@
 import { FC, KeyboardEvent, useId, useLayoutEffect, useRef, useState } from 'react'
-import { formatTargetAmount, parseTargetInput } from '../utils/budgetTargets'
+import { formatTargetAmount, parseTargetInput } from '../../../app/calculations'
 import { SAVE_ERROR_MESSAGE } from '../hooks/useBudgetTargets'
 
 interface BudgetTargetCellProps {

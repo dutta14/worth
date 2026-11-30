@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { FileStoreTestProvider } from '../../../test/fileStoreTestUtils'
 import { MemoryFileStore } from '../../../data/storage/adapters/memory'
 import type { CategoryGroup } from '../types'
-import type { BudgetTargetsFile } from '../utils/budgetTargets'
+import type { BudgetTargetsFile } from '../../../app/calculations'
 import { SAVE_ERROR_MESSAGE, currentMonthKey, useBudgetTargets } from './useBudgetTargets'
 
 const TARGETS_PATH = 'budget/targets.json'

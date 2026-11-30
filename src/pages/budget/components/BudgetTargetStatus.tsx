@@ -1,6 +1,6 @@
 import { FC } from 'react'
-import { formatTargetStatus } from '../utils/budgetTargets'
-import type { TargetResult } from '../utils/budgetTargets'
+import { formatTargetStatus } from '../../../app/calculations'
+import type { TargetResult } from '../../../app/calculations'
 
 interface BudgetTargetStatusProps {
   result: TargetResult | null

@@ -8,8 +8,8 @@ import {
   monthlyTargetFor,
   pruneTargets,
   setGroupTarget,
-} from '../utils/budgetTargets'
-import type { BudgetTargetsFile, GroupTargetRecord } from '../utils/budgetTargets'
+} from '../../../app/calculations'
+import type { BudgetTargetsFile, GroupTargetRecord } from '../../../app/calculations'
 
 export type BudgetTargetsStatus = 'loading' | 'ready' | 'unreadable'
 

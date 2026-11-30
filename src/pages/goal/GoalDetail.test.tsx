@@ -5,8 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { FinancialGoal, GwGoal } from '../../types'
 import * as dataContextModule from '../../contexts/DataContext'
-import * as goalCalculationsModule from './utils/goalCalculations'
-import * as goalMathModule from './utils/goalMath'
+import * as calculationsModule from '../../app/calculations'
 import * as yearMonthlySavingModule from './hooks/useYearMonthlySaving'
 import GoalDetail from './components/GoalDetail'
 
@@ -264,8 +263,8 @@ function mockSummaryCard({ monthlySaving = 5000, yearMonthlySaving = null as num
     setAccounts: noop,
     setBalances: noop,
   })
-  vi.spyOn(goalCalculationsModule, 'getFiTarget').mockReturnValue(750000)
-  vi.spyOn(goalMathModule, 'calcMonthlySaving').mockReturnValue(monthlySaving)
+  vi.spyOn(calculationsModule, 'getFiTarget').mockReturnValue(750000)
+  vi.spyOn(calculationsModule, 'calcMonthlySaving').mockReturnValue(monthlySaving)
   vi.spyOn(yearMonthlySavingModule, 'useYearMonthlySaving').mockReturnValue({
     summaryYear: currentYear,
     setSummaryYear: vi.fn(),
@@ -300,24 +299,24 @@ function mockProjectedGwSummary({
     setAccounts: noop,
     setBalances: noop,
   })
-  vi.spyOn(goalCalculationsModule, 'getFiTarget').mockReturnValue(750000)
-  vi.spyOn(goalMathModule, 'getGwTarget').mockReturnValue(gwTargetAtRetirement)
-  vi.spyOn(goalMathModule, 'getRetirementMonth').mockReturnValue('2044-08')
-  vi.spyOn(goalMathModule, 'getFiBreakdown').mockReturnValue({
+  vi.spyOn(calculationsModule, 'getFiTarget').mockReturnValue(750000)
+  vi.spyOn(calculationsModule, 'getGwTarget').mockReturnValue(gwTargetAtRetirement)
+  vi.spyOn(calculationsModule, 'getRetirementMonth').mockReturnValue('2044-08')
+  vi.spyOn(calculationsModule, 'getFiBreakdown').mockReturnValue({
     retirementPrimary: 0,
     retirementPartner: 0,
     nonRetirement: 0,
     total: 0,
   })
-  vi.spyOn(goalMathModule, 'getTotalForMonth').mockImplementation((_accounts, _balances, _month, goalType) =>
+  vi.spyOn(calculationsModule, 'getTotalForMonth').mockImplementation((_accounts, _balances, _month, goalType) =>
     goalType === 'gw' ? gwBalance : 125000,
   )
-  vi.spyOn(goalMathModule, 'monthsBetween').mockImplementation((start, end) => {
+  vi.spyOn(calculationsModule, 'monthsBetween').mockImplementation((start, end) => {
     if (start === '2024-01' && end === '2036-08') return monthsToFi
     if (start === '2036-08' && end === '2044-08') return monthsFiToRetirement
     return 12
   })
-  vi.spyOn(goalMathModule, 'calcMonthlySaving').mockImplementation((_balance, target, _growth, n) => {
+  vi.spyOn(calculationsModule, 'calcMonthlySaving').mockImplementation((_balance, target, _growth, n) => {
     if (target === 750000 || n === 12) return 5000
     return monthlySaving
   })

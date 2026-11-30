@@ -8,8 +8,8 @@ const { mockPickFolder, mockEnterDemo } = vi.hoisted(() => ({
   mockEnterDemo: vi.fn(),
 }))
 
-vi.mock('../contexts/FileStoreContext', () => ({
-  useFileStore: () => ({
+vi.mock('../app/VaultContext', () => ({
+  useVault: () => ({
     pickFolder: mockPickFolder,
     enterDemo: mockEnterDemo,
   }),

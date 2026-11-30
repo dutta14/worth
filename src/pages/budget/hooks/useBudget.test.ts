@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { act } from '@testing-library/react'
 import { useBudget } from './useBudget'
 import type { BudgetStore, CategoryGroup, BudgetConfigData } from '../types'
-import { updateGlobalCategoryGroups as _updateGlobalCategoryGroups } from '../utils/budgetStorage'
+import { updateGlobalCategoryGroups as _updateGlobalCategoryGroups } from '../../../app/budgetRules'
 import { budgetWrapper, renderHook as renderHookWithApi } from '../../../test/apiTestUtils'
 import { err, ok } from '../../../api/result'
 import type { BudgetSummary } from '../../../api/modules/budget'
@@ -55,7 +55,8 @@ const EMPTY_STORE: BudgetStore = {
 
 let mockStore: BudgetStore = { ...EMPTY_STORE, categoryGroups: [...DEFAULT_GROUPS] }
 
-vi.mock('../utils/budgetStorage', () => ({
+vi.mock('../../../app/budgetRules', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../../app/budgetRules')>()),
   createYear: vi.fn((store: BudgetStore, year: number) => {
     if (store.years.includes(year)) return store
     return { ...store, years: [...store.years, year].sort() }

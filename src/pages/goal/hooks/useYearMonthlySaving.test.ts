@@ -1,7 +1,7 @@
 import { waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useYearMonthlySaving } from './useYearMonthlySaving'
-import { getGlobalCategoryGroups } from '../../budget/utils/budgetStorage'
+import { getGlobalCategoryGroups } from '../../../app/budgetRules'
 import { parseCSV } from '../../budget/utils/csvParser'
 import type { BudgetStore } from '../../../api/modules/budget'
 import { createFakeBudget } from '../../../test/fakeBudget'
@@ -13,7 +13,8 @@ const { stableFileStore } = vi.hoisted(() => {
   return { stableFileStore: { readJSON: r, writeJSON: w, subscribe: vi.fn(() => () => {}) } }
 })
 
-vi.mock('../../budget/utils/budgetStorage', () => ({
+vi.mock('../../../app/budgetRules', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../../app/budgetRules')>()),
   getGlobalCategoryGroups: vi.fn(),
 }))
 
@@ -22,8 +23,8 @@ vi.mock('../../budget/utils/csvParser', () => ({
   buildMonthKey: vi.fn((year: number, month: number) => `${year}-${String(month + 1).padStart(2, '0')}`),
 }))
 
-vi.mock('../../../contexts/FileStoreContext', () => ({
-  useFileStore: vi.fn(() => ({
+vi.mock('../../../app/VaultContext', () => ({
+  useVault: vi.fn(() => ({
     fileStore: stableFileStore,
     isReady: true,
     folderName: 'test',

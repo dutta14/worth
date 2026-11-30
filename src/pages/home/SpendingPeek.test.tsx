@@ -26,7 +26,8 @@ vi.mock('recharts', () => ({
   Tooltip: () => <div data-testid="chart-tooltip" />,
 }))
 
-vi.mock('../budget/utils/budgetStorage', () => ({
+vi.mock('../../app/budgetRules', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../app/budgetRules')>()),
   getIncomeGroups: vi.fn(),
 }))
 
@@ -40,7 +41,7 @@ vi.mock('../data/types', () => ({
 
 vi.mock('../../styles/Home.css', () => ({}))
 
-import { getIncomeGroups } from '../budget/utils/budgetStorage'
+import { getIncomeGroups } from '../../app/budgetRules'
 import { parseCSV } from '../budget/utils/csvParser'
 import { formatMonth } from '../data/types'
 

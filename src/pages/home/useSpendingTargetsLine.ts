@@ -4,7 +4,7 @@ import { currentMonthKey } from '../../app/calculations'
 import type { SpendingTargetsLine } from '../../api/modules/calculations'
 import type { BudgetStore } from '../budget/types'
 import { parseCSV } from '../budget/utils/csvParser'
-import type { BudgetTargetsFile } from '../budget/utils/budgetTargets'
+import type { BudgetTargetsFile } from '../../app/calculations'
 
 export type { SpendingTargetsLine }
 

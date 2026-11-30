@@ -1,6 +1,6 @@
 import { parseDate, getMonthsBetween } from '../../../app/calculations'
 
-// parseDate and getMonthsBetween moved to src/domain/calculations/goalDates.ts (M5). Old path kept until M9.
+// parseDate and getMonthsBetween live in src/domain/calculations/goalDates.ts and reach the screens through app/calculations.
 export { parseDate, getMonthsBetween }
 
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const

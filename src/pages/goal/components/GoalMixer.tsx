@@ -2,7 +2,7 @@ import { ChangeEvent, FC, useEffect, useMemo, useRef, useState } from 'react'
 import { FinancialGoal, GwGoal } from '../../../types'
 import { useFocusTrap } from '../../../hooks/useFocusTrap'
 import { GoalTemplate, GOAL_TEMPLATES } from '../data/goalTemplates'
-import { getFiTarget } from '../utils/goalCalculations'
+import { getFiTarget } from '../../../app/calculations'
 import '../../../styles/GoalMixer.css'
 
 const DEFAULT_SWR = 4

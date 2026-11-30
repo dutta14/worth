@@ -13,8 +13,8 @@ import {
   monthsBetween,
   calcMonthlySaving,
   getGwTarget,
-} from '../utils/goalMath'
-import { getFiTarget } from '../utils/goalCalculations'
+  getFiTarget,
+} from '../../../app/calculations'
 import { formatTimeUntilYearMonth, formatYearMonthLong, parseShortMonthYear } from '../utils/dateHelpers'
 import { useYearMonthlySaving } from '../hooks/useYearMonthlySaving'
 import { useGrowthSettings } from '../../../hooks/useGrowthSettings'

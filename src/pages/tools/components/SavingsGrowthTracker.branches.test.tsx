@@ -45,7 +45,8 @@ vi.mock('../../../contexts/DataContext', () => ({
   useData: () => mockUseData(),
 }))
 
-vi.mock('../../budget/utils/budgetStorage', () => ({
+vi.mock('../../../app/budgetRules', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../../app/budgetRules')>()),
   getIncomeGroups: vi.fn((groups: Array<{ type?: string; id?: string }>) =>
     groups.filter(g => g.type === 'income' || g.id === 'income-others'),
   ),
@@ -58,8 +59,8 @@ vi.mock('../../budget/utils/csvParser', () => ({
   parseCSV: vi.fn(() => []),
 }))
 
-vi.mock('../../../contexts/FileStoreContext', () => ({
-  useFileStore: vi.fn(() => ({
+vi.mock('../../../app/VaultContext', () => ({
+  useVault: vi.fn(() => ({
     fileStore: stableFileStore,
     isReady: true,
     folderName: 'test',

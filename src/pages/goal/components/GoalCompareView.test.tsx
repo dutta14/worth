@@ -3,7 +3,7 @@ import { screen, within } from '@testing-library/react'
 import { render } from '../../../test/apiTestUtils'
 import GoalCompareView from './GoalCompareView'
 import { makeGoal, makeGwGoal } from '../../../test/factories'
-import { getFiTarget } from '../utils/goalCalculations'
+import { getFiTarget } from '../../../app/calculations'
 
 vi.mock('../../../styles/GoalCompareView.css', () => ({}))
 // #47: getLatestGoalTotals is mocked because the real function reads from

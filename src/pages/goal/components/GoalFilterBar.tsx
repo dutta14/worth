@@ -1,6 +1,6 @@
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FinancialGoal } from '../../../types'
-import { getFiTarget } from '../utils/goalCalculations'
+import { getFiTarget } from '../../../app/calculations'
 
 export interface GoalFilters {
   retirementAges: number[]

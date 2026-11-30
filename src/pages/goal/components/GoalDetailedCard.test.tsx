@@ -27,8 +27,8 @@ const { stableFileStore } = vi.hoisted(() => {
   return { stableFileStore: { readJSON: r, writeJSON: w, subscribe: vi.fn(() => () => {}) } }
 })
 
-vi.mock('../../../contexts/FileStoreContext', () => ({
-  useFileStore: vi.fn(() => ({
+vi.mock('../../../app/VaultContext', () => ({
+  useVault: vi.fn(() => ({
     fileStore: stableFileStore,
     isReady: true,
     folderName: 'test',
@@ -74,8 +74,8 @@ vi.mock('./GoalCardActions', () => ({
 // calls them with internal helpers (getMonthsBetween, parseDate) that are not exported.
 // Removing the mock would require restructuring the component. Instead, we use realistic
 // mock values and assert the displayed output matches these values.
-vi.mock('../utils/goalCalculations', async () => {
-  const actual = await vi.importActual<typeof import('../utils/goalCalculations')>('../utils/goalCalculations')
+vi.mock('../../../app/calculations', async () => {
+  const actual = await vi.importActual<typeof import('../../../app/calculations')>('../../../app/calculations')
   return {
     ...actual,
     calculateGoalMetrics: vi.fn(() => ({
@@ -117,7 +117,7 @@ vi.mock('../utils/goalCalculations', async () => {
 })
 
 import { parseCSV } from '../../budget/utils/csvParser'
-import { getFiTarget, projectFIDate, projectFIDateWithDrawdown } from '../utils/goalCalculations'
+import { getFiTarget, projectFIDate, projectFIDateWithDrawdown } from '../../../app/calculations'
 
 // The budget now arrives through the Domain API; these stand in for the summary and whole-store reads the card makes.
 const mockedGetSaveRate = vi.fn<() => Promise<BudgetSummary | null>>(() => Promise.resolve(null))

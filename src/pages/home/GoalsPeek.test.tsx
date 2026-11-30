@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { FinancialGoal, GwGoal } from '../../types'
 import GoalsPeek from './GoalsPeek'
-import { getFiTarget } from '../goal/utils/goalCalculations'
+import { getFiTarget } from '../../app/calculations'
 import { formatCurrency } from '../data/types'
 
 /* ─── Mock dependencies ─── */

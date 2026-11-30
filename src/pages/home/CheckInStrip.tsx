@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useNow } from '../../hooks/useNow'
 import ErrorBoundary from '../../components/ErrorBoundary'
 import CheckInCard from './CheckInCard'
-import { getCheckInState, toDayKey, type MonthKey } from '../data/monthStatus'
+import { getCheckInState, toDayKey, type MonthKey } from '../../app/calculations'
 import { isSnoozed, loadSnooze, saveSnooze, snoozeFor, SNOOZE_DAYS } from './checkInSnooze'
 import type { Account, BalanceEntry } from '../data/types'
 
