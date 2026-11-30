@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, F
 import { FileSystemFileStore } from '../utils/fileStore'
 import { MemoryFileStore } from '../utils/memoryFileStore'
 import type { FileStore } from '../utils/fileStoreTypes'
-import { clearHandle, loadHandle, saveHandle } from '../utils/handlePersistence'
+import { clearHandle, loadHandle, saveHandle } from '../platform/vaultLocator'
 import { seedDemoData } from '../app/seedDemo'
 import { parseCSV, serializeCSV } from '../utils/csvUtils'
 

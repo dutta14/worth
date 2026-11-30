@@ -6,7 +6,7 @@ import { SafetyNetContext } from '../../../contexts/SafetyNetContext'
 import type { SafetyNetContextValue } from '../../../contexts/SafetyNetContext'
 import { EMPTY_SAFETY_SNAPSHOT } from '../../../api'
 import type { BackupEntry } from '../../../api'
-import { stampFor } from '../../../utils/safetyNet'
+import { stampFor } from '../../../data/middleware/safety/safetyNet'
 
 const entry = (path: string, time: number, extra: Partial<BackupEntry> = {}): BackupEntry => {
   const stamp = stampFor(time)

@@ -33,7 +33,7 @@ vi.mock('../utils/fileStore', () => ({
   },
 }))
 
-vi.mock('../utils/handlePersistence', () => ({
+vi.mock('../platform/vaultLocator', () => ({
   loadHandle: loadHandleMock,
   saveHandle: saveHandleMock,
   clearHandle: clearHandleMock,

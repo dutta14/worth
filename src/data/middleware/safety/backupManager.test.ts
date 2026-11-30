@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { createBackupManager, createHandleIO } from './backupManager'
+import { createBackupManager } from './backupManager'
+import { createHandleIO } from '../../storage/adapters/handleIO'
 import type { RawEntry, RawIO } from './backupManager'
 import { stampFor } from './safetyNet'
 

@@ -7,8 +7,13 @@ import { FileStoreContext } from './FileStoreContext'
 import { DomainApiProvider, useApi } from '../app/ApiContext'
 import type { ChangeEvent } from '../api'
 import { MemoryFileStore } from '../utils/memoryFileStore'
-import { EMPTY_SAFETY_SNAPSHOT as EMPTY_STORED_SNAPSHOT } from '../utils/safetyNet'
-import type { BackupEntry as StoredBackup, CorruptAction, ExternalAction, SafetySnapshot } from '../utils/safetyNet'
+import { EMPTY_SAFETY_SNAPSHOT as EMPTY_STORED_SNAPSHOT } from '../data/middleware/safety/safetyNet'
+import type {
+  BackupEntry as StoredBackup,
+  CorruptAction,
+  ExternalAction,
+  SafetySnapshot,
+} from '../data/middleware/safety/safetyNet'
 import { EMPTY_SAFETY_SNAPSHOT } from '../api'
 import type { BackupEntry } from '../api'
 import { makeFileStoreValue } from '../test/fileStoreTestUtils'

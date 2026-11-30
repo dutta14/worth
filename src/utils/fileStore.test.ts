@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { MemoryFileStore } from './memoryFileStore'
 import { FileSystemFileStore } from './fileStore'
-import { EMPTY_SAFETY_SNAPSHOT, FileStoreError } from './safetyNet'
-import type { BackupEntry } from './safetyNet'
+import { EMPTY_SAFETY_SNAPSHOT, FileStoreError } from '../data/middleware/safety/safetyNet'
+import type { BackupEntry } from '../data/middleware/safety/safetyNet'
 
 /* ── Fake File System Access API handles ─────────────────────── */
 

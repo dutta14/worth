@@ -1,5 +1,5 @@
 import type { StorageCapabilities } from '../data/storage/port'
-import type { BackupEntry, CorruptAction, ExternalAction, SafetySnapshot } from './safetyNet'
+import type { BackupEntry, CorruptAction, ExternalAction, SafetySnapshot } from '../data/middleware/safety/safetyNet'
 
 /**
  * FileStore — the storage abstraction the whole app writes through.
