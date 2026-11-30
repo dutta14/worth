@@ -1,0 +1,18 @@
+{
+  "name": "the manifest is created by the first write, not by reads, and holds what design 10.3 says",
+  "vault": "legacy-v0",
+  "steps": [
+    { "call": "compat.status" },
+    { "expect": { "at": "value.readOnly", "equals": "none" } },
+    { "call": "accounts.list" },
+    { "call": "budget.getStore" },
+    { "call": "transactions.listMonths" },
+    { "expectFiles": { "absent": ["worth.json"] } },
+    { "call": "profile.update", "args": [{ "name": "Jordan" }] },
+    { "expect": { "ok": true } },
+    { "expectFiles": { "present": ["worth.json"] } },
+    { "call": "profile.update", "args": [{ "name": "Alex" }] },
+    { "expect": { "ok": true } },
+    { "expectFiles": { "present": ["worth.json"] } }
+  ]
+}

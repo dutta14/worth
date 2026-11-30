@@ -503,8 +503,10 @@ describe('useBudgetTargets', () => {
         await result.current.setTarget('dining', 'Dining', 500)
       })
 
-      // The pre-write safety check, once in the Domain and once in the repository; no reload follows the save.
-      expect(exists).toHaveBeenCalledTimes(2)
+      // The pre-write safety check, once in the Domain and once in the repository; no reload follows the save. The
+      // first write of a session also looks for worth.json, which is not part of the targets' own reads.
+      const dataChecks = exists.mock.calls.filter(([path]) => path !== 'worth.json')
+      expect(dataChecks).toHaveLength(2)
       expect(result.current.targets.groups.dining).toBeDefined()
     })
   })

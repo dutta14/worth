@@ -1,0 +1,23 @@
+{
+  "name": "a newer major blocks every write with UnsupportedVersion while reads still work",
+  "vault": "future-major",
+  "steps": [
+    { "call": "compat.status" },
+    { "expect": { "ok": true } },
+    { "expect": { "at": "value.readOnly", "equals": "vault" } },
+    { "call": "goals.get" },
+    { "expect": { "ok": true } },
+    { "call": "transactions.listMonths" },
+    { "expect": { "ok": true } },
+    { "expect": { "at": "value", "minLength": 1 } },
+    { "call": "goals.replacePart", "args": ["financial", []] },
+    { "expect": { "ok": false, "code": "UnsupportedVersion" } },
+    { "call": "transactions.saveMonth", "args": ["2025-01", "Date,Category,Amount\n"] },
+    { "expect": { "ok": false, "code": "UnsupportedVersion" } },
+    { "call": "transactions.deleteMonth", "args": ["2025-01"] },
+    { "expect": { "ok": false, "code": "UnsupportedVersion" } },
+    { "call": "profile.update", "args": [{ "name": "Jordan" }] },
+    { "expect": { "ok": false, "code": "UnsupportedVersion" } },
+    { "expectFiles": { "present": ["worth.json", "transactions/2025/2025-01.csv", "goals.json"] } }
+  ]
+}

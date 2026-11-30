@@ -23,6 +23,8 @@ const composeOver = (store: FileStore): DomainApi =>
     clock: systemClock,
     ids: createIdGenerator(systemClock),
     prefs: createPreferenceStore(),
+    // The vaults here stand in for a real folder, so the first write creates worth.json as it does there.
+    createManifest: true,
   })
 
 /** Loads every module with today's loader and saves it back unedited. */
@@ -123,13 +125,15 @@ describe('golden vaults', () => {
       expect(files.some(f => f.startsWith('_backups/'))).toBe(true)
     })
 
-    it('loads and saves every module without changing a byte of any file', async () => {
+    // M7: the manifest is the only new file. Every data file stays byte for byte as it was.
+    it('loads and saves every module without changing a byte of any file, and adds only worth.json', async () => {
       const store = openVault('legacy-v0')
       const before = snapshotFiles(store)
+      expect(before.has('worth.json')).toBe(false)
 
       await roundTrip(store)
 
-      expect(diffFiles(before, snapshotFiles(store))).toEqual([])
+      expect(diffFiles(before, snapshotFiles(store))).toEqual(['worth.json'])
     })
 
     it('leaves the documents, backups and the user’s own files alone', async () => {
@@ -144,24 +148,48 @@ describe('golden vaults', () => {
   })
 
   describe('legacy-v0-unknown-fields', () => {
-    // Passes against today's loaders (whole-record passthrough). It guards M3 to M6: a typed codec must not drop fields.
+    // Every codec keeps the fields it does not know (M7), so a save that edits nothing leaves every data file as it was.
     it('keeps fields and columns this version does not know about', async () => {
       const store = openVault('legacy-v0-unknown-fields')
       const before = snapshotFiles(store)
 
       await roundTrip(store)
 
-      expect(diffFiles(before, snapshotFiles(store))).toEqual([])
+      expect(diffFiles(before, snapshotFiles(store))).toEqual(['worth.json'])
     })
   })
 
   describe('future-major', () => {
-    // Needs the M7 manifest check: once writes to a newer major are refused, no file may change.
-    it.skip('M7: refuse newer major', async () => {
+    it('M7: refuse newer major: reads work, every write answers UnsupportedVersion, no file changes', async () => {
       const store = openVault('future-major')
       const before = snapshotFiles(store)
+      const api = composeOver(store)
 
-      await roundTrip(store)
+      const goals = await api.goals.get()
+      expect(goals.ok).toBe(true)
+      const months = await api.transactions.listMonths()
+      expect(months.ok && months.value.length).toBeGreaterThan(0)
+      const month = months.ok ? months.value[0] : ''
+      const loaded = await api.transactions.getMonth(month)
+      expect(loaded.ok && loaded.value.value).toBeTruthy()
+
+      const writes = [
+        api.goals.replacePart('financial', goals.ok ? goals.value.value.financialGoals : []),
+        api.transactions.saveMonth(month, loaded.ok && loaded.value.value ? loaded.value.value.csv : ''),
+        api.accounts.replace([]),
+        api.profile.update({ name: 'x' }),
+        api.tools.leverage.replace({
+          target: '',
+          scenarios: [],
+          mainAllocations: [],
+          currentScenarioName: '',
+          chartStart: '',
+        }),
+      ]
+      for (const result of await Promise.all(writes)) {
+        expect(result.ok).toBe(false)
+        if (!result.ok) expect(result.error.code).toBe('UnsupportedVersion')
+      }
 
       expect(diffFiles(before, snapshotFiles(store))).toEqual([])
     })

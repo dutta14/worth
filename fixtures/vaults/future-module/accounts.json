@@ -1,0 +1,13 @@
+[
+  {
+    "id": 1,
+    "name": "Brokerage",
+    "type": "non-retirement",
+    "owner": "primary",
+    "status": "active",
+    "goalType": "fi",
+    "nature": "asset",
+    "allocation": "us-stock",
+    "aFieldFromVersionTwo": { "kind": "lot-tracking" }
+  }
+]
