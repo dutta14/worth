@@ -35,6 +35,11 @@ export const createFakeTransactionsApi = (store: FakeMonthsStore) => {
     budget: {
       getConfig: async () =>
         ok({ value: { version: 1, years: [], categoryGroups: store.categoryGroups }, revision: 'r' }),
+      getStore: async () =>
+        ok({
+          value: { csvs: store.csvs, configs: {}, years: [], categoryGroups: store.categoryGroups },
+          revision: 'r',
+        }),
     },
     subscribe: (handler: (event: ChangeEvent) => void) => {
       handlers.add(handler)

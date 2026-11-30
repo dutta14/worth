@@ -1,0 +1,44 @@
+{
+  "name": "the legacy incomeCategoryGroups key is accepted on read and the groups come back normalized after a save",
+  "vault": "legacy-income-groups",
+  "steps": [
+    { "call": "budget.getConfig" },
+    { "expect": { "ok": true, "at": "value.value.years", "equals": [2025] } },
+    {
+      "expect": {
+        "at": "value.value.categoryGroups",
+        "equals": [
+          { "id": "food", "name": "Food", "categories": ["Groceries"] },
+          { "id": "others", "name": "Others", "categories": [] },
+          { "id": "removed", "name": "Remove from Budget", "categories": [] },
+          { "id": "salary", "name": "Salary", "categories": ["Paycheck", "Bonus"], "type": "income" },
+          { "id": "commissions", "name": "Commissions", "categories": ["Commission"], "type": "income" },
+          { "id": "income-others", "name": "Others", "categories": [], "type": "income" }
+        ]
+      }
+    },
+    {
+      "call": "budget.saveConfig",
+      "args": [
+        {
+          "version": 1,
+          "years": [2025],
+          "categoryGroups": [{ "id": "food", "name": "Food", "categories": ["Groceries"] }]
+        }
+      ]
+    },
+    { "expect": { "ok": true } },
+    { "call": "budget.getConfig" },
+    {
+      "expect": {
+        "at": "value.value.categoryGroups",
+        "equals": [
+          { "id": "food", "name": "Food", "categories": ["Groceries"] },
+          { "id": "others", "name": "Others", "categories": [] },
+          { "id": "removed", "name": "Remove from Budget", "categories": [] },
+          { "id": "income-others", "name": "Others", "categories": [], "type": "income" }
+        ]
+      }
+    }
+  ]
+}

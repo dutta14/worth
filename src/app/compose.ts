@@ -5,11 +5,10 @@ import type { BudgetApi } from '../api/modules/budget'
 import type { CalculationsApi } from '../api/modules/calculations'
 import { err } from '../api/result'
 import { InMemoryChangeFeed } from '../data/changeFeed'
-import { createLegacyBudgetBridge } from '../data/legacy/budgetBridge'
-import { getBudgetSaveRate, loadBudgetCategoryConfig, loadBudgetStore } from '../pages/budget/utils/budgetStorage'
 import { parseCSV } from '../pages/budget/utils/csvParser'
 import { createAccountsRepository } from '../data/repositories/accounts'
 import { createBalancesRepository } from '../data/repositories/balances'
+import { createBudgetRepository } from '../data/repositories/budget'
 import { createGoalsRepository } from '../data/repositories/goals'
 import { createProfileRepository } from '../data/repositories/profile'
 import { createTaxesRepository } from '../data/repositories/taxes'
@@ -25,6 +24,7 @@ import { FileStoreAdapter } from '../data/storage/adapters/fileStoreAdapter'
 import { createCalculations } from '../domain/calculations/calculations'
 import { createAccountsApi } from '../domain/modules/accounts/accounts'
 import { createBalancesApi } from '../domain/modules/balances/balances'
+import { createBudgetApi } from '../domain/modules/budget/budget'
 import { createDriveApi } from '../domain/modules/drive/drive'
 import { createGoalsApi } from '../domain/modules/goals/goals'
 import { createProfileApi } from '../domain/modules/profile/profile'
@@ -100,21 +100,18 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
   const leverageStore = createLeverageRepository({ storage, emit })
   const paydownLoansStore = createPaydownLoansRepository({ storage, emit })
   const allocationRatiosStore = createAllocationRatiosRepository({ storage, emit })
-  const legacyBudget = createLegacyBudgetBridge(
-    () => loadBudgetCategoryConfig(fileStore),
-    () => getBudgetSaveRate(fileStore),
-    () => loadBudgetStore(fileStore),
-  )
+  const budgetStore = createBudgetRepository({ storage, emit })
   const transactionsStore = createTransactionsRepository({
     storage,
     emit,
-    // TODO(M6.B): the in-memory store cannot list year folders, so the config's years say where the months are.
+    // The in-memory store cannot list year folders, so the config's years say where the months are.
     extraYears: async () => {
-      const config = await legacyBudget.budget.loadConfig()
+      const config = await budgetStore.loadConfig()
       return config.ok ? config.value.value.years : []
     },
   })
-  // TODO(M6.B): the old budget code listens for 'budget-changed' without subscribing to the API.
+  const budgetApi = createBudgetApi({ budget: budgetStore, transactions: transactionsStore })
+  // TODO(M6.D): the import tools and the annual review listen for 'budget-changed' without subscribing to the API.
   announceToLegacyBudget(feed)
 
   // Files are watched only while someone listens, so an idle API holds no store subscriptions.
@@ -139,7 +136,9 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
       allocationRatiosStore.watch,
       () => watchLegacyDataChanged(emit),
     ].map((watch): Watcher => ({ watch })),
-    // TODO(M6.B): the legacy budget watchers go with the bridge; they stay out of the way of other modules' subscribers.
+    { modules: ['budget'], watch: budgetStore.watch },
+    // TODO(M6.D): the legacy budget watchers go with the last window-event users; they stay out of the way of other
+    // modules' subscribers.
     { modules: LEGACY_BUDGET_MODULES, watch: () => watchLegacyBudgetChanged(emit) },
     { modules: LEGACY_BUDGET_MODULES, watch: () => watchLegacyBudgetConfig(storage, emit) },
   ]
@@ -165,11 +164,8 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
     accounts: createAccountsApi(accountsStore),
     balances: createBalancesApi(balancesStore),
     transactions: createTransactionsApi(transactionsStore),
-    budget: partlyMigrated<BudgetApi>('budget', {
-      getSummary: () => legacyBudget.budget.loadSummary(),
-      getStore: () => legacyBudget.loadStore(),
-      getConfig: () => legacyBudget.budget.loadConfig(),
-    }),
+    // TODO(M6.C): the import, the rules and mergeCategories arrive with the import flow.
+    budget: partlyMigrated<BudgetApi>('budget', budgetApi),
     goals: createGoalsApi({ store: goalsStore, ids, clock }),
     taxes: createTaxesApi({ store: taxesStore, ids, clock }),
     tools: {
@@ -182,7 +178,12 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
     },
     calculations: partlyMigrated<CalculationsApi>(
       'calculations',
-      createCalculations({ ...legacyBudget, transactions: transactionsStore, parse: csv => parseCSV(csv) }),
+      createCalculations({
+        // The calculations want the category groups migrated and normalized, as the API hands them out.
+        budget: { ...budgetStore, loadConfig: () => budgetApi.getConfig() },
+        transactions: transactionsStore,
+        parse: csv => parseCSV(csv),
+      }),
     ),
     search: notMigrated('search'),
     drive: createDriveApi({

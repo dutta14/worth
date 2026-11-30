@@ -1,18 +1,39 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { renderHook, act } from '@testing-library/react'
+import { act } from '@testing-library/react'
 import { useBudget } from './useBudget'
 import type { BudgetStore, CategoryGroup, BudgetConfigData } from '../types'
-import {
-  saveBudgetStore as _saveBudgetStore,
-  saveBudgetSummary as _saveBudgetSummary,
-  updateGlobalCategoryGroups as _updateGlobalCategoryGroups,
-  loadBudgetStoreStrict as _loadBudgetStoreStrict,
-} from '../utils/budgetStorage'
+import { updateGlobalCategoryGroups as _updateGlobalCategoryGroups } from '../utils/budgetStorage'
+import { budgetWrapper, renderHook as renderHookWithApi } from '../../../test/apiTestUtils'
+import { err, ok } from '../../../api/result'
+import type { BudgetSummary } from '../../../api/modules/budget'
 
-const saveBudgetStore = vi.mocked(_saveBudgetStore)
-const saveBudgetSummary = vi.mocked(_saveBudgetSummary)
 const updateGlobalCategoryGroups = vi.mocked(_updateGlobalCategoryGroups)
-const loadBudgetStoreStrict = vi.mocked(_loadBudgetStoreStrict)
+
+// The store reads and writes now go through the Domain API; these stand in for the budget module's methods.
+const saveBudgetStore = vi.fn<(store: BudgetStore) => Promise<void>>()
+const saveBudgetSummary = vi.fn<(summary: BudgetSummary) => Promise<void>>()
+const loadBudgetStoreStrict = vi.fn<() => Promise<BudgetStore>>()
+
+const budgetApi = {
+  getStore: async () => {
+    try {
+      return ok({ value: await loadBudgetStoreStrict(), revision: 'r' })
+    } catch (cause) {
+      return err('Unavailable', String(cause))
+    }
+  },
+  saveStore: async (store: BudgetStore) => {
+    await saveBudgetStore(store)
+    return ok(undefined)
+  },
+  saveSummary: async (summary: BudgetSummary) => {
+    await saveBudgetSummary(summary)
+    return ok(undefined)
+  },
+}
+
+const renderHook = <Result>(callback: () => Result) =>
+  renderHookWithApi(callback, { wrapper: budgetWrapper(budgetApi) })
 
 /* ─── Mocks ─── */
 
@@ -35,12 +56,6 @@ const EMPTY_STORE: BudgetStore = {
 let mockStore: BudgetStore = { ...EMPTY_STORE, categoryGroups: [...DEFAULT_GROUPS] }
 
 vi.mock('../utils/budgetStorage', () => ({
-  loadBudgetStoreStrict: vi.fn(() => Promise.resolve(mockStore)),
-  saveBudgetStore: vi.fn((_fs: unknown, store: BudgetStore) => {
-    mockStore = store
-    window.dispatchEvent(new Event('budget-changed'))
-    return Promise.resolve()
-  }),
   createYear: vi.fn((store: BudgetStore, year: number) => {
     if (store.years.includes(year)) return store
     return { ...store, years: [...store.years, year].sort() }
@@ -57,7 +72,6 @@ vi.mock('../utils/budgetStorage', () => ({
     ...store,
     categoryGroups: groups,
   })),
-  saveBudgetSummary: vi.fn((_fs: unknown) => Promise.resolve()),
 }))
 
 const VALID_CSV =
@@ -70,12 +84,12 @@ beforeEach(() => {
   }
   vi.clearAllMocks()
   // re-apply mock implementation since clearAllMocks resets it
-  vi.mocked(loadBudgetStoreStrict).mockImplementation(() => Promise.resolve(mockStore))
-  vi.mocked(saveBudgetStore).mockImplementation((_fs, store) => {
+  loadBudgetStoreStrict.mockImplementation(() => Promise.resolve(mockStore))
+  saveBudgetStore.mockImplementation(store => {
     mockStore = store
-    window.dispatchEvent(new Event('budget-changed'))
     return Promise.resolve()
   })
+  saveBudgetSummary.mockResolvedValue()
 })
 
 /** Render useBudget and wait for the initial async load to settle. */
@@ -282,21 +296,15 @@ describe('useBudget — uploadCSV', () => {
     expect(uploadResult!.transactions![0].category).toBe('Dining, Restaurants')
   })
 
-  it('dispatches "budget-changed" event after uploads via saveBudgetStore', async () => {
+  it('saves the store through the budget API after uploads', async () => {
     const { result } = await renderAndLoad()
-    const eventSpy = vi.fn()
-    window.addEventListener('budget-changed', eventSpy)
 
     act(() => {
       result.current.uploadCSV('2025-05', VALID_CSV)
     })
 
+    // The change announcement is the Domain's job now (see the budget module tests), not the hook's.
     expect(saveBudgetStore).toHaveBeenCalled()
-    expect(eventSpy).toHaveBeenCalled()
-    // budget-changed is dispatched by saveBudgetStore (in budgetStorage.ts)
-    // not data-changed — that event is for the accounts/balances domain
-
-    window.removeEventListener('budget-changed', eventSpy)
   })
 
   it('does not add categories that are already in a group', async () => {
@@ -460,6 +468,40 @@ describe('useBudget — yearTransactions and computed data', () => {
     renderHook(() => useBudget())
 
     expect(saveBudgetSummary).toHaveBeenCalled()
+  })
+
+  // Pins what useBudget does today (unverified item 14.3): the cache is derived, written only for the selected year
+  // while this hook is mounted, and never recomputed after edits made elsewhere.
+  it('writes zeros before the store loads, then the selected year, and writes nothing once unmounted', async () => {
+    const csv = 'Date,Category,Amount\n2025-01-01,Salary,5000\n2025-01-02,Rent,-2000'
+    mockStore = {
+      csvs: { '2025-01': { month: '2025-01', csv, uploadedAt: '2025-01-01' } },
+      configs: {},
+      years: [2025],
+      categoryGroups: DEFAULT_GROUPS,
+    }
+
+    const { result, unmount } = await renderAndLoad()
+    act(() => {
+      result.current.setSelectedYear(2025)
+    })
+
+    const written = saveBudgetSummary.mock.calls.map(([summary]) => summary)
+    expect(written[0]).toMatchObject({ annualSavings: 0, saveRate: 0, monthsOfData: 0 })
+    expect(written[written.length - 1]).toMatchObject({
+      monthsOfData: 1,
+      totalIncome: 5000,
+      totalExpense: 2000,
+      annualSavings: 36000,
+    })
+
+    unmount()
+    saveBudgetSummary.mockClear()
+    mockStore = { ...mockStore, csvs: {} }
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(saveBudgetSummary).not.toHaveBeenCalled()
   })
 
   it('excludes removed categories from categorySums', async () => {

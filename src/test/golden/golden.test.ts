@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FileStore } from '../../utils/fileStoreTypes'
 import type { DomainApi } from '../../api'
-import { loadBudgetStoreStrict, saveBudgetStore } from '../../pages/budget/utils/budgetStorage'
-import { loadBudgetTargets, saveBudgetTargets } from '../../pages/budget/utils/budgetTargetsStorage'
 import { loadFormats, saveFormatUpdates, loadRules, saveRules } from '../../pages/budget/import/importStorage'
 import { compose } from '../../app/compose'
 import { systemClock } from '../../platform/clock'
@@ -48,8 +46,8 @@ async function roundTrip(store: FileStore): Promise<void> {
     expect((await api.goals.replacePart('gw', goals.value.value.gwGoals)).ok).toBe(true)
   }
 
-  // The months go back through the Domain API, which is the path the app now writes them by. The category config
-  // still goes back through the old loader until the budget moves (M6.B); it writes no months of its own here.
+  // The months, the category config, the targets and the summary cache go back through the Domain API, which is the
+  // path the app now writes them by. The config is saved without months: it writes none of its own here.
   const months = await api.transactions.listMonths()
   for (const month of months.ok ? months.value : []) {
     const loaded = await api.transactions.getMonth(month)
@@ -57,10 +55,14 @@ async function roundTrip(store: FileStore): Promise<void> {
       expect((await api.transactions.saveMonth(month, loaded.value.value.csv)).ok).toBe(true)
     }
   }
-  await saveBudgetStore(store, { ...(await loadBudgetStoreStrict(store)), csvs: {} })
+  const budget = await api.budget.getStore()
+  if (budget.ok) expect((await api.budget.saveStore({ ...budget.value.value, csvs: {} })).ok).toBe(true)
 
-  const targets = await loadBudgetTargets(store)
-  if (targets.state === 'ready') await saveBudgetTargets(store, targets.targets)
+  const targets = await api.budget.getTargets()
+  if (targets.ok) expect((await api.budget.saveTargets(targets.value.value)).ok).toBe(true)
+
+  const summary = await api.budget.getSummary()
+  if (summary.ok && summary.value) expect((await api.budget.saveSummary(summary.value)).ok).toBe(true)
 
   const formats = await loadFormats(store)
   if (formats.state === 'ready') await saveFormatUpdates(store, [], '2026-01-15')
@@ -171,9 +173,11 @@ describe('golden vaults', () => {
       await expect(store.readJSON('accounts.json', [])).resolves.toEqual([])
     })
 
-    it('corrupt-budget: the strict loader does not throw on an unparseable categories.json', async () => {
+    it('corrupt-budget: the budget answers a Corrupt result instead of throwing on an unparseable categories.json', async () => {
       const store = openVault('corrupt-budget')
-      await expect(loadBudgetStoreStrict(store)).resolves.toBeDefined()
+      const result = await composeOver(store).budget.getStore()
+      expect(result.ok).toBe(false)
+      if (!result.ok) expect(result.error.code).toBe('Corrupt')
     })
 
     it('corrupt-csv: garbage rows in a balances file are skipped, the good rows still load', async () => {

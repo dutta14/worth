@@ -12,8 +12,7 @@ import SetupProgress from './SetupProgress'
 import CheckInStrip from './CheckInStrip'
 import { getPartialMonth } from '../data/monthStatus'
 import SpendingPeek from './SpendingPeek'
-import { loadBudgetStore } from '../budget/utils/budgetStorage'
-import { useFileStore } from '../../contexts/FileStoreContext'
+import { useApi } from '../../app/ApiContext'
 import { getStorageItem, setStorageItem, removeStorageItem } from '../../utils/storage'
 import '../../styles/Home.css'
 
@@ -47,16 +46,18 @@ const Home: FC = () => {
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   const { accounts, balances } = useData()
-  const { fileStore } = useFileStore()
+  const api = useApi()
 
   const [hasBudgetData, setHasBudgetData] = useState(false)
   const [dataLoaded, setDataLoaded] = useState(false)
   useEffect(() => {
-    loadBudgetStore(fileStore)
-      .then(s => setHasBudgetData(Object.keys(s.csvs).length > 0))
+    // An unreadable budget shows as no budget data here; the Budget page is where it is reported.
+    api.budget
+      .getStore()
+      .then(result => setHasBudgetData(result.ok && Object.keys(result.value.value.csvs).length > 0))
       .catch(() => setHasBudgetData(false))
       .finally(() => setDataLoaded(true))
-  }, [fileStore])
+  }, [api])
 
   const allComplete = accounts.length > 0 && balances.length > 0 && goals.length > 0 && hasBudgetData
   const [setupDismissed, setSetupDismissed] = useState(() => getStorageItem('onboarding-dismissed', '0') === '1')
@@ -211,7 +212,6 @@ const Home: FC = () => {
     </ErrorBoundary>,
     <ErrorBoundary key="spending" variant="card">
       <SpendingPeek
-        fileStore={fileStore}
         hasBudgetData={hasBudgetData}
         budgetDataLoaded={dataLoaded}
         onNavigate={() => navigate('/budget')}

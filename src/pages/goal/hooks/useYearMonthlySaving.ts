@@ -1,7 +1,7 @@
 import { useMemo, useState, useEffect } from 'react'
-import { loadBudgetStore, getGlobalCategoryGroups } from '../../budget/utils/budgetStorage'
+import { getGlobalCategoryGroups } from '../../budget/utils/budgetStorage'
 import { parseCSV, buildMonthKey } from '../../budget/utils/csvParser'
-import { useFileStore } from '../../../contexts/FileStoreContext'
+import { useApi } from '../../../app/ApiContext'
 import type { BudgetStore } from '../../budget/utils/budgetStorage'
 
 const EMPTY_STORE: BudgetStore = { csvs: {}, categoryGroups: [], configs: {}, years: [] }
@@ -9,20 +9,22 @@ const EMPTY_STORE: BudgetStore = { csvs: {}, categoryGroups: [], configs: {}, ye
 export function useYearMonthlySaving() {
   const currentYear = new Date().getFullYear()
   const [summaryYear, setSummaryYear] = useState(currentYear)
-  const { fileStore } = useFileStore()
+  const api = useApi()
   const [store, setStore] = useState<BudgetStore>(EMPTY_STORE)
 
   useEffect(() => {
     let cancelled = false
-    loadBudgetStore(fileStore)
-      .then(s => {
-        if (!cancelled) setStore(s)
+    api.budget
+      .getStore()
+      .then(result => {
+        // An unreadable budget shows as no saving here; the Budget page is where it is reported.
+        if (!cancelled) setStore(result.ok ? result.value.value : EMPTY_STORE)
       })
       .catch(console.error)
     return () => {
       cancelled = true
     }
-  }, [fileStore])
+  }, [api])
 
   const availableYears = useMemo(() => {
     return store.years.filter((y: number) => y >= 2024 && y <= currentYear).sort((a: number, b: number) => b - a)

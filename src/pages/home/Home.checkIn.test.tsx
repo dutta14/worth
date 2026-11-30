@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import Home from './Home'
 import { makeAccount, makeBalanceEntry } from '../../test/factories'
+import { budgetWrapper, render } from '../../test/apiTestUtils'
+import { createFakeBudget } from '../../test/fakeBudget'
 import type { Account, BalanceEntry } from '../data/types'
 
 vi.mock('../../styles/Home.css', () => ({}))
@@ -21,10 +23,6 @@ vi.mock('../../contexts/GoalsContext', () => ({
 
 let mockData: { accounts: Account[]; balances: BalanceEntry[] } = { accounts: [], balances: [] }
 vi.mock('../../contexts/DataContext', () => ({ useData: () => mockData }))
-
-vi.mock('../budget/utils/budgetStorage', () => ({
-  loadBudgetStore: vi.fn(() => Promise.resolve({ csvs: {} })),
-}))
 
 vi.mock('../../hooks/useTouchDrag', () => ({
   useTouchDrag: () => ({
@@ -63,11 +61,17 @@ const nine = Array.from({ length: 9 }, (_, i) => makeAccount({ id: i + 1, name: 
 const entries = (month: string, count: number): BalanceEntry[] =>
   Array.from({ length: count }, (_, i) => makeBalanceEntry({ id: i + 1, accountId: i + 1, month, balance: 100 }))
 
+// The budget now arrives through the Domain API; Home only asks whether any month has data.
+const emptyBudget = budgetWrapper(
+  createFakeBudget({ loadStore: () => Promise.resolve({ csvs: {}, configs: {}, years: [], categoryGroups: [] }) }),
+)
+
 const renderHome = () =>
   render(
     <MemoryRouter>
       <Home />
     </MemoryRouter>,
+    { wrapper: emptyBudget },
   )
 
 const stripHeading = () => screen.findByRole('heading', { level: 2, name: /missing for October/ })

@@ -3,8 +3,8 @@ import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip,
 import type { TooltipContentProps, TooltipPayloadEntry } from 'recharts'
 import { formatMonth } from '../data/types'
 import { parseCSV } from '../budget/utils/csvParser'
-import { getIncomeGroups, loadBudgetStore, type BudgetStore } from '../budget/utils/budgetStorage'
-import type { FileStore } from '../../utils/fileStoreTypes'
+import { getIncomeGroups, type BudgetStore } from '../budget/utils/budgetStorage'
+import { useApi } from '../../app/ApiContext'
 import SpendingPeekTargets from './SpendingPeekTargets'
 import { useSpendingTargetsLine } from './useSpendingTargetsLine'
 
@@ -12,7 +12,6 @@ type SpendingMode =
   'last-month-vs-prior-month' | 'last-month-vs-last-year' | 'last-month-vs-average-month' | 'this-year-vs-last-year'
 
 interface SpendingPeekProps {
-  fileStore: FileStore
   hasBudgetData: boolean
   budgetDataLoaded: boolean
   onNavigate: () => void
@@ -344,19 +343,14 @@ const isPointComplete = (value: number | null | undefined): value is number => t
 const getTooltipNumericValue = (entry: TooltipPayloadEntry | undefined) =>
   typeof entry?.value === 'number' ? entry.value : null
 
-const SpendingPeek: FC<SpendingPeekProps> = ({
-  fileStore,
-  hasBudgetData,
-  budgetDataLoaded,
-  onNavigate,
-  onOpenTargets,
-}) => {
+const SpendingPeek: FC<SpendingPeekProps> = ({ hasBudgetData, budgetDataLoaded, onNavigate, onOpenTargets }) => {
+  const api = useApi()
   const [mode, setMode] = useState<SpendingMode>('last-month-vs-prior-month')
   const [budgetStore, setBudgetStore] = useState<BudgetStore | null>(null)
   const [storeLoaded, setStoreLoaded] = useState(false)
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
-  const targetsLine = useSpendingTargetsLine(fileStore, budgetStore)
+  const targetsLine = useSpendingTargetsLine(budgetStore)
 
   const handleSelectMode = useCallback((next: SpendingMode) => {
     setMode(next)
@@ -384,9 +378,10 @@ const SpendingPeek: FC<SpendingPeekProps> = ({
     let active = true
     setStoreLoaded(false)
 
-    loadBudgetStore(fileStore)
-      .then(store => {
-        if (active) setBudgetStore(store)
+    api.budget
+      .getStore()
+      .then(result => {
+        if (active) setBudgetStore(result.ok ? result.value.value : null)
       })
       .catch(() => {
         if (active) setBudgetStore(null)
@@ -398,7 +393,7 @@ const SpendingPeek: FC<SpendingPeekProps> = ({
     return () => {
       active = false
     }
-  }, [fileStore, hasBudgetData])
+  }, [api, hasBudgetData])
 
   const parsedStore = useMemo(() => {
     if (!budgetStore || Object.keys(budgetStore.csvs || {}).length === 0) return null

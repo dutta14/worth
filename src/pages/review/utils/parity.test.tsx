@@ -5,7 +5,10 @@ import SavingsGrowthTracker from '../../tools/components/SavingsGrowthTracker'
 import { FileStoreTestProvider } from '../../../test/fileStoreTestUtils'
 import { balancesFor, GROUPS, makeAccounts, makeInputs } from '../../../test/reviewFixtures'
 import { MemoryFileStore } from '../../../utils/memoryFileStore'
-import { loadBudgetStore } from '../../budget/utils/budgetStorage'
+import { compose } from '../../../app/compose'
+import { systemClock } from '../../../platform/clock'
+import { createIdGenerator } from '../../../platform/idGenerator'
+import { createPreferenceStore } from '../../../platform/preferenceStore'
 import { parseCSV } from '../../budget/utils/csvParser'
 import type { Transaction } from '../../budget/types'
 import { formatMoney } from './format'
@@ -46,7 +49,14 @@ describe('Annual Review and Growth tab parity (M-2)', () => {
       await store.writeCSV(`transactions/2025/2025-${String(m).padStart(2, '0')}.csv`, [ROWS[0]])
     }
 
-    const budgetStore = await loadBudgetStore(store)
+    const loaded = await compose({
+      fileStore: store,
+      clock: systemClock,
+      ids: createIdGenerator(systemClock),
+      prefs: createPreferenceStore(),
+    }).budget.getStore()
+    if (!loaded.ok) throw new Error(loaded.error.message)
+    const budgetStore = loaded.value.value
     const transactionsByMonth: Record<string, Transaction[]> = {}
     for (const [key, csv] of Object.entries(budgetStore.csvs)) transactionsByMonth[key] = parseCSV(csv.csv)
     const review = selectAnnualReview(

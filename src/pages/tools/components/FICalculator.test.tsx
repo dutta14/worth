@@ -4,6 +4,7 @@ import { render } from '../../../test/apiTestUtils'
 import userEvent from '@testing-library/user-event'
 import FICalculator from './FICalculator'
 import { useProfile } from '../../../hooks/useProfile'
+import type { BudgetStore } from '../../budget/types'
 
 /* ─── Hoisted mock refs ─── */
 
@@ -41,9 +42,9 @@ vi.mock('../../../contexts/DataContext', () => ({
   useData: () => mockUseData(),
 }))
 
-vi.mock('../../budget/utils/budgetStorage', () => ({
-  loadBudgetStore: vi.fn(() => Promise.resolve({ csvs: {}, categoryGroups: [], configs: {}, years: [] })),
-}))
+// The last-year expense is read by the calculations through the Domain API over the file store, not through a loader.
+// Staging it here keeps these cases as written; they only assert when the button renders.
+const loadBudgetStore = vi.fn<() => Promise<BudgetStore>>()
 
 vi.mock('../../budget/utils/csvParser', () => ({
   parseCSV: vi.fn(() => []),
@@ -597,7 +598,6 @@ describe('FICalculator', () => {
   /* ── Expense from budget ──────────────────────────────────────── */
 
   it('shows Use last year button when budget has expense data', async () => {
-    const { loadBudgetStore } = await import('../../budget/utils/budgetStorage')
     const { parseCSV } = await import('../../budget/utils/csvParser')
 
     const lastYear = new Date().getFullYear() - 1
@@ -798,7 +798,6 @@ describe('FICalculator', () => {
 
   it('shows "Use last year\'s" button when expense differs from last year budget', async () => {
     // We need getLastYearExpense to return > 0
-    const { loadBudgetStore } = await import('../../budget/utils/budgetStorage')
     const { parseCSV } = await import('../../budget/utils/csvParser')
     vi.mocked(loadBudgetStore).mockResolvedValue({
       csvs: { '2024-01': { month: '2024-01', csv: 'data', uploadedAt: '' } },
@@ -835,7 +834,6 @@ describe('FICalculator', () => {
   /* ── getLastYearExpense with removed group filtering (lines 17-18, 38) ── */
 
   it('excludes transactions from removed category group', async () => {
-    const { loadBudgetStore } = await import('../../budget/utils/budgetStorage')
     const { parseCSV } = await import('../../budget/utils/csvParser')
     vi.mocked(loadBudgetStore).mockResolvedValue({
       csvs: { '2024-06': { month: '2024-06', csv: 'data', uploadedAt: '' } },

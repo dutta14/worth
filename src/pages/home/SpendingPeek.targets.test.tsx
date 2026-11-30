@@ -1,12 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type { ComponentProps, ReactNode } from 'react'
-import { render, screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { BudgetStore } from '../budget/types'
 import type { BudgetTargetsFile } from '../budget/utils/budgetTargets'
-import { TARGETS_PATH } from '../budget/utils/budgetTargetsStorage'
 import { MemoryFileStore } from '../../utils/memoryFileStore'
+import { FileStoreTestProvider } from '../../test/fileStoreTestUtils'
+import { budgetWrapper } from '../../test/apiTestUtils'
+import { createFakeBudget } from '../../test/fakeBudget'
 import SpendingPeek from './SpendingPeek'
+
+const TARGETS_PATH = 'budget/targets.json'
 
 vi.mock('recharts', () => ({
   ResponsiveContainer: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -19,16 +23,11 @@ vi.mock('recharts', () => ({
   Tooltip: () => null,
 }))
 
-vi.mock('../budget/utils/budgetStorage', async importOriginal => ({
-  ...(await importOriginal<typeof import('../budget/utils/budgetStorage')>()),
-  loadBudgetStore: vi.fn(),
-}))
-
 vi.mock('../../styles/Home.css', () => ({}))
 
-import { loadBudgetStore } from '../budget/utils/budgetStorage'
-
-const mockedLoadBudgetStore = vi.mocked(loadBudgetStore)
+// The whole-store read now goes through the Domain API; the targets are still read from the real (in-memory) file.
+const mockedLoadBudgetStore = vi.fn<() => Promise<BudgetStore>>()
+const StoreFromMock = budgetWrapper(createFakeBudget({ loadStore: () => mockedLoadBudgetStore() }))
 
 const csv = (rows: Array<[string, string, number]>) =>
   `Date,Category,Amount\n${rows.map(([date, category, amount]) => `${date},${category},${amount}`).join('\n')}`
@@ -72,16 +71,13 @@ let fileStore: MemoryFileStore
 const onNavigate = vi.fn()
 const onOpenTargets = vi.fn()
 
-const renderPeek = (props: Partial<ComponentProps<typeof SpendingPeek>> = {}) =>
+const renderPeek = (props: Partial<ComponentProps<typeof SpendingPeek>> = {}, store: MemoryFileStore = fileStore) =>
   render(
-    <SpendingPeek
-      fileStore={fileStore}
-      hasBudgetData
-      budgetDataLoaded
-      onNavigate={onNavigate}
-      onOpenTargets={onOpenTargets}
-      {...props}
-    />,
+    <FileStoreTestProvider store={store}>
+      <StoreFromMock>
+        <SpendingPeek hasBudgetData budgetDataLoaded onNavigate={onNavigate} onOpenTargets={onOpenTargets} {...props} />
+      </StoreFromMock>
+    </FileStoreTestProvider>,
   )
 
 const findSubtitle = () => screen.findByText(/\d (last|this) month$/)
@@ -252,7 +248,7 @@ describe('SpendingPeek targets line', () => {
   })
 
   it('does not throw when the file store cannot be read', async () => {
-    renderPeek({ fileStore: {} as MemoryFileStore })
+    renderPeek({}, {} as MemoryFileStore)
     expect(await findSubtitle()).toBeInTheDocument()
     expect(findTargetsLine()).toBeNull()
   })
@@ -266,7 +262,7 @@ describe('SpendingPeek targets line', () => {
   })
 
   it('shows no line without budget data and reads no targets', async () => {
-    const exists = vi.spyOn(fileStore, 'exists')
+    const exists = vi.spyOn(fileStore, 'readJSON')
     await fileStore.writeJSON(TARGETS_PATH, targetsFile({ dining: 500 }))
     renderPeek({ hasBudgetData: false })
     await screen.findByRole('button', { name: 'Add budget data →' })

@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { waitFor } from '@testing-library/react'
-import { renderHook } from '../../../test/apiTestUtils'
+import { budgetWrapper, renderHook as renderHookWithApi } from '../../../test/apiTestUtils'
+import { createFakeBudget } from '../../../test/fakeBudget'
+import type { BudgetSummary } from '../../../api/modules/budget'
 import { useGoalMetrics } from './useGoalMetrics'
 import { useData } from '../../../contexts/DataContext'
-import { getBudgetSaveRate } from '../../budget/utils/budgetStorage'
 import {
   makeAccount,
   makeBalanceEntry,
@@ -23,10 +24,6 @@ vi.mock('../../../contexts/DataContext', () => ({
   useData: vi.fn(),
 }))
 
-vi.mock('../../budget/utils/budgetStorage', () => ({
-  getBudgetSaveRate: vi.fn(() => Promise.resolve(null)),
-}))
-
 vi.mock('../../../contexts/FileStoreContext', () => ({
   useFileStore: vi.fn(() => ({
     fileStore: stableFileStore,
@@ -40,7 +37,12 @@ vi.mock('../../../contexts/FileStoreContext', () => ({
 }))
 
 const mockedUseData = vi.mocked(useData)
-const mockedGetBudgetSaveRate = vi.mocked(getBudgetSaveRate)
+// The summary cache now arrives through the Domain API; this stands in for the read the hook makes.
+const mockedGetBudgetSaveRate = vi.fn<() => Promise<BudgetSummary | null>>(() => Promise.resolve(null))
+const renderHook = <T>(callback: () => T) =>
+  renderHookWithApi(callback, {
+    wrapper: budgetWrapper(createFakeBudget({ loadSummary: () => mockedGetBudgetSaveRate() })),
+  })
 
 const profileBirthday = '1990-06-15'
 const latestMonth = '2026-01'

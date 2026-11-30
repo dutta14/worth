@@ -1,8 +1,11 @@
-import { renderHook, waitFor } from '@testing-library/react'
+import { waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useYearMonthlySaving } from './useYearMonthlySaving'
-import { loadBudgetStore, getGlobalCategoryGroups } from '../../budget/utils/budgetStorage'
+import { getGlobalCategoryGroups } from '../../budget/utils/budgetStorage'
 import { parseCSV } from '../../budget/utils/csvParser'
+import type { BudgetStore } from '../../../api/modules/budget'
+import { createFakeBudget } from '../../../test/fakeBudget'
+import { budgetWrapper, renderHook as renderHookWithApi } from '../../../test/apiTestUtils'
 
 const { stableFileStore } = vi.hoisted(() => {
   const r = vi.fn((_p: unknown, fb: unknown) => Promise.resolve(fb))
@@ -11,7 +14,6 @@ const { stableFileStore } = vi.hoisted(() => {
 })
 
 vi.mock('../../budget/utils/budgetStorage', () => ({
-  loadBudgetStore: vi.fn(),
   getGlobalCategoryGroups: vi.fn(),
 }))
 
@@ -31,6 +33,11 @@ vi.mock('../../../contexts/FileStoreContext', () => ({
     exitDemo: vi.fn(),
   })),
 }))
+
+// The budget now arrives through the Domain API; this stands in for the whole-store read the hook used to make.
+const loadBudgetStore = vi.fn<() => Promise<BudgetStore>>()
+const renderHook = <T>(callback: () => T) =>
+  renderHookWithApi(callback, { wrapper: budgetWrapper(createFakeBudget({ loadStore: () => loadBudgetStore() })) })
 
 describe('useYearMonthlySaving', () => {
   const mockedLoadBudgetStore = vi.mocked(loadBudgetStore)

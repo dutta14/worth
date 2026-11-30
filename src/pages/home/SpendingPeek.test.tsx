@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type { ComponentProps, ReactNode } from 'react'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { screen, fireEvent, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { BudgetStore } from '../budget/types'
-import type { FileStore } from '../../utils/fileStoreTypes'
 import SpendingPeek from './SpendingPeek'
+import { budgetWrapper, render } from '../../test/apiTestUtils'
+import { createFakeBudget } from '../../test/fakeBudget'
 
 /* ─── Mock dependencies ─── */
 
@@ -26,7 +27,6 @@ vi.mock('recharts', () => ({
 }))
 
 vi.mock('../budget/utils/budgetStorage', () => ({
-  loadBudgetStore: vi.fn(),
   getIncomeGroups: vi.fn(),
 }))
 
@@ -40,11 +40,12 @@ vi.mock('../data/types', () => ({
 
 vi.mock('../../styles/Home.css', () => ({}))
 
-import { loadBudgetStore, getIncomeGroups } from '../budget/utils/budgetStorage'
+import { getIncomeGroups } from '../budget/utils/budgetStorage'
 import { parseCSV } from '../budget/utils/csvParser'
 import { formatMonth } from '../data/types'
 
-const mockedLoadBudgetStore = vi.mocked(loadBudgetStore)
+// The budget now arrives through the Domain API; this stands in for the whole-store read the card makes.
+const mockedLoadBudgetStore = vi.fn<() => Promise<BudgetStore>>()
 const mockedGetIncomeGroups = vi.mocked(getIncomeGroups)
 const mockedParseCSV = vi.mocked(parseCSV)
 const mockedFormatMonth = vi.mocked(formatMonth)
@@ -116,13 +117,12 @@ const currentMonthStore: BudgetStore = {
   },
 }
 
-const mockFileStore = {} as FileStore
 const mockNavigate = vi.fn()
 
 function renderPeek(props: Partial<ComponentProps<typeof SpendingPeek>> = {}) {
-  return render(
-    <SpendingPeek fileStore={mockFileStore} hasBudgetData budgetDataLoaded onNavigate={mockNavigate} {...props} />,
-  )
+  return render(<SpendingPeek hasBudgetData budgetDataLoaded onNavigate={mockNavigate} {...props} />, {
+    wrapper: budgetWrapper(createFakeBudget({ loadStore: () => mockedLoadBudgetStore() })),
+  })
 }
 
 beforeEach(() => {

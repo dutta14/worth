@@ -28,10 +28,6 @@ vi.mock('../../contexts/DataContext', () => ({
   })),
 }))
 
-vi.mock('../budget/utils/budgetStorage', () => ({
-  getBudgetSaveRate: vi.fn(() => Promise.resolve(null)),
-}))
-
 vi.mock('../../components/TermAbbr', () => ({
   default: ({ term }: { term: string }) => <abbr>{term}</abbr>,
 }))
@@ -46,11 +42,15 @@ vi.mock('react-router-dom', async () => {
 
 import { useProfile } from '../../hooks/useProfile'
 import { useData } from '../../contexts/DataContext'
-import { getBudgetSaveRate } from '../budget/utils/budgetStorage'
+import { budgetWrapper } from '../../test/apiTestUtils'
+import { createFakeBudget } from '../../test/fakeBudget'
+import type { BudgetSummary } from '../../api/modules/budget'
 
 const mockedUseProfile = vi.mocked(useProfile)
 const mockedUseData = vi.mocked(useData)
-const mockedGetSaveRate = vi.mocked(getBudgetSaveRate)
+// The summary cache arrives through the Domain API; this stands in for the read GoalsPeek makes.
+const mockedGetSaveRate = vi.fn<() => Promise<BudgetSummary | null>>(() => Promise.resolve(null))
+const budgetApi = createFakeBudget({ loadSummary: () => mockedGetSaveRate() })
 const getExpectedFiTarget = (goal: FinancialGoal, profileBirthday = '1990-01') => getFiTarget(goal, profileBirthday, 8)
 const getExpectedGwTarget = (goal: FinancialGoal, gwGoals: GwGoal[], profileBirthday = '1990-01', inflation = 3) => {
   const [by, bm] = profileBirthday.split('-').map(Number)
@@ -132,6 +132,7 @@ function renderPeek(goals: FinancialGoal[] = [makeGoal()], gwGoals: GwGoal[] = [
     <MemoryRouter>
       <GoalsPeek goals={goals} gwGoals={gwGoals} onNavigate={noop} />
     </MemoryRouter>,
+    { wrapper: budgetWrapper(budgetApi) },
   )
 }
 
