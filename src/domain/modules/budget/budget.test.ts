@@ -34,7 +34,7 @@ const setup = (store: MemoryFileStore = ms) => {
       return config.ok ? config.value.value.years : []
     },
   })
-  return createBudgetApi({ budget, transactions })
+  return createBudgetApi({ budget, transactions, clock: { now: () => new Date(2026, 10, 22, 9) } })
 }
 
 beforeEach(() => {

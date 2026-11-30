@@ -32,7 +32,8 @@ describe('compose', () => {
   })
 
   it('answers nested unmigrated calls too', async () => {
-    const result = await build().budget.import.loadFormats()
+    const stub = notMigrated<{ nested: { deeper: () => Promise<{ ok: boolean }> } }>('example')
+    const result = await stub.nested.deeper()
     expect(result.ok).toBe(false)
   })
 
