@@ -32,10 +32,11 @@ const UNDECLARED_CAPABILITIES: StorageCapabilities = {
  * their safety handling; everything else is binary. Capabilities are the ones the FileStore declares.
  */
 export class FileStoreAdapter implements StoragePort {
+  /** Read through from the store, so a capability the store changes later (`holdsFailedWrites`) is seen. */
   readonly capabilities: StorageCapabilities
 
   constructor(private readonly fileStore: FileStore) {
-    this.capabilities = { ...(fileStore.capabilities ?? UNDECLARED_CAPABILITIES) }
+    this.capabilities = fileStore.capabilities ?? { ...UNDECLARED_CAPABILITIES }
   }
 
   /**
