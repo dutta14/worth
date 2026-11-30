@@ -1,7 +1,6 @@
-import type { FileStore } from '../../../utils/fileStoreTypes'
 import type { BudgetStore } from '../types'
-import { saveMonths, SaveMonthsError } from '../utils/budgetStorage'
-import { executeUndo, type UndoRecord } from './commitImport'
+import type { BudgetApi } from '../../../api/modules/budget'
+import type { UndoRecord } from './commitImport'
 import {
   countRuleImpact,
   isFallbackCategory,
@@ -20,52 +19,20 @@ export type RecategorizeResult =
   | { ok: true; changed: number; months: string[]; undo: UndoRecord }
   | { ok: false; reason: 'stale' | 'write'; failedMonths: string[]; restored: boolean }
 
-/**
- * Writes a plan. It refuses (`stale`) when a month no longer holds the text the plan was made from, and puts
- * every month back if a write fails. Success is returned only after every write has resolved.
- */
+/** Applies a plan through the rules API and returns what the UI keeps: the result and the new store on success. */
 export async function executeRecategorize({
-  fileStore,
+  budget,
   store,
   plan,
 }: {
-  fileStore: FileStore
+  budget: BudgetApi
   store: BudgetStore
   plan: RecategorizePlan
 }): Promise<{ result: RecategorizeResult; store: BudgetStore | null }> {
-  const touched = Object.keys(plan.months)
-  const stale = touched.filter(month => store.csvs[month]?.csv !== plan.months[month].before)
-  if (stale.length > 0) {
-    return { result: { ok: false, reason: 'stale', failedMonths: stale, restored: true }, store: null }
-  }
-
-  const undo: UndoRecord = {
-    months: Object.fromEntries(
-      touched.map(month => [month, { before: plan.months[month].before, after: plan.months[month].after }]),
-    ),
-    addedCategories: [],
-    addedYears: [],
-  }
-  const next: BudgetStore = {
-    ...store,
-    csvs: {
-      ...store.csvs,
-      ...Object.fromEntries(touched.map(month => [month, { month, csv: plan.months[month].after, uploadedAt: '' }])),
-    },
-  }
-  try {
-    await saveMonths(fileStore, next, touched)
-  } catch (error) {
-    const rolledBack = await executeUndo({ fileStore, store: next, record: undo })
-    return {
-      result: {
-        ok: false,
-        reason: 'write',
-        failedMonths: error instanceof SaveMonthsError && error.failedMonths.length > 0 ? error.failedMonths : touched,
-        restored: rolledBack.result.ok,
-      },
-      store: null,
-    }
-  }
-  return { result: { ok: true, changed: plan.changed, months: touched, undo }, store: next }
+  const response = await budget.rules.recategorize(plan, { store })
+  if (!response.ok) return { result: { ok: false, reason: 'write', failedMonths: [], restored: false }, store: null }
+  const outcome = response.value
+  if (!outcome.ok) return { result: outcome, store: null }
+  const { store: next, ...result } = outcome
+  return { result, store: next }
 }

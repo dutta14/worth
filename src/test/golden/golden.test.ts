@@ -64,10 +64,10 @@ async function roundTrip(store: FileStore): Promise<void> {
   const summary = await api.budget.getSummary()
   if (summary.ok && summary.value) expect((await api.budget.saveSummary(summary.value)).ok).toBe(true)
 
-  const formats = await loadFormats(store)
-  if (formats.state === 'ready') await saveFormatUpdates(store, [], '2026-01-15')
-  const rules = await loadRules(store)
-  if (rules.state === 'ready') await saveRules(store, rules.file.rules)
+  const formats = await loadFormats(api.budget)
+  if (formats.state === 'ready') expect(await saveFormatUpdates(api.budget, [])).toEqual({ ok: true })
+  const rules = await loadRules(api.budget)
+  if (rules.state === 'ready') expect(await saveRules(api.budget, rules.file.rules)).toEqual({ ok: true })
 
   // Taxes go back through the Domain API: every year, the templates, and the documents are left as they are.
   const taxYears = await api.taxes.listYears()

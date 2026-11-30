@@ -895,7 +895,7 @@ describe('useBudget — mergeCategories', () => {
     })
 
     expect(result.current.store.csvs['2025-01']?.csv).toContain('Merged')
-    expect(result.current.categoryGroups).toEqual([])
+    expect(result.current.categoryGroups).toEqual(DEFAULT_EXPENSE_GROUPS)
     expect(result.current.incomeCategoryGroups).toEqual(DEFAULT_INCOME_GROUPS)
   })
 })

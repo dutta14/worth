@@ -2,9 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import type { FC, ReactNode } from 'react'
 import { FileStoreTestProvider } from '../../../../test/fileStoreTestUtils'
-import { containsRule } from '../../../../test/importHelpers'
+import { containsRule, RULES_PATH } from '../../../../test/importHelpers'
 import { MemoryFileStore } from '../../../../utils/memoryFileStore'
-import { RULES_PATH } from '../importStorage'
 import { useCategoryRules } from './useCategoryRules'
 
 const wrapperFor =

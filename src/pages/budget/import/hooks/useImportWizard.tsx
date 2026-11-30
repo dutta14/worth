@@ -1,5 +1,5 @@
 import { ChangeEvent, ReactNode, useCallback, useMemo, useReducer, useRef, useState } from 'react'
-import { useFileStore } from '../../../../contexts/FileStoreContext'
+import { useApi } from '../../../../app/ApiContext'
 import type { BudgetStore } from '../../types'
 import ImportWizard from '../components/ImportWizard'
 import RulesDialog from '../components/RulesDialog'
@@ -59,13 +59,6 @@ export interface ImportWizardOptions {
 
 const FILE_ACCEPT = '.csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values'
 
-/** Today as YYYY-MM-DD in the user's own calendar, for the "last used" date of a saved format. */
-function localToday(): string {
-  const now = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-}
-
 /** What the import teaches the formats file: formats to remember, and saved formats that were used again. */
 function formatUpdatesFor(files: WizardFile[]): FormatUpdate[] {
   return files.flatMap((file): FormatUpdate[] => {
@@ -104,7 +97,7 @@ export function useImportWizard(budget: ImportBudgetApi, options: ImportWizardOp
   const loadToken = useRef(0)
   const lastPlan = useRef<ImportPlan | null>(null)
   const { preImportSnapshot = noopPreImportSnapshot, onViewTransactions } = options
-  const { fileStore } = useFileStore()
+  const api = useApi().budget
   const [rulesLoad, setRulesLoad] = useState<RulesLoad>({ state: 'ready', file: emptyRulesFile() })
   const [rulesOpen, setRulesOpen] = useState(false)
   const { phase, files, options: importOptions } = state
@@ -128,7 +121,7 @@ export function useImportWizard(budget: ImportBudgetApi, options: ImportWizardOp
       const token = ++loadToken.current
       const names = [...(sources.files ?? []).map(f => f.name), ...(sources.texts ?? []).map(t => t.name)]
       dispatch({ type: 'loading', names })
-      const [formats, rules] = await Promise.all([loadFormats(fileStore), loadRules(fileStore)])
+      const [formats, rules] = await Promise.all([loadFormats(api), loadRules(api)])
       if (token !== loadToken.current) return
       const result = await loadWizardFiles({ ...sources, formats: formats.state === 'ready' ? formats.file : null })
       if (token !== loadToken.current) return
@@ -137,7 +130,7 @@ export function useImportWizard(budget: ImportBudgetApi, options: ImportWizardOp
         dispatch({ type: 'loaded', files: result.files, formats })
       } else dispatch({ type: 'load-failed', failure: { message: result.message, canPickAgain: result.canPickAgain } })
     },
-    [fileStore, blocked, showBlocked],
+    [api, blocked, showBlocked],
   )
 
   const pickFiles = useCallback((multiple: boolean) => {
@@ -219,12 +212,12 @@ export function useImportWizard(budget: ImportBudgetApi, options: ImportWizardOp
       if (updates.length === 0) return null
       const saves = updates.filter(update => update.kind === 'save')
       if (formats.state === 'unreadable') return saves.length > 0 ? { kind: 'not-saved', reason: 'unreadable' } : null
-      const outcome = await saveFormatUpdates(fileStore, updates, localToday())
+      const outcome = await saveFormatUpdates(api, updates)
       if (saves.length === 0) return null
       if (!outcome.ok) return { kind: 'not-saved', reason: outcome.reason }
       return { kind: 'saved', names: saves.map(update => update.content.name) }
     },
-    [fileStore],
+    [api],
   )
 
   const confirm = useCallback(async () => {
@@ -261,11 +254,11 @@ export function useImportWizard(budget: ImportBudgetApi, options: ImportWizardOp
 
   const changeRules = useCallback(
     async (next: CategoryRule[]): Promise<RulesSaveResult> => {
-      const outcome = await saveRules(fileStore, next)
+      const outcome = await saveRules(api, next)
       if (outcome.ok) setRulesLoad({ state: 'ready', file: { ...emptyRulesFile(), rules: next } })
       return outcome
     },
-    [fileStore],
+    [api],
   )
 
   const closeRules = useCallback(() => setRulesOpen(false), [])

@@ -1,10 +1,11 @@
 import { describe, it, expect, vi } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { FC, ReactNode } from 'react'
-import { containsRule } from '../../../test/importHelpers'
+import { containsRule, RULES_PATH } from '../../../test/importHelpers'
+import { buildBudgetApi } from '../../../test/budgetApi'
 import { FileStoreTestProvider } from '../../../test/fileStoreTestUtils'
 import { MemoryFileStore } from '../../../utils/memoryFileStore'
-import { loadRules, RULES_PATH } from '../import/importStorage'
+import { loadRules } from '../import/importStorage'
 import { useBudget } from './useBudget'
 
 const rules = [containsRule('r_01', 'STARBUCKS', 'Dining'), containsRule('r_02', 'SHELL', 'Gas')]
@@ -26,7 +27,7 @@ async function setup(rulesContent: unknown = { schemaVersion: 1, rules }) {
 }
 
 const categories = async (fileStore: MemoryFileStore) => {
-  const loaded = await loadRules(fileStore)
+  const loaded = await loadRules(buildBudgetApi(fileStore).api)
   return loaded.state === 'ready' ? loaded.file.rules.map(rule => rule.category) : loaded.state
 }
 

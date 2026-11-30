@@ -7,6 +7,9 @@ import type { CategoryRule } from '../domain/modules/budget/import/rules'
 import { createWizardFile } from '../pages/budget/import/wizardFiles'
 import { DEFAULT_OPTIONS } from '../pages/budget/import/wizardState'
 
+export const RULES_PATH = 'budget/category-rules.json'
+export const FORMATS_PATH = 'budget/import-formats.json'
+
 export const DEFAULT_TEST_GROUPS: CategoryGroup[] = [
   { id: 'others', name: 'Others', categories: [] },
   { id: 'removed', name: 'Remove from Budget', categories: [] },

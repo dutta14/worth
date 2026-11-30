@@ -2,7 +2,6 @@ import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useApi } from '../../../app/ApiContext'
 import { EMPTY_STORE } from '../../../app/budgetRules'
-import { useFileStore } from '../../../contexts/FileStoreContext'
 import type { BudgetStore } from '../../budget/types'
 import ApplyRulesDialog from '../../budget/import/components/ApplyRulesDialog'
 import CreateRuleDialog, { type CreateRuleOutcome } from '../../budget/import/components/CreateRuleDialog'
@@ -54,7 +53,6 @@ const TransactionImportTools: FC<TransactionImportToolsProps> = ({
   onRuleSourceClose,
   onInvalidate,
 }) => {
-  const { fileStore } = useFileStore()
   const api = useApi()
   const [store, setStore] = useState<BudgetStore>(INITIAL_STORE)
   const [loaded, setLoaded] = useState(false)
@@ -93,15 +91,13 @@ const TransactionImportTools: FC<TransactionImportToolsProps> = ({
         })
     }
     refresh()
-    // TODO(M6.C): moves to api.subscribe with the import flow; until then the file and the window say a write happened.
-    const unsubscribe = fileStore.subscribe('budget/categories.json', refresh)
-    window.addEventListener('budget-changed', refresh)
+    // The Domain announces every write (its own included), so the snapshot follows the files.
+    const unsubscribe = api.subscribe(() => refresh(), { modules: ['budget', 'transactions'] })
     return () => {
       cancelled = true
       unsubscribe()
-      window.removeEventListener('budget-changed', refresh)
     }
-  }, [api, fileStore, reloadTick])
+  }, [api, reloadTick])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -136,7 +132,6 @@ const TransactionImportTools: FC<TransactionImportToolsProps> = ({
       }
       // The first event can be answered from the page's cache before it knows the files changed.
       onInvalidate()
-      window.dispatchEvent(new Event('budget-changed'))
     },
     [onInvalidate],
   )
@@ -147,18 +142,23 @@ const TransactionImportTools: FC<TransactionImportToolsProps> = ({
       blocked: !loaded,
       commitImport: async (plan, snapshot) => {
         onInvalidate()
-        const { result, store: next } = await executeImport({ fileStore, store: storeRef.current, plan, snapshot })
+        const { result, store: next } = await executeImport({
+          budget: api.budget,
+          store: storeRef.current,
+          plan,
+          snapshot,
+        })
         adopt(next)
         return result
       },
       undoImport: async record => {
         onInvalidate()
-        const { result, store: next } = await executeUndo({ fileStore, store: storeRef.current, record })
+        const { result, store: next } = await executeUndo({ budget: api.budget, store: storeRef.current, record })
         adopt(next)
         return result
       },
     }),
-    [store, loaded, fileStore, onInvalidate, adopt],
+    [store, loaded, api, onInvalidate, adopt],
   )
   const wizard = useImportWizard(budget)
 
@@ -168,21 +168,21 @@ const TransactionImportTools: FC<TransactionImportToolsProps> = ({
   const runPlan = useCallback(
     async (plan: RecategorizePlan): Promise<RecategorizeResult> => {
       onInvalidate()
-      const { result, store: next } = await executeRecategorize({ fileStore, store: storeRef.current, plan })
+      const { result, store: next } = await executeRecategorize({ budget: api.budget, store: storeRef.current, plan })
       adopt(next)
       return result
     },
-    [fileStore, onInvalidate, adopt],
+    [api, onInvalidate, adopt],
   )
 
   const undoRecord = useCallback(
     async (record: UndoRecord): Promise<boolean> => {
       onInvalidate()
-      const { result, store: next } = await executeUndo({ fileStore, store: storeRef.current, record })
+      const { result, store: next } = await executeUndo({ budget: api.budget, store: storeRef.current, record })
       adopt(next)
       return result.ok
     },
-    [fileStore, onInvalidate, adopt],
+    [api, onInvalidate, adopt],
   )
 
   const openRules = async () => {
