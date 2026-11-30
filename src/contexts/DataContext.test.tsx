@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, act, waitFor } from '@testing-library/react'
 import { DataProvider, useData } from './DataContext'
 import { FileStoreTestProvider } from '../test/fileStoreTestUtils'
-import { MemoryFileStore } from '../utils/memoryFileStore'
+import { MemoryFileStore } from '../data/storage/adapters/memory'
 import type { Account, BalanceEntry } from '../pages/data/types'
 import { ReactNode } from 'react'
 

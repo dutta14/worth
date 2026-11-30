@@ -1,4 +1,4 @@
-import type { FileStore } from '../../utils/fileStoreTypes'
+import type { FileStore } from '../../data/storage/fileStore'
 
 /*
  * A frozen stand-in for the loaders of the app before M7 (the last commit without worth.json is ed774d0).

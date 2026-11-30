@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FileStoreTestProvider } from '../../../test/fileStoreTestUtils'
 import { balancesFor, GROUPS, makeAccounts } from '../../../test/reviewFixtures'
 import { seedReviewVault } from '../../../test/reviewVault'
-import { MemoryFileStore } from '../../../utils/memoryFileStore'
+import { MemoryFileStore } from '../../../data/storage/adapters/memory'
 import { PATHS } from '../../../data/format/paths'
 import { useAnnualReview } from './useAnnualReview'
 

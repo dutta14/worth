@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { MemoryFileStore } from '../../../utils/memoryFileStore'
+import { MemoryFileStore } from './memory'
 import { openVault } from '../../../test/golden/vault'
 import { FileStoreAdapter } from './fileStoreAdapter'
 

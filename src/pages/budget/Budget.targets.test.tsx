@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import Budget from './Budget'
 import type { BudgetViewMode, CategoryGroup, SpreadsheetMode } from './types'
-import { MemoryFileStore } from '../../utils/memoryFileStore'
+import { MemoryFileStore } from '../../data/storage/adapters/memory'
 import { FileStoreTestProvider } from '../../test/fileStoreTestUtils'
 
 const TARGETS_PATH = 'budget/targets.json'

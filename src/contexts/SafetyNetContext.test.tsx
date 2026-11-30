@@ -6,13 +6,18 @@ import { SafetyNetProvider, useSafetyNet } from './SafetyNetContext'
 import { FileStoreContext } from './FileStoreContext'
 import { DomainApiProvider, useApi } from '../app/ApiContext'
 import type { ChangeEvent } from '../api'
-import { MemoryFileStore } from '../utils/memoryFileStore'
-import { EMPTY_SAFETY_SNAPSHOT as EMPTY_STORED_SNAPSHOT } from '../utils/safetyNet'
-import type { BackupEntry as StoredBackup, CorruptAction, ExternalAction, SafetySnapshot } from '../utils/safetyNet'
+import { MemoryFileStore } from '../data/storage/adapters/memory'
+import { EMPTY_SAFETY_SNAPSHOT as EMPTY_STORED_SNAPSHOT } from '../data/middleware/safety/safetyNet'
+import type {
+  BackupEntry as StoredBackup,
+  CorruptAction,
+  ExternalAction,
+  SafetySnapshot,
+} from '../data/middleware/safety/safetyNet'
 import { EMPTY_SAFETY_SNAPSHOT } from '../api'
 import type { BackupEntry } from '../api'
 import { makeFileStoreValue } from '../test/fileStoreTestUtils'
-import type { FileStore } from '../utils/fileStoreTypes'
+import type { FileStore } from '../app/fileStores'
 
 /** A stand-in for FileSystemFileStore that exposes the safety API with controllable state. */
 const makeFakeStore = (hasHandle = true) => {
@@ -94,12 +99,9 @@ describe('SafetyNetProvider', () => {
 
   describe('stays inert', () => {
     it('for a memory store (demo and e2e modes)', () => {
-      const addSpy = vi.spyOn(window, 'addEventListener')
       const { Wrapper } = makeWrapper(new MemoryFileStore())
       const { result } = renderHook(() => useSafetyNet(), { wrapper: Wrapper })
       expect(result.current.enabled).toBe(false)
-      expect(addSpy).not.toHaveBeenCalledWith('pagehide', expect.anything())
-      expect(addSpy).not.toHaveBeenCalledWith('beforeunload', expect.anything())
     })
 
     it('before a folder is connected', () => {
@@ -130,14 +132,6 @@ describe('SafetyNetProvider', () => {
       expect(store.configureSafety).toHaveBeenLastCalledWith({ enabled: true })
       unmount()
       expect(store.configureSafety).toHaveBeenLastCalledWith({ enabled: false })
-    })
-
-    it('flushes pending writes on pagehide', () => {
-      const { store } = makeFakeStore()
-      const { Wrapper } = makeWrapper(store)
-      renderHook(() => useSafetyNet(), { wrapper: Wrapper })
-      window.dispatchEvent(new Event('pagehide'))
-      expect(store.flush).toHaveBeenCalledTimes(1)
     })
 
     it('re-renders consumers when the store snapshot changes', () => {

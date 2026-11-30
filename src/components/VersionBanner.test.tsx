@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import VersionBanner from './VersionBanner'
 import { DomainApiProvider } from '../app/ApiContext'
-import { MemoryFileStore } from '../utils/memoryFileStore'
+import { MemoryFileStore } from '../data/storage/adapters/memory'
 
 const renderOver = async (manifest?: unknown) => {
   const store = new MemoryFileStore()

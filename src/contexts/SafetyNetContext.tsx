@@ -12,7 +12,6 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { isDemoActive, useFileStore } from './FileStoreContext'
-import { usePageHideFlush } from '../hooks/usePageHideFlush'
 import { useApi } from '../app/ApiContext'
 import { EMPTY_SAFETY_SNAPSHOT } from '../api'
 import type {
@@ -24,7 +23,7 @@ import type {
   FileRef,
   SafetySnapshot,
 } from '../api'
-import { isSafetyNetStore } from '../utils/fileStoreTypes'
+import { isSafetyNetStore } from '../app/fileStores'
 
 const FOCUS_CHECK_MIN_INTERVAL_MS = 5000
 const NOTICE_MS = 1000
@@ -115,8 +114,6 @@ export const SafetyNetProvider: FC<{ children: ReactNode }> = ({ children }) => 
     store.configureSafety({ enabled: true })
     return () => store.configureSafety({ enabled: false })
   }, [store])
-
-  usePageHideFlush(store)
 
   useEffect(() => {
     if (!active) return

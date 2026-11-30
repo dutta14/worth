@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { ReactNode } from 'react'
 import { useFinancialGoals } from './useFinancialGoals'
-import { MemoryFileStore } from '../../../utils/memoryFileStore'
+import { MemoryFileStore } from '../../../data/storage/adapters/memory'
 import { FileStoreTestProvider } from '../../../test/fileStoreTestUtils'
 import type { FinancialGoal } from '../../../types'
 

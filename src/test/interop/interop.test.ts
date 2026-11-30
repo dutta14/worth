@@ -4,7 +4,7 @@ import { compose } from '../../app/compose'
 import { systemClock } from '../../platform/clock'
 import { createIdGenerator } from '../../platform/idGenerator'
 import { createPreferenceStore } from '../../platform/preferenceStore'
-import type { FileStore } from '../../utils/fileStoreTypes'
+import type { FileStore } from '../../data/storage/fileStore'
 import { diffFiles, openVault, snapshotFiles } from '../golden/vault'
 import { readLikePreM7 } from './preM7Reader'
 

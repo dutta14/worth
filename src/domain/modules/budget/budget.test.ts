@@ -6,7 +6,7 @@ import { createTransactionsRepository } from '../../../data/repositories/transac
 import { FileStoreAdapter } from '../../../data/storage/adapters/fileStoreAdapter'
 import { openVault, snapshotFiles } from '../../../test/golden/vault'
 import { parseCSV as parseCSVRows, serializeCSV } from '../../../utils/csvUtils'
-import { MemoryFileStore } from '../../../utils/memoryFileStore'
+import { MemoryFileStore } from '../../../data/storage/adapters/memory'
 import { createBudgetApi } from './budget'
 
 const DEFAULT_INCOME_GROUPS: CategoryGroup[] = [{ id: 'income-others', name: 'Others', categories: [], type: 'income' }]

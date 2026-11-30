@@ -1,4 +1,5 @@
-import type { FileStore, SafetyNetStore } from '../../../utils/fileStoreTypes'
+import type { VaultRoot } from '../../../platform/vaultLocator'
+import type { FileStore, SafetyNetStore } from '../../storage/fileStore'
 import type { FolderPort } from '../../storage/folderPort'
 import type { StorageCapabilities } from '../../storage/port'
 import { supportsSafetyMiddleware } from '../../storage/port'
@@ -34,12 +35,12 @@ export class GuardedFileStore implements FileStore, SafetyNetStore {
     return this.middleware.capabilities
   }
 
-  async init(handle: FileSystemDirectoryHandle): Promise<void> {
-    await this.host.init(handle)
+  async init(root: VaultRoot): Promise<void> {
+    await this.host.init(root)
     this.middleware.reset()
   }
 
-  getHandle(): FileSystemDirectoryHandle | null {
+  getHandle(): VaultRoot | null {
     return this.host.getHandle()
   }
 

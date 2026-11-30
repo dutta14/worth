@@ -5,7 +5,7 @@ import { createBudgetRepository } from '../../../data/repositories/budget'
 import { createTransactionsRepository } from '../../../data/repositories/transactions'
 import { FileStoreAdapter } from '../../../data/storage/adapters/fileStoreAdapter'
 import { emptyStore, storeWithMonths } from '../../../test/importHelpers'
-import { MemoryFileStore } from '../../../utils/memoryFileStore'
+import { MemoryFileStore } from '../../../data/storage/adapters/memory'
 import { writeMonths } from './writeMonths'
 
 const CSV = 'Date,Category,Amount,Description\n2026-10-01,Salary,3200.00,Payroll'

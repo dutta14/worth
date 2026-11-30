@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { FileStoreTestProvider } from '../../../test/fileStoreTestUtils'
 import { containsRule, RULES_PATH } from '../../../test/importHelpers'
-import { MemoryFileStore } from '../../../utils/memoryFileStore'
+import { MemoryFileStore } from '../../../data/storage/adapters/memory'
 import { parseCSV } from '../../../utils/csvUtils'
 import TransactionImportTools, { type RuleSource } from './TransactionImportTools'
 

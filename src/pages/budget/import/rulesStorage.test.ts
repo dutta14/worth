@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { buildBudgetApi } from '../../../test/budgetApi'
 import { containsRule, RULES_PATH } from '../../../test/importHelpers'
-import { MemoryFileStore } from '../../../utils/memoryFileStore'
+import { MemoryFileStore } from '../../../data/storage/adapters/memory'
 import { loadRules, saveRules as saveRulesTo } from './importStorage'
 
 const rules = [containsRule('r_01', 'STARBUCKS', 'Dining'), containsRule('r_02', 'shell', 'Gas')]

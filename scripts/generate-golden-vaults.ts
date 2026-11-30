@@ -10,7 +10,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { MemoryFileStore } from '../src/utils/memoryFileStore'
+import { MemoryFileStore } from '../src/data/storage/adapters/memory'
 import { seedDemoData } from '../src/app/seedDemo'
 import { emptyFormatsFile } from '../src/domain/modules/budget/import/formats'
 import { RULES_SCHEMA_VERSION } from '../src/domain/modules/budget/import/rules'

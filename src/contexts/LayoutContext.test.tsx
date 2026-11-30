@@ -4,7 +4,7 @@ import { renderHook } from '@testing-library/react'
 import { LayoutProvider, useLayout } from './LayoutContext'
 import { FileStoreContext } from './FileStoreContext'
 import { makeFileStoreValue } from '../test/fileStoreTestUtils'
-import { MemoryFileStore } from '../utils/memoryFileStore'
+import { MemoryFileStore } from '../data/storage/adapters/memory'
 import type { ReactNode } from 'react'
 
 /* ── helpers ─────────────────────────────────────────────────────── */

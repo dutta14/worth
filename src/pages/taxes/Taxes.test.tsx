@@ -7,7 +7,7 @@ import { makeTaxItem, makeAccount, makeProfile } from '../../test/factories'
 import type { TaxDocFile } from './types'
 import type { Account } from '../data/types'
 import type { Profile } from '../../hooks/useProfile'
-import { MemoryFileStore } from '../../utils/memoryFileStore'
+import { MemoryFileStore } from '../../data/storage/adapters/memory'
 import { FileStoreTestProvider } from '../../test/fileStoreTestUtils'
 
 /* ─── Mocks ─── */

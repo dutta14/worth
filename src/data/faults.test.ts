@@ -31,6 +31,7 @@ const openTab = async (root: FakeDirectoryHandle): Promise<Tab> => {
       return () => hideListeners.delete(cb)
     },
     onShow: () => () => {},
+    onBeforeUnload: () => () => {},
   }
   const guarded = new GuardedFileStore(new BrowserFolderAdapter(), { lifecycle })
   await guarded.init(asDirectoryHandle(root))

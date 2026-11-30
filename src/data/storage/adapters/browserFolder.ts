@@ -1,4 +1,4 @@
-import type { FileStore } from '../../../utils/fileStoreTypes'
+import type { FileStore } from '../fileStore'
 import { parseCSV, serializeCSV } from '../../codecs/csv'
 import type { FileSnapshot, FolderPort } from '../folderPort'
 import type { StorageCapabilities, StoragePort } from '../port'
@@ -398,8 +398,5 @@ export class BrowserFolderAdapter implements FileStore {
     entry.waiters.forEach(w => w.resolve())
   }
 }
-
-/** Shared app-wide instance. Uninitialized until a folder is picked. */
-export const createFileStore = (): FileStore => new BrowserFolderAdapter()
 
 export default BrowserFolderAdapter

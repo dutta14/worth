@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ChangeEvent } from '../../api/events'
 import type { Balance } from '../../api/modules/balances'
 import { diffFiles, openVault, snapshotFiles } from '../../test/golden/vault'
-import { MemoryFileStore } from '../../utils/memoryFileStore'
+import { MemoryFileStore } from '../storage/adapters/memory'
 import { FileStoreAdapter } from '../storage/adapters/fileStoreAdapter'
 import { createBalancesRepository } from './balances'
 

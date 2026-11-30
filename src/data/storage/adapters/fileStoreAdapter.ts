@@ -1,5 +1,5 @@
 import { parseCSV, serializeCSV } from '../../codecs/csv'
-import type { FileStore } from '../../../utils/fileStoreTypes'
+import type { FileStore } from '../fileStore'
 import { StorageError, storageErrorCode, storageErrorMessage } from '../errors'
 import type { StorageCapabilities, StoragePort } from '../port'
 

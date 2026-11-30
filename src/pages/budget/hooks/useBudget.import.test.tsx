@@ -3,7 +3,7 @@ import { renderHook, act, waitFor } from '@testing-library/react'
 import { FC, ReactNode } from 'react'
 import { FileStoreTestProvider } from '../../../test/fileStoreTestUtils'
 import { planFromTexts } from '../../../test/importHelpers'
-import { MemoryFileStore } from '../../../utils/memoryFileStore'
+import { MemoryFileStore } from '../../../data/storage/adapters/memory'
 import { parseCSV } from '../../../utils/csvUtils'
 import { useBudget } from './useBudget'
 

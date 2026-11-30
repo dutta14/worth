@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ChangeEvent } from '../../api/events'
 import type { FinancialGoal, GwGoal } from '../../api/modules/goals'
-import { MemoryFileStore } from '../../utils/memoryFileStore'
+import { MemoryFileStore } from '../storage/adapters/memory'
 import { snapshotFiles } from '../../test/golden/vault'
 import { FileStoreAdapter } from '../storage/adapters/fileStoreAdapter'
 import { createGoalsRepository } from './goals'

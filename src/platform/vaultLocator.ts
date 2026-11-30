@@ -8,6 +8,12 @@ const DB_NAME = 'filestore-handle'
 const STORE_NAME = 'handles'
 const KEY = 'root'
 
+/**
+ * The folder a vault lives in, as the browser hands it out. Everything outside the browser-folder adapter and this
+ * module only passes it along; none of them call into it except for its `name`.
+ */
+export type VaultRoot = FileSystemDirectoryHandle
+
 function openDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {
@@ -37,7 +43,7 @@ function run<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDB
   )
 }
 
-export async function saveHandle(handle: FileSystemDirectoryHandle): Promise<void> {
+export async function saveHandle(handle: VaultRoot): Promise<void> {
   try {
     await run<void>('readwrite', store => store.put(handle, KEY))
   } catch (error) {
@@ -45,9 +51,9 @@ export async function saveHandle(handle: FileSystemDirectoryHandle): Promise<voi
   }
 }
 
-export async function loadHandle(): Promise<FileSystemDirectoryHandle | null> {
+export async function loadHandle(): Promise<VaultRoot | null> {
   try {
-    const handle = await run<FileSystemDirectoryHandle | undefined>('readonly', store => store.get(KEY))
+    const handle = await run<VaultRoot | undefined>('readonly', store => store.get(KEY))
     return handle ?? null
   } catch {
     return null
