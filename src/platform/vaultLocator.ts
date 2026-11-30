@@ -67,3 +67,26 @@ export async function clearHandle(): Promise<void> {
     console.error('Failed to clear folder handle:', error)
   }
 }
+
+/**
+ * Asks the user for a folder and remembers it for the next visit. Rejects with `unsupported-browser` when the browser
+ * has no folder picker, and with the browser's own error (AbortError, NotAllowedError) when the user backs out.
+ */
+export async function pickVaultRoot(): Promise<VaultRoot> {
+  if (typeof window === 'undefined' || typeof window.showDirectoryPicker !== 'function') {
+    throw new Error('unsupported-browser')
+  }
+  // The 'finance-tracking-*' names here and in the IndexedDB open above predate the rename to worth.
+  // They are storage identifiers, not the repo name: changing them would orphan saved data.
+  const handle = await window.showDirectoryPicker({ id: 'finance-tracking-root', mode: 'readwrite' })
+  await saveHandle(handle)
+  return handle
+}
+
+/** The remembered folder, once the browser has granted access to it again; null when there is none or it was refused. */
+export async function restoreVaultRoot(): Promise<VaultRoot | null> {
+  const handle = await loadHandle()
+  if (!handle) return null
+  const permission = (await handle.requestPermission?.({ mode: 'readwrite' })) ?? 'granted'
+  return permission === 'granted' ? handle : null
+}

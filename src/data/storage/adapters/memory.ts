@@ -106,6 +106,11 @@ export class MemoryAdapter implements FileStore {
     this.notify(path)
   }
 
+  /** Tells the subscribers of a path it changed without writing anything: how the e2e vault fakes an outside edit. */
+  announce(path: string): void {
+    this.notify(path)
+  }
+
   private notify(path: string): void {
     const subs = this.subscribers.get(path)
     if (!subs) return
