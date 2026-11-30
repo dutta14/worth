@@ -27,3 +27,7 @@ export interface StoragePort {
   watch?(path: string, cb: () => void): () => void
   readonly capabilities: StorageCapabilities
 }
+
+/** The safety middleware (M8.B) wraps a port that can tell a file changed outside this tab; a memory port cannot. */
+export const supportsSafetyMiddleware = (capabilities: StorageCapabilities): boolean =>
+  capabilities.conditionalWrite || capabilities.modifiedTime
