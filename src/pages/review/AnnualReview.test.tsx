@@ -1,17 +1,20 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { render } from '../../test/apiTestUtils'
 import userEvent from '@testing-library/user-event'
+import { type FC, type ReactNode, useEffect, useState } from 'react'
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { FinancialGoal } from '../../api/modules/goals'
 import { makeGoal } from '../../test/factories'
 import { FileStoreTestProvider } from '../../test/fileStoreTestUtils'
 import { balancesFor, GROUPS, makeAccounts } from '../../test/reviewFixtures'
+import { seedReviewVault } from '../../test/reviewVault'
 import { MemoryFileStore } from '../../utils/memoryFileStore'
 import { PATHS } from '../../data/format/paths'
 import AnnualReview from './AnnualReview'
 
-const { mockUseData, mockUseGoals } = vi.hoisted(() => ({ mockUseData: vi.fn(), mockUseGoals: vi.fn() }))
-vi.mock('../../contexts/DataContext', () => ({ useData: () => mockUseData() }))
+// The page asks the context only whether the user has goals; the review itself reads everything through the API.
+const { mockUseGoals } = vi.hoisted(() => ({ mockUseGoals: vi.fn() }))
 vi.mock('../../contexts/GoalsContext', () => ({ useGoals: () => mockUseGoals() }))
 
 const accounts = makeAccounts({ goalType: 'fi' })
@@ -19,6 +22,16 @@ const OVERRIDES_PATH = PATHS.savingsOverrides
 const FULL_YEARS = balancesFor(1, { '2023-12': 300000, '2024-12': 400000, '2025-12': 460000 })
 
 let store: MemoryFileStore
+// The vault is written through the API before the page mounts, so the first read already sees it.
+let seeding: Promise<void>
+
+const SeedGate: FC<{ children: ReactNode }> = ({ children }) => {
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    void seeding.then(() => setReady(true))
+  }, [])
+  return ready ? <>{children}</> : null
+}
 
 const LocationProbe = () => {
   const navigate = useNavigate()
@@ -35,18 +48,41 @@ const LocationProbe = () => {
 const renderPage = (route: string, history: string[] = [route]) =>
   render(
     <FileStoreTestProvider store={store}>
-      <MemoryRouter initialEntries={history} initialIndex={history.length - 1}>
-        <Routes>
-          <Route path="/net-worth/review/:year?" element={<AnnualReview />} />
-          <Route path="*" element={<div>elsewhere</div>} />
-        </Routes>
-        <LocationProbe />
-      </MemoryRouter>
+      <SeedGate>
+        <MemoryRouter initialEntries={history} initialIndex={history.length - 1}>
+          <Routes>
+            <Route path="/net-worth/review/:year?" element={<AnnualReview />} />
+            <Route path="*" element={<div>elsewhere</div>} />
+          </Routes>
+          <LocationProbe />
+        </MemoryRouter>
+      </SeedGate>
     </FileStoreTestProvider>,
   )
 
-const useBalances = (balances: ReturnType<typeof balancesFor>, isLoaded = true) =>
-  mockUseData.mockReturnValue({ accounts, balances, allMonths: [], isLoaded })
+const seed = (vault: Parameters<typeof seedReviewVault>[1]) => {
+  seeding = seeding.then(() => seedReviewVault(store, vault))
+}
+
+/** After the vault is written, reads of the balances never answer, as before the data had loaded. */
+const stallBalances = () => {
+  seeding = seeding.then(() => {
+    const listFiles = store.listFiles.bind(store)
+    vi.spyOn(store, 'listFiles').mockImplementation((dir, ...rest) =>
+      dir === 'balances' ? new Promise<string[]>(() => {}) : listFiles(dir, ...rest),
+    )
+  })
+}
+
+const useBalances = (balances: ReturnType<typeof balancesFor>, isLoaded = true) => {
+  seed({ accounts, balances })
+  if (!isLoaded) stallBalances()
+}
+
+const useGoals = (goals: FinancialGoal[]) => {
+  mockUseGoals.mockReturnValue({ goals, profile: { birthday: '1990-01' } })
+  seed({ accounts, balances: FULL_YEARS, goals })
+}
 
 const prevYear = () => screen.getByRole('button', { name: 'Previous year' })
 const nextYear = () => screen.getByRole('button', { name: 'Next year' })
@@ -64,6 +100,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(2026, 10, 8))
   store = new MemoryFileStore()
+  seeding = Promise.resolve()
   useBalances(FULL_YEARS)
   mockUseGoals.mockReturnValue({ goals: [], profile: { birthday: '1990-01' } })
 })
@@ -129,7 +166,8 @@ describe('AnnualReview loading state', () => {
   it('replaces the loading message with the page and clears aria-busy when ready', async () => {
     renderPage('/net-worth/review/2025')
 
-    await waitFor(() => expect(screen.queryByText('Loading your review...')).not.toBeInTheDocument())
+    await findHeadline()
+    expect(screen.queryByText('Loading your review...')).not.toBeInTheDocument()
     expect(document.querySelector('.ar-body')).toHaveAttribute('aria-busy', 'false')
     expect(prevYear()).toBeEnabled()
   })
@@ -408,10 +446,7 @@ describe('AnnualReview with data', () => {
   })
 
   it('says no goals existed when the user has goals but none by the end of the year', async () => {
-    mockUseGoals.mockReturnValue({
-      goals: [makeGoal({ id: 1, goalName: 'Later', goalCreatedIn: '2027-01' })],
-      profile: { birthday: '1990-01' },
-    })
+    useGoals([makeGoal({ id: 1, goalName: 'Later', goalCreatedIn: '2027-01' })])
     renderPage('/net-worth/review/2025')
 
     expect(await screen.findByText('You had no goals set by the end of 2025.')).toBeInTheDocument()
@@ -438,6 +473,7 @@ describe('AnnualReview error state', () => {
   it('shows an alert with a retry button when the manual log cannot be read, and recovers on retry', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    await seeding
     const readJSON = store.readJSON.bind(store)
     let failing = true
     vi.spyOn(store, 'readJSON').mockImplementation(async (path, fallback) => {
@@ -458,30 +494,32 @@ describe('AnnualReview error state', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('shows the error state, not "Nothing to review yet", when DataContext failed to read the data', async () => {
+  it('shows the error state, not "Nothing to review yet", when the balances cannot be read, and recovers on retry', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    const reload = vi.fn()
-    mockUseData.mockReturnValue({
-      accounts: [],
-      balances: [],
-      allMonths: [],
-      isLoaded: true,
-      loadFailed: true,
-      reload,
-    })
     renderPage('/net-worth/review/2025')
+    await findHeadline()
+    const listFiles = store.listFiles.bind(store)
+    let failing = true
+    vi.spyOn(store, 'listFiles').mockImplementation((dir, ...rest) =>
+      failing && dir === 'balances' ? Promise.reject(new Error('disk gone')) : listFiles(dir, ...rest),
+    )
+    act(() => {
+      window.dispatchEvent(new Event('data-changed'))
+    })
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('The review could not be built. Your files were not changed.')
     expect(screen.queryByText('Nothing to review yet')).not.toBeInTheDocument()
 
+    failing = false
     await user.click(within(alert).getByRole('button', { name: 'Try again' }))
-    expect(reload).toHaveBeenCalled()
+    await findHeadline()
   })
 
   it('shows no year navigation in the error state when the route has no year', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
+    await seeding
     vi.spyOn(store, 'readJSON').mockRejectedValue(new Error('boom'))
     renderPage('/net-worth/review')
 
@@ -526,6 +564,7 @@ describe('AnnualReview print and CSV', () => {
 
   it('disables Print and Download in the error state', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
+    await seeding
     vi.spyOn(store, 'readJSON').mockRejectedValue(new Error('boom'))
     renderPage('/net-worth/review/2025')
 
