@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Balance } from '../../api/modules/balances'
 import { openVault } from '../../test/golden/vault'
 import { parseCSV } from './csv'
-import { decodeBalanceRows, encodeBalanceYear, groupBalancesByYear } from './balances'
+import { decodeBalanceFile, decodeBalanceRows, encodeBalanceYear, groupBalancesByYear } from './balances'
 
 const entry = (month: string, balance = 100, accountId = 1): Balance => ({ accountId, month, balance })
 
@@ -36,6 +36,49 @@ describe('decodeBalanceRows', () => {
       return decodeBalanceRows(await store.readCSV('balances/2016.csv'))
     }
     await expect(read('corrupt-csv')).resolves.toEqual(await read('legacy-v0'))
+  })
+})
+
+describe('decodeBalanceFile', () => {
+  it('keeps what is not a balance, with the number of balances that came before it', () => {
+    expect(
+      decodeBalanceFile([
+        ['month', 'accountId', 'balance'],
+        ['garbage'],
+        ['2025-01', '1', '10'],
+        ['2025-01', 'abc', '5'],
+        ['2025-02', '1', '20'],
+        ['soon', '1', '5'],
+        ['', '', ''],
+      ]),
+    ).toEqual({
+      balances: [entry('2025-01', 10), entry('2025-02', 20)],
+      unparsed: [
+        { cells: ['garbage'], before: 0 },
+        { cells: ['2025-01', 'abc', '5'], before: 1 },
+        { cells: ['soon', '1', '5'], before: 2 },
+      ],
+    })
+  })
+})
+
+describe('encodeBalanceYear with unparsed rows', () => {
+  const unparsed = [
+    { cells: ['garbage'], before: 0 },
+    { cells: ['2025-01', 'abc', '5'], before: 1 },
+    { cells: ['late'], before: 9 },
+  ]
+
+  it('writes each one back after the balances it followed, and a late one last', () => {
+    expect(encodeBalanceYear([entry('2025-01', 10), entry('2025-02', 20)], unparsed)).toBe(
+      'month,accountId,balance\ngarbage\n2025-01,1,10\n2025-01,abc,5\n2025-02,1,20\nlate',
+    )
+  })
+
+  it('round trips a file byte for byte', () => {
+    const text = 'month,accountId,balance\ngarbage\n2025-01,1,10\n2025-01,abc,5\n2025-02,1,20'
+    const decoded = decodeBalanceFile(parseCSV(text))
+    expect(encodeBalanceYear(decoded.balances, decoded.unparsed)).toBe(text)
   })
 })
 

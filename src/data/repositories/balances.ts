@@ -5,7 +5,14 @@ import type { Result } from '../../api/result'
 import type { Snapshot } from '../../api/types'
 import type { SaveOptions } from '../../domain/ports/store'
 import { parseCSV } from '../codecs/csv'
-import { decodeBalanceRows, encodeBalanceYear, groupBalancesByYear, YEAR_FILE } from '../codecs/balances'
+import {
+  decodeBalanceFile,
+  decodeBalanceRows,
+  encodeBalanceYear,
+  groupBalancesByYear,
+  YEAR_FILE,
+} from '../codecs/balances'
+import type { UnparsedRow } from '../codecs/balances'
 import { balancesFile, PATHS } from '../format/paths'
 import { storageErrorCode } from '../storage/errors'
 import type { StoragePort } from '../storage/port'
@@ -29,7 +36,9 @@ const revisionOfFiles = (files: readonly (readonly [string, string])[]): string 
  * years ascending and rows in file order. Two behaviors are load bearing and covered by tests:
  *  - every write is started before anything is awaited, so a page-hide flush sees all years, not only the first;
  *  - a year file that no longer has rows is deleted only after every write succeeded.
- * A save without expectedRevision does not read first (that read would delay the writes); balances are rewritten whole.
+ * A save without expectedRevision does not read first once the files have been read (that read would delay the
+ * writes); balances are rewritten whole. The rows of a year file that are not balances (see UnparsedRow) are taken
+ * from the last read and written back with it, so a repository that has not read yet reads before its first save.
  * The folder cannot be watched file by file, so outside changes arrive as legacy `data-changed` events (see app/legacyEvents).
  */
 export const createBalancesRepository = (deps: {
@@ -37,6 +46,8 @@ export const createBalancesRepository = (deps: {
   emit: (event: ChangeEvent) => void
 }): WatchableStore<readonly Balance[]> => {
   const { storage, emit } = deps
+  // The rows that are not balances, by year, as of the last read or write; null until the files have been read.
+  let unparsedByYear: ReadonlyMap<string, readonly UnparsedRow[]> | null = null
 
   const load = async (): Promise<Result<Snapshot<readonly Balance[]>>> => {
     const files: [string, string][] = []
@@ -49,7 +60,9 @@ export const createBalancesRepository = (deps: {
     } catch (cause) {
       return err(storageErrorCode(cause), `Could not read the balances: ${messageOf(cause)}`, 'balances')
     }
-    const value = files.flatMap(([, text]) => decodeBalanceRows(parseCSV(text)))
+    const decoded = files.map(([name, text]) => [name.replace('.csv', ''), decodeBalanceFile(parseCSV(text))] as const)
+    unparsedByYear = new Map(decoded.filter(([, d]) => d.unparsed.length > 0).map(([year, d]) => [year, d.unparsed]))
+    const value = decoded.flatMap(([, d]) => d.balances)
     return ok({ value, revision: revisionOfFiles(files) })
   }
 
@@ -57,20 +70,24 @@ export const createBalancesRepository = (deps: {
     entries: readonly Balance[],
     opts?: SaveOptions,
   ): Promise<Result<Snapshot<readonly Balance[]>>> => {
-    if (opts?.expectedRevision !== undefined) {
+    if (opts?.expectedRevision !== undefined || unparsedByYear === null) {
       const current = await load()
       if (!current.ok) return err('Unavailable', `The balances could not be read (${current.error.code})`, 'balances')
-      if (opts.expectedRevision !== current.value.revision) {
+      if (opts?.expectedRevision !== undefined && opts.expectedRevision !== current.value.revision) {
         return err('Stale', 'The balances changed since they were read', 'balances')
       }
     }
+    const kept = unparsedByYear ?? new Map<string, readonly UnparsedRow[]>()
 
-    const byYear = new Map([...groupBalancesByYear(entries)].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+    const grouped = groupBalancesByYear(entries)
+    // A year that holds rows this version cannot read stays, even when no balance is left in it.
+    for (const year of kept.keys()) if (!grouped.has(year)) grouped.set(year, [])
+    const byYear = new Map([...grouped].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
     const listing = start(() => storage.list(PATHS.balancesDir))
     // A failed write returns below; keep a failed listing from also surfacing as unhandled.
     listing.catch(() => undefined)
 
-    const written = [...byYear].map(([year, rows]) => [`${year}.csv`, encodeBalanceYear(rows)] as const)
+    const written = [...byYear].map(([year, rows]) => [`${year}.csv`, encodeBalanceYear(rows, kept.get(year))] as const)
     const writes = written.map(([name, text]) =>
       start(() => storage.write(`${PATHS.balancesDir}/${name}`, encoder.encode(text))),
     )
@@ -87,7 +104,9 @@ export const createBalancesRepository = (deps: {
 
     const revision = revisionOfFiles(written)
     emit({ module: 'balances', cause: 'local', revision })
-    const saved = [...byYear.values()].flatMap(rows => decodeBalanceRows(parseCSV(encodeBalanceYear(rows))))
+    const saved = [...byYear].flatMap(([year, rows]) =>
+      decodeBalanceRows(parseCSV(encodeBalanceYear(rows, kept.get(year)))),
+    )
     return ok({ value: saved, revision })
   }
 
