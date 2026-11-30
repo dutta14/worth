@@ -156,6 +156,30 @@
   <strong>Key principle:</strong> Data lives in the shared folder (filesystem). Settings stay in localStorage (device-local). Two people sharing the same folder see identical data but can have different themes/layouts.
 </div>
 
+<div class="decision">
+  <strong>Status:</strong> Built, then reorganized into five layers (<code>docs/specs/data-api-layers.md</code>). The sections below keep the original migration plan; paths and names that have since moved are updated or called out. Where this page and the code disagree, the code and <code>CONTRIBUTING.md</code> win.
+</div>
+
+<!-- ─── Current layering ─── -->
+<h2>Current layering</h2>
+<pre>UI (pages, components, hooks, contexts, search, flags)
+   │  useApi(), useModuleSnapshot('&lt;module&gt;'), useVault()
+Domain API  (src/api types; composed in src/app/compose.ts)
+   │
+Domain layer (src/domain: rules, calculations, ports)
+   │
+Data layer 2 (src/data: repositories, codecs, change feed, safety middleware, vault format)
+   │  StoragePort
+Data layer 1 (src/data/storage/adapters: browserFolder, memory)</pre>
+<ul>
+  <li><strong>Only the Data layer touches files.</strong> UI code never imports <code>src/data</code> or <code>src/domain</code>; ESLint (<code>no-restricted-imports</code>, at <code>error</code>) and <code>src/enforcement/dependencies.test.ts</code> fail the build when it does.</li>
+  <li><strong>One place for paths.</strong> Every vault path is a constant or helper in <code>src/data/format/paths.ts</code>; <code>src/enforcement/pathLiterals.test.ts</code> fails on a path literal anywhere else.</li>
+  <li><strong>Changes travel on a feed, not on <code>window</code>.</strong> <code>api.subscribe</code> delivers a <code>ChangeEvent</code> for every write, external change and restore; <code>src/enforcement/events.test.ts</code> fails on the old window events (the only exception is the e2e-only listener in <code>src/app/e2eVault.ts</code>).</li>
+  <li><strong>One vault owner.</strong> <code>VaultProvider</code> (<code>src/app/VaultContext.tsx</code>) holds the connected folder or Demo Mode; <code>src/platform/vaultLocator.ts</code> picks the folder and persists the handle in IndexedDB.</li>
+  <li><strong>Same behavior on every adapter.</strong> The browser-folder and memory adapters both pass <code>src/api/conformance</code>; the golden vaults in <code>fixtures/vaults</code> prove the bytes on disk did not change.</li>
+</ul>
+<p>How to add a module, and the full rules, are in <code>CONTRIBUTING.md</code> (Layers, How to add a module).</p>
+
 <!-- ─── Technology ─── -->
 <h2>Technology: File System Access API</h2>
 <p>Browser-native API (Chrome/Edge). User picks a folder once → app gets read/write access. Handle is persisted in IndexedDB so the user doesn't re-pick every session.</p>
@@ -263,8 +287,9 @@
 
 <!-- ─── FileStore API ─── -->
 <h2>FileStore API</h2>
+<p>The file-level interface the storage adapters satisfy. The Data layer reaches it through a <code>StoragePort</code>; the UI never sees it.</p>
 <div class="card">
-<pre>// src/utils/fileStore.ts
+<pre>// src/data/storage/fileStore.ts
 
 interface FileStore {
   init(handle: FileSystemDirectoryHandle): Promise&lt;void&gt;
@@ -286,19 +311,19 @@ interface FileStore {
 <ul>
   <li>All reads/writes are <strong>async</strong></li>
   <li>In-memory cache for hot data (accounts, current year balances)</li>
-  <li>Writes are <strong>debounced</strong> (300ms) to batch rapid edits</li>
-  <li>Folder handle persisted in IndexedDB for session continuity</li>
+  <li>Writes are <strong>debounced</strong> (300ms) to batch rapid edits (120ms, coalesced by the safety middleware, when the safety net is on)</li>
+  <li>Folder handle persisted in IndexedDB (<code>src/platform/vaultLocator.ts</code>) for session continuity</li>
   <li>Uses <code>navigator.locks</code> (lock name <code>filestore:${path}</code>) to prevent concurrent writes from multiple tabs</li>
   <li>Data safety net: see <a href="#data-safety-net">Data safety net</a> below</li>
   <li>Uses <code>BroadcastChannel</code> for cross-tab cache invalidation — when any tab writes, it broadcasts <code>{ path, timestamp }</code>; other tabs invalidate their cache for that path and re-read from disk</li>
-  <li><code>MemoryFileStore</code> — same interface backed by a Map, used for demo mode and all unit tests</li>
+  <li><code>BrowserFolderAdapter</code> (<code>src/data/storage/adapters/browserFolder.ts</code>) is the production adapter; <code>MemoryAdapter</code> (<code>adapters/memory.ts</code>, also exported as <code>MemoryFileStore</code>) has the same interface backed by a Map and is used for demo mode and all unit tests</li>
 </ul>
 
 <h2 id="data-safety-net">Data safety net</h2>
 <p>Added after the migration. Spec: <code>docs/specs/data-safety-net.md</code>. For a real folder (never in demo mode) the store described above also does the following.</p>
 <ul>
-  <li><strong>Where it lives:</strong> <code>FileSystemFileStore</code> implements the optional <code>SafetyNetStore</code> interface; <code>MemoryFileStore</code> does not, so demo mode and e2e runs never touch a real folder. <code>SafetyNetProvider</code> calls <code>configureSafety({ enabled: true })</code> for a real folder. Pure helpers are in <code>safetyNet.ts</code>; snapshot, list, prune and restore are in <code>backupManager.ts</code>.</li>
-  <li><strong>Page hide:</strong> the debounce drops from 300ms to 120ms, and <code>pagehide</code> / <code>visibilitychange</code> (hidden) start <code>flush()</code>. <code>beforeunload</code> prompts only while <code>hasUnsavedWork()</code>. Best effort: browsers do not guarantee async writes finish on a real close.</li>
+  <li><strong>Where it lives:</strong> the safety net is middleware in <code>src/data/middleware/safety/</code> in front of the adapter (<code>SafetyMiddleware</code>, <code>GuardedFileStore</code>). <code>MemoryAdapter</code> declares no <code>modifiedTime</code> or <code>atomicReplace</code> capability, so it never gets the middleware and demo mode and e2e runs never touch a real folder. <code>VaultProvider</code> switches it on for a real folder, and <code>api.health</code> and <code>api.backups</code> expose it to the UI (<code>SafetyNetProvider</code> wraps them). Pure helpers are in <code>safetyNet.ts</code>; snapshot, list, prune and restore are in <code>backupManager.ts</code>.</li>
+  <li><strong>Page hide:</strong> the debounce drops from 300ms to 120ms, and the middleware starts <code>flush()</code> on the <code>Lifecycle</code> hide events (<code>pagehide</code> / <code>visibilitychange</code>). The leave prompt shows only while <code>hasUnsavedWork()</code>. Best effort: browsers do not guarantee async writes finish on a real close.</li>
   <li><strong>Write failures:</strong> the payload is kept in memory and on screen, classified (<code>permission</code>, <code>disk-full</code>, <code>other</code>) and shown in a banner with a retry. Permission loss is detected with <code>queryPermission</code> on focus.</li>
   <li><strong>Corrupt JSON:</strong> a file that fails to parse is copied byte-for-byte to <code>&lt;path&gt;.corrupt-&lt;stamp&gt;</code>, writes to it are held, and the user picks Restore latest backup or Start fresh. CSV is not checked.</li>
   <li><strong>External changes:</strong> each loaded file has a baseline fingerprint (<code>lastModified</code>, size, hash). Before a write, and on window focus (throttled to 5s), the file on disk is compared with it; a mismatch holds writes to that path until the user picks Reload or Keep my version. A <code>lastModified</code>-only difference is hashed, and an identical hash is re-baselined silently. Directory-level changes (a new <code>balances/2027.csv</code>) are not detected.</li>
@@ -307,13 +332,14 @@ interface FileStore {
 </ul>
 
 <!-- ─── Context & UI ─── -->
-<h2>New Context: FileStoreContext</h2>
-<pre>FileStoreProvider
-├── state: { isReady, directoryHandle, error }
-├── on mount: try to restore handle from IndexedDB
+<h2>Vault owner: VaultContext</h2>
+<pre>VaultProvider (src/app/VaultContext.tsx)
+├── state: { isReady, folderName, fileStore, safetyEnabled }
+├── on mount: restoreVaultRoot() (src/platform/vaultLocator.ts) tries the handle saved in IndexedDB
 ├── if no handle or permission denied → show FolderPicker
-├── once ready: load critical data into memory cache
-└── provides: fileStore instance + isReady flag</pre>
+├── Demo Mode and e2e mode: an in-memory store (src/app/e2eVault.ts seeds e2e data)
+└── provides: fileStore, isReady, pickFolder, disconnect, enterDemo, exitDemo (useVault())
+VaultGate (App.tsx) mounts DomainApiProvider over it, and the UI uses useApi()</pre>
 
 <h3>FolderPicker Component</h3>
 <ul>
@@ -389,7 +415,7 @@ interface FileStore {
 
 <!-- ─── Execution Steps ─── -->
 <h2>Execution Steps</h2>
-
+<p><em>Historical: these are the steps of the original migration to files. Files and contexts named below (<code>src/utils/fileStore.ts</code>, <code>memoryFileStore.ts</code>, <code>handlePersistence.ts</code>, <code>FileStoreContext</code>, <code>useFileStore()</code>) have since moved or been replaced; see Current layering above and the as-built notes in <code>docs/specs/data-api-layers-milestones.md</code>.</em></p>
 <!-- Step 0 -->
 <div class="card" style="margin-bottom: 1.5rem; border-left: 3px solid var(--red);">
 <h3><span class="badge badge--red">Step 0</span> — Async migration audit</h3>
@@ -604,7 +630,7 @@ interface FileStore {
 </ul>
 <p><strong>DataFolderPane shows:</strong></p>
 <ul>
-  <li>Current folder name (from <code>FileStoreContext</code>)</li>
+  <li>Current folder name (from <code>useVault()</code>)</li>
   <li>File count / size summary (how many files, total data size)</li>
   <li>"Change folder" — calls <code>showDirectoryPicker()</code> again, re-validates, persists new handle</li>
   <li>"Disconnect" — clears handle from IndexedDB, returns to FolderPicker screen</li>

@@ -1,6 +1,6 @@
 # Data and API Layers
 
-- **Status:** Proposed
+- **Status:** Delivered (M1 to M9 merged; the wiki Architecture page is M10)
 - **Owner:** Anindya
 - **Last updated:** 2026-11-28
 - **Priority:** Prerequisite for the desktop app, the mobile app, shared households and investment holdings
@@ -598,6 +598,7 @@ Not in scope here, but the design is checked against each so it is not a dead en
 
 ## 15. Delivery plan
 
+**Delivered.** All nine slices shipped as M1 to M9 (PRs #319 to #333, then M9 in two parts). The task-level breakdown, migration checklist, as-built notes and tracking table are in [data-api-layers-milestones.md](data-api-layers-milestones.md). The table below is the plan as written; the enforcement in slice 9 is `eslint.config.js` (rule `no-restricted-imports`) and the tests in `src/enforcement/`.
 The task-level breakdown, migration checklist and tracking table are in [data-api-layers-milestones.md](data-api-layers-milestones.md).
 
 Nine PR-sized slices. Each is behavior-preserving, keeps CI green, and has a clear exit check. From slice 3 on, a slice moves a module vertically through all five layers, so the app works after every PR.

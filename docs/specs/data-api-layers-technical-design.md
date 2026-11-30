@@ -1,6 +1,6 @@
 # Data and API Layers: Technical Design
 
-- **Status:** Proposed. Detailed design for the architecture in [`data-api-layers.md`](./data-api-layers.md) (the parent spec).
+- **Status:** Delivered (M1 to M9). Detailed design for the architecture in [`data-api-layers.md`](./data-api-layers.md) (the parent spec). "Today" columns and paths describe the code before the refactor; the milestones document has the as-built notes.
 - **Audience:** the engineer who will build it, including a Software Engineer 1 working without the author in the room.
 - **Companion:** [`data-api-layers-milestones.md`](./data-api-layers-milestones.md) holds the nine milestones, with tasks, files, tests and exit checks.
 - **Evidence date:** 2026-11-29, against `main` at `2a7fc41`. Every "today" claim was read from the code; where something could not be established it is marked **Unverified** and the milestone that resolves it is named.
@@ -1009,7 +1009,7 @@ flowchart LR
 ```
 
 ```ts
-// src/api/modules/health.ts. Types are today's exports of src/utils/safetyNet.ts: SafetySnapshot, SafetyIssue, BackupEntry, CorruptAction, ExternalAction
+// src/api/modules/health.ts. Types are the exports of src/data/middleware/safety/safetyNet.ts: SafetySnapshot, SafetyIssue, BackupEntry, CorruptAction, ExternalAction
 export interface HealthApi {
   snapshot(): SafetySnapshot // synchronous, stable reference when unchanged (EMPTY_SAFETY_SNAPSHOT)
   subscribe(cb: () => void): () => void
@@ -1347,9 +1347,9 @@ A folder without `worth.json` is format 0, exactly what the app writes today. Th
 | `goal-view-mode`, `home-card-order`, `sidebar-open-groups`, `onboarding-dismissed`, `checkin-snooze`, `lab-pdf-to-csv` | UI                     | `PreferenceStore`                                                |
 | `goal-growth-settings`, `goal-growth-override-<id>`, `gw-growth-override-<id>`                                         | `tools.growthSettings` | `PreferenceStore`                                                |
 | `flag-client-id`, `flag-overrides`, `flag-rollout-cache`                                                               | `FlagContext`          | stays in `src/flags` (separate subsystem, not part of this work) |
-| `_demoMode`, `_e2eMode`, `__e2eSeedData`                                                                               | `FileStoreContext`     | composition root only                                            |
+| `_demoMode`, `_e2eMode`, `__e2eSeedData`                                                                               | `VaultContext`         | composition root only                                            |
 
-`src/utils/storage.ts` is already the typed accessor and the ESLint rule's exemption. It becomes the web `PreferenceStore`. E2E mode currently mirrors data into legacy localStorage keys (`data-accounts`, `user-profile`, ...; `FileStoreContext.tsx` L346 and nearby); those mirrors are test-only and are removed with `FileStoreContext` in M9 after `e2e` seeding moves to the Domain API.
+`src/utils/storage.ts` is already the typed accessor and the ESLint rule's exemption. It becomes the web `PreferenceStore`. E2E mode used to mirror data into legacy localStorage keys (`data-accounts`, `user-profile`, ...) from `FileStoreContext.tsx`; those mirrors are test-only and now live in `src/app/e2eVault.ts` (M9), together with the one window listener that `e2e/annual-review.spec.ts` needs.
 
 ### 10.5 Events replaced by the change feed
 
@@ -1467,6 +1467,8 @@ Add to `eslint.config.js` (warn in M2, error in M9):
 ```
 
 The existing custom rule `custom-rules/no-direct-storage-access` (blocks `localStorage` data keys) stays.
+
+**As built (M9).** The rule is at `error`. The glob `group` form above never matched a parent-relative specifier such as `../data/storage/x` (the matcher behind `group` skips specifiers that start with `../`), so the shipped rule uses `regex` patterns for `data/{storage,format,codecs,repositories,middleware}`, `data/changeFeed` and `domain`, and also covers `src/flags`. The `utils/*` globs are gone with those files.
 
 ### 13.2 Path-literal test
 
