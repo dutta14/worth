@@ -126,5 +126,5 @@ export class MemoryAdapter implements FileStore {
 
 export default MemoryAdapter
 
-/** TODO(M9): the name tests and the demo seed know it by, until they take a StoragePort. */
+/** The name the test fixtures and the demo seed know the adapter by. */
 export { MemoryAdapter as MemoryFileStore }

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import BudgetAggregatedView from './BudgetAggregatedView'
 import type { BudgetTargetsConfig } from './BudgetAggregatedView'
 import type { CategoryGroup, TimePeriod } from '../types'
-import type { BudgetTargetsFile, TargetEntry } from '../utils/budgetTargets'
+import type { BudgetTargetsFile, TargetEntry } from '../../../app/calculations'
 
 // "Today" in the worked examples (spec 4.7) is 2026-11-18.
 const NOW = '2026-11'

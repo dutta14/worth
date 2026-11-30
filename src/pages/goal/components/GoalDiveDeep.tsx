@@ -5,9 +5,11 @@ import {
   BalanceBreakdown,
   buildPlannedProjection,
   buildProjectedLifecycle,
-} from '../utils/lifecycleProjection'
-import { computeRequiredCorpus, getFiTarget } from '../utils/goalCalculations'
-import { calcMonthlySaving, FiBreakdown } from '../utils/goalMath'
+  calcMonthlySaving,
+  computeRequiredCorpus,
+  FiBreakdown,
+  getFiTarget,
+} from '../../../app/calculations'
 import LifecycleChart from './LifecycleChart'
 import LifecycleTable from './LifecycleTable'
 import '../../../styles/GoalDiveDeep.css'

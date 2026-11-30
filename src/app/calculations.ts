@@ -1,8 +1,7 @@
 /*
- * TODO(M9): delete. The pure calculations, reachable from the UI through the composition root.
- * The layer rules stop UI files importing src/domain, but M4 must leave the old paths (pages/data/monthStatus,
- * pages/review/utils/netWorth, ...) re-exporting the moved code for one release. Those shims re-export from here
- * so they add no UI -> domain edges; M6 and M7 move each consumer onto api.calculations and this file shrinks away.
+ * The pure calculations (month status, check-in, goal math, budget targets, net worth, ...), reachable from the UI
+ * through the composition root: the layer rules stop UI files importing src/domain, and src/app is the one place
+ * allowed to hand them on. Follow-up: shrinks as each screen takes its numbers from api.calculations.
  */
 export {
   STALE_AFTER_DAYS,

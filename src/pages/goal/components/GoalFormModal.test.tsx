@@ -10,7 +10,8 @@ vi.mock('../../../styles/TemplatePicker.css', () => ({}))
 vi.mock('../../../hooks/useFocusTrap', () => ({
   useFocusTrap: vi.fn(),
 }))
-vi.mock('../utils/goalCalculations', () => ({
+vi.mock('../../../app/calculations', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../../app/calculations')>()),
   calculateGoalMetrics: vi.fn(() => ({
     monthlyExpenseAtCreation: 0,
     retirementDate: new Date(),

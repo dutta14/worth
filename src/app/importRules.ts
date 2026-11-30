@@ -1,7 +1,7 @@
 /*
- * TODO(M9): delete. The pure import rules (parsing, normalizing, planning, category rules, saved formats), reachable
- * from the UI through the composition root. The layer rules stop UI files importing src/domain, and the wizard plans
- * every step on screen before anything reaches api.budget.import, so it takes these from here until the wizard moves
+ * The pure import rules (parsing, normalizing, planning, category rules, saved formats), reachable from the UI through
+ * the composition root. The layer rules stop UI files importing src/domain, and the wizard plans every step on screen
+ * before anything reaches api.budget.import, so it takes these from here. Follow-up: goes away when the wizard plans
  * behind the API.
  */
 export * from '../domain/modules/budget/import/buildImportPlan'

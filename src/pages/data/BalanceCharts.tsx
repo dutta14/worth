@@ -19,7 +19,7 @@ import { useDateFilter } from '../../hooks/useDateFilter'
 import { DateFilterBar } from '../../components/DateFilterBar'
 import { useChartColors } from '../../hooks/useChartColors'
 import PartialMonthCaption from './components/PartialMonthCaption'
-import { monthLabel } from './monthStatus'
+import { monthLabel } from '../../app/calculations'
 
 type ChartType = 'fi-gw' | 'net-worth' | 'assets-liabilities'
 

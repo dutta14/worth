@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { ALLOC_COLORS, ALL_CLASSES, PRESETS, GROUP_COLORS, ALLOCATION_PATH } from './constants'
+import { ALLOC_COLORS, ALL_CLASSES, PRESETS, GROUP_COLORS } from './constants'
 
 describe('ALLOC_COLORS', () => {
   it('has a color for every allocation class', () => {
@@ -67,11 +67,5 @@ describe('GROUP_COLORS', () => {
     for (const c of GROUP_COLORS) {
       expect(c).toMatch(/^#[0-9a-f]{6}$/i)
     }
-  })
-})
-
-describe('ALLOCATION_PATH', () => {
-  it('points at the allocation JSON file', () => {
-    expect(ALLOCATION_PATH).toBe('allocation.json')
   })
 })

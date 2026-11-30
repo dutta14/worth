@@ -34,7 +34,7 @@ const selectAccounts = (api: DomainApi) => api.accounts.list()
 const selectBalances = (api: DomainApi) => api.balances.list()
 
 /**
- * TODO(M9): remove with BalanceEntry. Balances are identified by (accountId, month) and have no id on disk or in
+ * Follow-up: remove with BalanceEntry. Balances are identified by (accountId, month) and have no id on disk or in
  * the API, but the Data page and the CSV import still read and assign `BalanceEntry.id`. Nothing relies on an id
  * surviving a reload, so each load numbers the rows 1..n by position.
  */

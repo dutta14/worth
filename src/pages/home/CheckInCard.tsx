@@ -1,6 +1,6 @@
 import { FC, ReactNode, useState } from 'react'
 import { plural } from '../../utils/plural'
-import { monthLabel, type CheckInState, type MonthKey } from '../data/monthStatus'
+import { monthLabel, type CheckInState, type MonthKey } from '../../app/calculations'
 import '../../styles/CheckInCard.css'
 
 interface CheckInCardProps {

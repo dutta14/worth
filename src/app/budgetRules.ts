@@ -1,8 +1,8 @@
 /*
- * TODO(M9): delete. The budget rules the Budget page, the Home peek and the annual review apply, reachable from the UI
- * through the composition root. The layer rules stop UI files importing src/domain, and these screens still hold the
- * whole store in state so edits show at once, so they take the pure rules from here until that state moves behind
- * api.budget.
+ * The budget rules the Budget page, the Home peek and the annual review apply, reachable from the UI through the
+ * composition root. The layer rules stop UI files importing src/domain, and these screens hold the whole store in
+ * state so edits show at once, so they take the pure rules from here. Follow-up: goes away when that state moves
+ * behind api.budget.
  */
 export {
   DEFAULT_GROUPS,

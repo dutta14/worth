@@ -2,7 +2,7 @@ import React, { FC, useState, useMemo, useCallback, useRef, useEffect } from 're
 import { Account, BalanceEntry, formatCurrency, ACCOUNT_TYPE_LABELS } from '../data/types'
 import MonthPicker from '../../components/MonthPicker'
 import PartialMonthBadge from '../data/components/PartialMonthBadge'
-import { monthLabel as longMonthLabel, type PartialMonth } from '../data/monthStatus'
+import { monthLabel as longMonthLabel, type PartialMonth } from '../../app/calculations'
 
 type ComparisonPeriod = '1m' | '3m' | '6m' | 'ytd' | '1y' | 'all'
 const COMPARISON_OPTIONS: { value: ComparisonPeriod; label: string }[] = [

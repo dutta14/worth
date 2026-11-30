@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import BudgetTargetStatus from './BudgetTargetStatus'
-import type { TargetResult } from '../utils/budgetTargets'
+import type { TargetResult } from '../../../app/calculations'
 
 const result = (overrides: Partial<TargetResult>): TargetResult => ({
   status: 'over',

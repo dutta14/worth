@@ -1,7 +1,7 @@
 import { FC, useState, useMemo, useEffect } from 'react'
 import { FinancialGoal } from '../../../types'
 import GoalCardActions from './GoalCardActions'
-import { calculateGoalMetrics, getFiTarget, projectFIDate, projectFIDateWithDrawdown } from '../utils/goalCalculations'
+import { calculateGoalMetrics, getFiTarget, projectFIDate, projectFIDateWithDrawdown } from '../../../app/calculations'
 import {
   formatTimeUntilYearMonth,
   formatYearMonthLong,

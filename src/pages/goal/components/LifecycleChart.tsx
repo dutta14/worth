@@ -10,7 +10,7 @@ import {
   CartesianGrid,
   ReferenceLine,
 } from 'recharts'
-import { ProjectionRow } from '../utils/lifecycleProjection'
+import { ProjectionRow } from '../../../app/calculations'
 
 const dollars = (n: number) =>
   n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })

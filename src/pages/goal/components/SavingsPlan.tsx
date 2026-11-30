@@ -3,8 +3,14 @@ import { FinancialGoal, GwGoal } from '../../../types'
 import { useData } from '../../../contexts/DataContext'
 import { formatCurrency } from '../../data/types'
 import TermAbbr from '../../../components/TermAbbr'
-import { getTotalForMonth, getRetirementMonth, monthsBetween, calcMonthlySaving, getGwTarget } from '../utils/goalMath'
-import { getFiTarget } from '../utils/goalCalculations'
+import {
+  getTotalForMonth,
+  getRetirementMonth,
+  monthsBetween,
+  calcMonthlySaving,
+  getGwTarget,
+  getFiTarget,
+} from '../../../app/calculations'
 
 interface SavingsPlanProps {
   goal: FinancialGoal

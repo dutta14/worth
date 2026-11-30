@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import GoalFilterBar, { DEFAULT_FILTERS, GoalFilters, FI_GOAL_BUCKETS, applyFilters } from './GoalFilterBar'
 import { makeGoal } from '../../../test/factories'
 import { FinancialGoal } from '../../../types'
-import { getFiTarget } from '../utils/goalCalculations'
+import { getFiTarget } from '../../../app/calculations'
 
 const goalAge50Low = makeGoal({
   id: 1,

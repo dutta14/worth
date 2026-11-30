@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import LifecycleTable from './LifecycleTable'
-import { ProjectionRow } from '../utils/lifecycleProjection'
+import { ProjectionRow } from '../../../app/calculations'
 
 vi.mock('../../../styles/GoalDiveDeep.css', () => ({}))
 

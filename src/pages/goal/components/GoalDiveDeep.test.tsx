@@ -3,7 +3,7 @@ import { render, screen, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import GoalDiveDeep from './GoalDiveDeep'
 import { makeGoal } from '../../../test/factories'
-import * as lifecycleModule from '../utils/lifecycleProjection'
+import * as lifecycleModule from '../../../app/calculations'
 
 vi.mock('recharts', async () => {
   const OrigModule = await vi.importActual<Record<string, unknown>>('recharts')

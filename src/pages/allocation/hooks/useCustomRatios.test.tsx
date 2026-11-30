@@ -11,7 +11,7 @@ vi.mock('../utils', async () => {
 import { useCustomRatios } from './useCustomRatios'
 import { MemoryFileStore } from '../../../data/storage/adapters/memory'
 import { FileStoreTestProvider } from '../../../test/fileStoreTestUtils'
-import { ALLOCATION_PATH } from '../constants'
+import { PATHS } from '../../../data/format/paths'
 import type { CustomRatio, RatioPreset } from '../types'
 import type { AssetAllocation } from '../../data/types'
 
@@ -24,11 +24,11 @@ function makeWrapper(store: MemoryFileStore) {
 }
 
 async function seedStorage(store: MemoryFileStore, ratios: CustomRatio[]) {
-  await store.writeJSON(ALLOCATION_PATH, ratios)
+  await store.writeJSON(PATHS.allocation, ratios)
 }
 
 async function getStored(store: MemoryFileStore): Promise<CustomRatio[]> {
-  return store.readJSON<CustomRatio[]>(ALLOCATION_PATH, [])
+  return store.readJSON<CustomRatio[]>(PATHS.allocation, [])
 }
 
 let store: MemoryFileStore

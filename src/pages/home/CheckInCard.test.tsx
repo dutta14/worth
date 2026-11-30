@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import CheckInCard from './CheckInCard'
-import { getCheckInState, type CheckInState } from '../data/monthStatus'
+import { getCheckInState, type CheckInState } from '../../app/calculations'
 import { makeAccount, makeBalanceEntry } from '../../test/factories'
 import type { Account, BalanceEntry } from '../data/types'
 

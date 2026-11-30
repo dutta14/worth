@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import GoalMixer from './GoalMixer'
 import { makeGoal, makeGwGoal } from '../../../test/factories'
-import { getFiTarget } from '../utils/goalCalculations'
+import { getFiTarget } from '../../../app/calculations'
 
 vi.mock('../../../hooks/useFocusTrap', () => ({
   useFocusTrap: vi.fn(),

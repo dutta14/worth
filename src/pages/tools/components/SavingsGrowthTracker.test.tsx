@@ -40,7 +40,8 @@ vi.mock('../../../contexts/DataContext', () => ({
   useData: () => mockUseData(),
 }))
 
-vi.mock('../../budget/utils/budgetStorage', () => ({
+vi.mock('../../../app/budgetRules', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../../app/budgetRules')>()),
   getIncomeGroups: vi.fn((groups: Array<{ type?: string; id?: string }>) =>
     groups.filter(g => g.type === 'income' || g.id === 'income-others'),
   ),
