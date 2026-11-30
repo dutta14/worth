@@ -25,6 +25,7 @@ import { createAccountsApi } from '../domain/modules/accounts/accounts'
 import { createBalancesApi } from '../domain/modules/balances/balances'
 import { createBudgetApi } from '../domain/modules/budget/budget'
 import { createDriveApi } from '../domain/modules/drive/drive'
+import { createSearchApi } from '../domain/modules/search/search'
 import { createGoalsApi } from '../domain/modules/goals/goals'
 import { createProfileApi } from '../domain/modules/profile/profile'
 import { createTaxesApi } from '../domain/modules/taxes/taxes'
@@ -163,6 +164,8 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
   const balances = createBalancesApi(balancesStore)
   const goals = createGoalsApi({ store: goalsStore, ids, clock })
   const savingsOverrides = createValueApi(savingsOverridesStore, 'tools', validateSavingsOverrides)
+  const taxes = createTaxesApi({ store: taxesStore, ids, clock })
+  const allocationRatios = { ...createValueApi(allocationRatiosStore, 'tools'), newId: () => ids.unique() }
   return {
     profile,
     accounts,
@@ -171,14 +174,14 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
     // The budget module is whole now: the import, the rules and mergeCategories are in the Domain.
     budget: budgetApi,
     goals,
-    taxes: createTaxesApi({ store: taxesStore, ids, clock }),
+    taxes,
     tools: {
       growthSettings,
       fiSimulations: createValueApi(fiSimulationsStore, 'tools', validateFiSimulations),
       savingsOverrides,
       leverage: createValueApi(leverageStore, 'tools'),
       paydownLoans: { ...createValueApi(paydownLoansStore, 'tools'), newId: () => ids.numeric() },
-      allocationRatios: { ...createValueApi(allocationRatiosStore, 'tools'), newId: () => ids.unique() },
+      allocationRatios,
     },
     calculations: partlyMigrated<CalculationsApi>(
       'calculations',
@@ -198,7 +201,7 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
         },
       }),
     ),
-    search: notMigrated('search'),
+    search: createSearchApi({ accounts, goals, budget: budgetApi, taxes, tools: { allocationRatios } }),
     drive: createDriveApi({
       transactions: transactionsStore,
       taxes: taxesStore,

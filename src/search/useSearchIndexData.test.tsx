@@ -1,12 +1,9 @@
-import { describe, it, expect, vi } from 'vitest'
-import { renderHook, waitFor } from '@testing-library/react'
+import { describe, it, expect } from 'vitest'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { FileStoreTestProvider } from '../test/fileStoreTestUtils'
 import { MemoryFileStore } from '../utils/memoryFileStore'
 import { useSearchIndexData } from './useSearchIndexData'
-
-vi.mock('../contexts/GoalsContext', () => ({ useGoals: () => ({ goals: [], gwGoals: [] }) }))
-vi.mock('../contexts/DataContext', () => ({ useData: () => ({ accounts: [] }) }))
 
 const groups = [{ id: 'food', name: 'Food', categories: ['Groceries'] }]
 
@@ -16,12 +13,14 @@ const makeWrapper = (store: MemoryFileStore) =>
   }
 
 describe('useSearchIndexData', () => {
-  it('loads the file-backed slices while enabled', async () => {
+  it('loads the slices from the API while enabled', async () => {
     const store = new MemoryFileStore()
     await store.writeJSON('budget/categories.json', { categoryGroups: groups })
+    await store.writeJSON('allocation.json', [{ id: 'r1', name: 'Aggressive', scope: 'primary' }])
     const { result } = renderHook(() => useSearchIndexData(true), { wrapper: makeWrapper(store) })
 
-    await waitFor(() => expect(result.current.categoryGroups).toEqual(groups))
+    await waitFor(() => expect(result.current.categoryGroups?.map(g => g.id)).toContain('food'))
+    expect(result.current.allocationRatios).toEqual([{ id: 'r1', name: 'Aggressive', scope: 'primary' }])
   })
 
   it('reads nothing from the data folder while disabled', async () => {
@@ -30,5 +29,19 @@ describe('useSearchIndexData', () => {
     const { result } = renderHook(() => useSearchIndexData(false), { wrapper: makeWrapper(store) })
 
     expect(result.current.categoryGroups).toEqual([])
+  })
+
+  it('reads again when an indexed file changes while enabled', async () => {
+    const store = new MemoryFileStore()
+    const { result } = renderHook(() => useSearchIndexData(true), { wrapper: makeWrapper(store) })
+    await waitFor(() => expect(result.current.allocationRatios).toEqual([]))
+
+    await act(async () => {
+      await store.writeJSON('allocation.json', [{ id: 'r2', name: 'Cautious', scope: 'primary' }])
+    })
+
+    await waitFor(() =>
+      expect(result.current.allocationRatios).toEqual([{ id: 'r2', name: 'Cautious', scope: 'primary' }]),
+    )
   })
 })
