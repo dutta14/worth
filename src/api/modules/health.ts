@@ -7,7 +7,7 @@ import type { Result } from '../result'
 
 /** A vault file the UI can show and hand back. Do not build one; take it from a snapshot or a backup entry. */
 export interface FileRef {
-  /** For display only, e.g. `balances/2026.csv`. Do not parse it. */
+  /** The file's name as the user knows it, for display only. Do not parse it. */
   label: string
   /** Opaque. The only thing the API accepts back. */
   key: string
