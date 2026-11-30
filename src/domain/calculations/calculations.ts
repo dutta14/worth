@@ -19,6 +19,7 @@ import { computeAcquisition, leverageRatio } from './leverage'
 import { getCheckInState, getMonthStatus } from './monthStatus'
 import { buildMonthTotals } from './netWorth'
 import { buildExpectedSchedule } from './paydown'
+import { buildSpendingTargetsLine } from './spendingTargetsLine'
 import { delta } from './savingsCalc'
 
 export interface CalculationsDeps {
@@ -57,6 +58,7 @@ export const createCalculations = (
   | 'requiredMonthlySaving'
   | 'annualReview'
   | 'annualReviewYears'
+  | 'spendingTargetsLine'
 > => ({
   netWorth: buildMonthTotals,
   goalTotals,
@@ -77,6 +79,7 @@ export const createCalculations = (
   goalMetrics,
   lifecycle: goalLifecycle,
   requiredMonthlySaving,
+  spendingTargetsLine: buildSpendingTargetsLine,
   ...createBudgetCalculations(deps),
   ...createAnnualReview({ ...deps.review, parse: deps.parse }),
 })

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import type { CategoryGroup } from '../budget/types'
-import type { BudgetTargetsFile } from '../budget/utils/budgetTargets'
-import { buildSpendingTargetsLine, currentMonthKey } from './spendingTargetsLine'
+import type { CategoryGroup } from '../../api/modules/budget'
+import type { BudgetTargetsFile } from './budgetTargets'
+import { buildSpendingTargetsLine } from './spendingTargetsLine'
 
 const groups: CategoryGroup[] = [
   { id: 'dining', name: 'Dining', categories: ['Restaurants', 'Coffee'] },
@@ -39,13 +39,6 @@ const build = (
     ...rest,
   })
 }
-
-describe('currentMonthKey', () => {
-  it('uses the local calendar month, zero padded', () => {
-    expect(currentMonthKey(new Date(2026, 2, 31))).toBe('2026-03')
-    expect(currentMonthKey(new Date(2026, 10, 1))).toBe('2026-11')
-  })
-})
 
 describe('buildSpendingTargetsLine', () => {
   it('names the group when exactly one group has a target and it is over', () => {

@@ -1,5 +1,5 @@
 import { FC } from 'react'
-import type { SpendingTargetsLine } from './spendingTargetsLine'
+import type { SpendingTargetsLine } from './useSpendingTargetsLine'
 
 interface SpendingPeekTargetsProps {
   line: SpendingTargetsLine

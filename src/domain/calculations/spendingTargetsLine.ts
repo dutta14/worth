@@ -1,7 +1,7 @@
-import type { CategoryGroup } from '../budget/types'
-import { evaluatePeriod, isExpenseCategory, sumByCategory, summarizeGroups } from '../budget/utils/budgetTargets'
-import type { BudgetTargetsFile, MonthKey, TargetResult } from '../budget/utils/budgetTargets'
+import type { CategoryGroup } from '../../api/modules/budget'
 import type { SpendingTargetsLine } from '../../api/modules/calculations'
+import { evaluatePeriod, isExpenseCategory, sumByCategory, summarizeGroups } from './budgetTargets'
+import type { BudgetTargetsFile, MonthKey, TargetResult } from './budgetTargets'
 
 export type { SpendingTargetsLine }
 
@@ -11,10 +11,6 @@ const monthName = (monthKey: MonthKey): string => {
   const [year, month] = monthKey.split('-').map(Number)
   return monthNameFormat.format(new Date(year, month - 1, 1))
 }
-
-// Same local-time convention as the rest of SpendingPeek.
-export const currentMonthKey = (now: Date = new Date()): MonthKey =>
-  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 
 // Targets exist for expense groups only; income groups and "Remove from Budget" are never compared.
 const isExpenseGroup = (group: CategoryGroup): boolean =>

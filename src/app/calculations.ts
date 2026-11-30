@@ -58,3 +58,27 @@ export {
 } from '../domain/calculations/lifecycleProjection'
 export type { BalanceBreakdown, ProjectionRow } from '../domain/calculations/lifecycleProjection'
 export { getMonthsBetween, parseDate } from '../domain/calculations/goalDates'
+export {
+  MAX_TARGET,
+  TARGETS_FILE_VERSION,
+  emptyTargetsFile,
+  evaluatePeriod,
+  formatTargetAmount,
+  formatTargetStatus,
+  isExpenseCategory,
+  monthlyTargetFor,
+  normalizeTargetsFile,
+  parseTargetInput,
+  pruneTargets,
+  setGroupTarget,
+  sumByCategory,
+  summarizeGroups,
+} from '../domain/calculations/budgetTargets'
+export type {
+  BudgetTargetsFile,
+  GroupTargetRecord,
+  ParsedTarget,
+  TargetEntry,
+  TargetResult,
+  TargetStatus,
+} from '../domain/calculations/budgetTargets'
