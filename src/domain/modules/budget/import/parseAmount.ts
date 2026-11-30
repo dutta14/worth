@@ -1,4 +1,4 @@
-import type { DecimalSeparator } from './types'
+import type { DecimalSeparator } from '../../../../api/modules/budget'
 
 const CURRENCY_CODES = [
   'USD',

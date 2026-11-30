@@ -20,6 +20,15 @@ export {
   updateGlobalCategoryGroups,
 } from '../domain/modules/budget/groups'
 export {
+  INCOME_OTHERS_GROUP_ID,
+  OTHERS_GROUP_ID,
+  REMOVED_GROUP_ID,
+  addCategoriesToGroup,
+  discoverCategories,
+  mergeGroupsByType,
+} from '../domain/modules/budget/discovery'
+export type { DiscoveredCategories, DiscoveryItem } from '../domain/modules/budget/discovery'
+export {
   MAX_TARGET,
   TARGETS_FILE_VERSION,
   emptyTargetsFile,

@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { emptyStore, planFromTexts } from '../../../test/importHelpers'
-import { parseCSV as parseLegacyCSV } from '../utils/csvParser'
+import { emptyStore, planFromTexts } from '../../../../test/importHelpers'
+import { parseCSV as parseLegacyCSV } from '../../../../pages/budget/utils/csvParser'
 import { buildImportPlan, fallbackCategoryFor, monthOf } from './buildImportPlan'
-import type { NormalizedRow } from './types'
-import f02b from './fixtures/F02b-transaction-date.csv?raw'
-import f05 from './fixtures/F05-two-month-span.csv?raw'
-import f11 from './fixtures/F11-legacy-canonical.csv?raw'
-import f13 from './fixtures/F13-same-day-repeats.csv?raw'
+import type { NormalizedRow } from '../../../../api/modules/budget'
+import f02b from '../../../../pages/budget/import/fixtures/F02b-transaction-date.csv?raw'
+import f05 from '../../../../pages/budget/import/fixtures/F05-two-month-span.csv?raw'
+import f11 from '../../../../pages/budget/import/fixtures/F11-legacy-canonical.csv?raw'
+import f13 from '../../../../pages/budget/import/fixtures/F13-same-day-repeats.csv?raw'
 
 const normalized = (over: Partial<NormalizedRow>): NormalizedRow => ({
   sourceRow: 1,

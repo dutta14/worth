@@ -3,10 +3,9 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { FileStoreTestProvider } from '../../test/fileStoreTestUtils'
-import { containsRule } from '../../test/importHelpers'
+import { containsRule, RULES_PATH } from '../../test/importHelpers'
 import { parseCSV } from '../../utils/csvUtils'
 import { MemoryFileStore } from '../../utils/memoryFileStore'
-import { RULES_PATH } from '../budget/import/importStorage'
 import Transactions, { resetTransactionCache } from './Transactions'
 
 const menuItem = (name: string): HTMLElement => {

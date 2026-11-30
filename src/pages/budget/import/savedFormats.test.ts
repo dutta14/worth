@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
+import { buildBudgetApi } from '../../../test/budgetApi'
+import { FORMATS_PATH } from '../../../test/importHelpers'
 import { MemoryFileStore } from '../../../utils/memoryFileStore'
-import { loadFormats, saveFormatUpdates, FORMATS_PATH } from './importStorage'
+import { loadFormats as loadFormatsFrom, saveFormatUpdates as saveFormatUpdatesTo } from './importStorage'
 import { resolveMapping } from './mapping'
 import { parseFileText } from './parseFile'
 import {
@@ -494,6 +496,13 @@ describe('applyFormatUpdates', () => {
 })
 
 describe('formats storage', () => {
+  // The API stamps the day from its clock, so the day the test names is the day the clock shows.
+  const loadFormats = (store: MemoryFileStore) => loadFormatsFrom(buildBudgetApi(store).api)
+  const saveFormatUpdates = (
+    store: MemoryFileStore,
+    updates: Parameters<typeof saveFormatUpdatesTo>[1],
+    today: string,
+  ) => saveFormatUpdatesTo(buildBudgetApi(store, { now: new Date(`${today}T09:00:00`) }).api, updates)
   const mapping: ColumnMapping = confirmed(f02b).mapping
   const save = [
     { kind: 'save' as const, replaceId: null, content: formatContent('Bank', parseFileText(f02b), mapping) },

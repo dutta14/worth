@@ -20,32 +20,14 @@ import {
   mergeGroupsByType,
 } from '../utils/categoryDiscovery'
 import { executeImport, executeUndo, type CommitResult, type UndoRecord, type UndoResult } from '../import/commitImport'
-import { retargetStoredRules, type PreImportSnapshot } from '../import/importStorage'
+import type { PreImportSnapshot } from '../import/importStorage'
+import { mergeCategoriesInStore } from '../../../app/importRules'
 import type { ImportPlan } from '../import/types'
-import { useFileStore } from '../../../contexts/FileStoreContext'
-
-const updateMergedGroups = (groups: CategoryGroup[], sourceSet: Set<string>, targetName: string): CategoryGroup[] => {
-  const targetGroupId = groups.find(g => g.categories.includes(targetName))?.id
-
-  return groups.map(g => {
-    const hasSources = g.categories.some(c => sourceSet.has(c))
-    const hasTarget = g.categories.includes(targetName)
-    if (!hasSources && !hasTarget) return g
-
-    let categories = g.categories.filter(c => !sourceSet.has(c))
-    if (hasSources && !hasTarget && !targetGroupId) {
-      categories = [...categories, targetName]
-    }
-
-    return { ...g, categories: [...new Set(categories)] }
-  })
-}
 
 // What shows until the first read answers: no groups yet, so nothing is classified.
 const INITIAL_STORE: BudgetStore = { ...EMPTY_STORE, categoryGroups: [] }
 
 export function useBudget() {
-  const { fileStore } = useFileStore()
   const api = useApi()
   const [store, setStore] = useState<BudgetStore>(INITIAL_STORE)
   const [loaded, setLoaded] = useState(false)
@@ -96,13 +78,16 @@ export function useBudget() {
 
   const reload = useCallback(() => setReloadTick(tick => tick + 1), [])
 
+  // The last write started by `persist`; a merge waits for it so the files it reads are not older than the screen.
+  const lastPersist = useRef<Promise<unknown>>(Promise.resolve())
+
   const persist = useCallback(
     (next: BudgetStore) => {
       // After a failed read the in-memory store is empty or stale, so saving it would overwrite files that exist.
       if (readFailedRef.current) return
       storeRef.current = next
       setStore(next)
-      api.budget
+      lastPersist.current = api.budget
         .saveStore(next)
         .then(result => {
           if (!result.ok) console.error(result.error.message)
@@ -164,27 +149,32 @@ export function useBudget() {
       if (readFailedRef.current) {
         return { ok: false, reason: 'unreadable', failedMonths: [], categoriesFailed: false, restored: true }
       }
-      const { result, store: next } = await executeImport({ fileStore, store: storeRef.current, plan, snapshot })
+      const { result, store: next } = await executeImport({
+        budget: api.budget,
+        store: storeRef.current,
+        plan,
+        snapshot,
+      })
       if (next) {
         storeRef.current = next
         setStore(next)
       }
       return result
     },
-    [fileStore],
+    [api],
   )
 
   /** Reverses the import described by `record`; the caller checks `canUndoImport` first. */
   const undoImport = useCallback(
     async (record: UndoRecord): Promise<UndoResult> => {
-      const { result, store: next } = await executeUndo({ fileStore, store: storeRef.current, record })
+      const { result, store: next } = await executeUndo({ budget: api.budget, store: storeRef.current, record })
       if (next) {
         storeRef.current = next
         setStore(next)
       }
       return result
     },
-    [fileStore],
+    [api],
   )
 
   const addTransaction = useCallback(
@@ -315,69 +305,31 @@ export function useBudget() {
     [persist],
   )
 
-  /** Merge multiple categories into one: rewrites all CSV data and updates groups */
+  /**
+   * Merge multiple categories into one: rewrites all CSV data and updates groups. The screen changes at once; the
+   * API then merges the files (and the import rules that point at the merged-away categories) after any pending save.
+   */
   const mergeCategories = useCallback(
     (sourceCategories: string[], targetName: string) => {
-      const current = storeRef.current
-      const sourceSet = new Set(sourceCategories.filter(c => c !== targetName))
-      if (sourceSet.size === 0) return
+      const sources = sourceCategories.filter(c => c !== targetName)
+      if (sources.length === 0) return
 
-      // Rewrite CSV texts: replace source category names with target
-      const newCsvs = { ...current.csvs }
-      Object.entries(newCsvs).forEach(([key, csvData]) => {
-        const lines = csvData.csv.split(/\r?\n/)
-        if (lines.length < 2) return
-        const headers = lines[0]
-          .toLowerCase()
-          .split(',')
-          .map(h => h.trim())
-        const catIdx = headers.findIndex(h => h === 'category')
-        if (catIdx === -1) return
-
-        let changed = false
-        const newLines = [lines[0]]
-        for (let i = 1; i < lines.length; i++) {
-          const line = lines[i]
-          if (!line.trim()) {
-            newLines.push(line)
-            continue
-          }
-          // Simple CSV field replacement for the category column
-          const parts = line.split(',')
-          const cat = parts[catIdx]?.trim().replace(/^"|"$/g, '')
-          if (cat && sourceSet.has(cat)) {
-            parts[catIdx] = targetName
-            changed = true
-          }
-          newLines.push(parts.join(','))
+      // After a failed read the in-memory store is empty or stale; the API still follows the rules.
+      if (!readFailedRef.current) {
+        const merged = mergeCategoriesInStore(storeRef.current, sources, targetName)
+        if (merged) {
+          storeRef.current = merged
+          setStore(merged)
         }
-        if (changed) {
-          newCsvs[key] = { ...csvData, csv: newLines.join('\n') }
-        }
-      })
-
-      // Update groups in both sections: remove source categories; target stays in its original group only
-      const expenseGroups = getExpenseGroups(current.categoryGroups || [])
-      const incomeGroups = getIncomeGroups(current.categoryGroups || [])
-
-      persist({
-        ...current,
-        csvs: newCsvs,
-        categoryGroups: [
-          ...updateMergedGroups(expenseGroups, sourceSet, targetName),
-          ...updateMergedGroups(incomeGroups, sourceSet, targetName).map(group => ({
-            ...group,
-            type: 'income' as const,
-          })),
-        ],
-      })
-
-      // Rules that pointed at a merged-away category follow it; without this they would be skipped as dangling.
-      void retargetStoredRules(fileStore, [...sourceSet], targetName).then(outcome => {
-        if (!outcome.ok) console.error(`Could not update import rules after the merge (${outcome.reason})`)
-      })
+      }
+      lastPersist.current = lastPersist.current
+        .then(() => api.budget.mergeCategories(sources, targetName))
+        .then(result => {
+          if (!result.ok) console.error(result.error.message)
+        })
+        .catch(console.error)
     },
-    [persist, fileStore],
+    [api],
   )
 
   const categoryTransactionCounts = useMemo(() => countTransactionsByCategory(store.csvs), [store.csvs])

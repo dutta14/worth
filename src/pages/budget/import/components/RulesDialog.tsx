@@ -31,7 +31,7 @@ import {
   validateRule,
   type CategoryRule,
   type RuleError,
-} from '../rules'
+} from '../../../../app/importRules'
 import '../../../../styles/ImportWizard.css'
 import '../../../../styles/ImportRules.css'
 

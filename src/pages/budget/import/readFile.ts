@@ -1,4 +1,4 @@
-import { MAX_DATA_ROWS, MAX_FILE_BYTES, MAX_FILES } from './constants'
+import { MAX_DATA_ROWS, MAX_FILE_BYTES, MAX_FILES } from '../../../app/importRules'
 import type { TextEncodingName } from './types'
 
 export type ImportLimitCode = 'file-too-large' | 'too-many-files' | 'too-many-rows' | 'unreadable'

@@ -227,7 +227,7 @@ describe('DataContext', () => {
     renderWithStore(<Consumer />, store)
 
     await waitFor(() => expect(screen.getByTestId('isLoaded')).toHaveTextContent('true'))
-    expect(errorSpy).toHaveBeenCalled()
+    await waitFor(() => expect(errorSpy).toHaveBeenCalled())
     errorSpy.mockRestore()
   })
 

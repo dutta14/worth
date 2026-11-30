@@ -1,6 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ChangeEvent } from '../../api/events'
-import type { BudgetConfigData, BudgetSummary, BudgetTargetsFile } from '../../api/modules/budget'
+import type {
+  BudgetConfigData,
+  BudgetSummary,
+  BudgetTargetsFile,
+  CategoryRule,
+  SavedFormat,
+} from '../../api/modules/budget'
 import { MemoryFileStore } from '../../utils/memoryFileStore'
 import { openVault } from '../../test/golden/vault'
 import { FileStoreAdapter } from '../storage/adapters/fileStoreAdapter'
@@ -65,6 +71,121 @@ describe('budget repository: targets', () => {
     expect(!loaded.ok && loaded.error.code).toBe('Corrupt')
     expect(!saved.ok && saved.error.code).toBe('Unavailable')
     expect(events).toEqual([])
+  })
+})
+
+const format: SavedFormat = {
+  id: 'f_01',
+  name: 'Checking',
+  headerSignature: 'date|description|amount',
+  delimiter: ',',
+  hasHeader: true,
+  columns: { date: 'Date', description: 'Description', amount: 'Amount', debit: null, credit: null, category: null },
+  amountMode: 'single',
+  signConvention: 'negative-is-spending',
+  dateFormat: 'MM/DD/YYYY',
+  decimalSeparator: '.',
+  lastUsed: '2026-11-08',
+}
+
+const rule: CategoryRule = {
+  id: 'r_01',
+  match: { field: 'description', type: 'contains', value: 'STARBUCKS' },
+  category: 'Dining',
+  enabled: true,
+}
+
+describe('budget repository: saved import formats', () => {
+  it('reads a missing file as no formats and round-trips a save announcing the formats scope', async () => {
+    const { repo, events, store } = setup()
+    const empty = await repo.loadFormats()
+    expect(empty.ok && empty.value.value).toEqual([])
+
+    expect((await repo.saveFormats([format])).ok).toBe(true)
+    const loaded = await repo.loadFormats()
+    expect(loaded.ok && loaded.value.value).toEqual([format])
+    expect(await store.readJSON('budget/import-formats.json', null)).toEqual({ schemaVersion: 1, mappings: [format] })
+    expect(events).toMatchObject([{ module: 'budget', scope: 'formats', cause: 'local' }])
+  })
+
+  it('reads a newer file as UnsupportedVersion and refuses to overwrite it', async () => {
+    const store = new MemoryFileStore()
+    const newer = { schemaVersion: 2, mappings: [{ anything: true }] }
+    await store.writeJSON('budget/import-formats.json', newer)
+    const { repo, events } = setup(store)
+
+    const loaded = await repo.loadFormats()
+    const saved = await repo.saveFormats([format])
+
+    expect(!loaded.ok && loaded.error.code).toBe('UnsupportedVersion')
+    expect(!saved.ok && saved.error.code).toBe('UnsupportedVersion')
+    expect(await store.readJSON('budget/import-formats.json', null)).toEqual(newer)
+    expect(events).toEqual([])
+  })
+
+  it('reads a corrupt file as Corrupt and refuses to overwrite it, even on a store that holds failed writes', async () => {
+    const store = new MemoryFileStore()
+    await store.writeBinary('budget/import-formats.json', new ArrayBuffer(4))
+    const storage = new FileStoreAdapter(store)
+    Object.assign(storage.capabilities, { holdsFailedWrites: true })
+    const write = vi.spyOn(storage, 'write')
+    const repo = createBudgetRepository({ storage, emit: () => {} })
+
+    const loaded = await repo.loadFormats()
+    const saved = await repo.saveFormats([format])
+
+    expect(!loaded.ok && loaded.error.code).toBe('Corrupt')
+    expect(!saved.ok && saved.error.code).toBe('Corrupt')
+    expect(write).not.toHaveBeenCalled()
+  })
+})
+
+describe('budget repository: category rules', () => {
+  it('reads a missing file as no rules and round-trips a save announcing the rules scope', async () => {
+    const { repo, events, store } = setup()
+    const empty = await repo.loadRules()
+    expect(empty.ok && empty.value.value).toEqual([])
+
+    expect((await repo.saveRules([rule])).ok).toBe(true)
+    const loaded = await repo.loadRules()
+    expect(loaded.ok && loaded.value.value).toEqual([rule])
+    expect(await store.readJSON('budget/category-rules.json', null)).toEqual({ schemaVersion: 1, rules: [rule] })
+    expect(events).toMatchObject([{ module: 'budget', scope: 'rules', cause: 'local' }])
+  })
+
+  it('reads a newer file as UnsupportedVersion and refuses to overwrite it', async () => {
+    const store = new MemoryFileStore()
+    const newer = { schemaVersion: 2, rules: [] }
+    await store.writeJSON('budget/category-rules.json', newer)
+    const { repo, events } = setup(store)
+
+    const loaded = await repo.loadRules()
+    const saved = await repo.saveRules([rule])
+
+    expect(!loaded.ok && loaded.error.code).toBe('UnsupportedVersion')
+    expect(!saved.ok && saved.error.code).toBe('UnsupportedVersion')
+    expect(await store.readJSON('budget/category-rules.json', null)).toEqual(newer)
+    expect(events).toEqual([])
+  })
+
+  it('reads a corrupt file as Corrupt and refuses to overwrite it', async () => {
+    const store = new MemoryFileStore()
+    await store.writeJSON('budget/category-rules.json', { schemaVersion: 1, rules: 'nope' })
+    const { repo } = setup(store)
+
+    const loaded = await repo.loadRules()
+    const saved = await repo.saveRules([rule])
+
+    expect(!loaded.ok && loaded.error.code).toBe('Corrupt')
+    expect(!saved.ok && saved.error.code).toBe('Corrupt')
+    expect(await store.readJSON('budget/category-rules.json', null)).toEqual({ schemaVersion: 1, rules: 'nope' })
+  })
+
+  it('never puts a file path in an error message', async () => {
+    const store = new MemoryFileStore()
+    await store.writeJSON('budget/category-rules.json', { schemaVersion: 2, rules: [] })
+    const loaded = await setup(store).repo.loadRules()
+    expect(!loaded.ok && loaded.error.message).not.toContain('category-rules.json')
   })
 })
 

@@ -78,6 +78,19 @@ describe('announceToLegacyBudget', () => {
     expect(heard).toHaveBeenCalledTimes(1)
   })
 
+  it('tags the event for a transactions change as API-origin, so it is not echoed back into the feed', () => {
+    const feed = new InMemoryChangeFeed()
+    const heard = vi.fn()
+    window.addEventListener('budget-changed', heard)
+    const stop = announceToLegacyBudget(feed)
+
+    feed.emit({ module: 'transactions', cause: 'local', revision: 'abc' })
+    stop()
+    window.removeEventListener('budget-changed', heard)
+
+    expect((heard.mock.calls[0][0] as CustomEvent).detail).toEqual({ origin: 'api' })
+  })
+
   it.each([
     ['a change that came from the old code', { module: 'transactions', cause: 'local', revision: 'legacy-budget-1' }],
     ['an external change', { module: 'transactions', cause: 'external', revision: 'abc' }],

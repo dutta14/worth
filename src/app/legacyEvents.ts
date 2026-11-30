@@ -86,9 +86,9 @@ export const announceToLegacyBudget = (feed: ChangeFeed): (() => void) =>
   feed.subscribe(event => {
     if (typeof window === 'undefined') return
     if (event.cause !== 'local' || event.revision.startsWith(LEGACY_REVISION)) return
-    if (event.module === 'transactions') {
-      window.dispatchEvent(new Event(LEGACY_BUDGET_CHANGED))
-    } else if (event.module === 'budget' && event.scope === 'categories') {
+    if (event.module === 'transactions' || (event.module === 'budget' && event.scope === 'categories')) {
+      // Tagged so the first direction does not echo it back as a change of the config: that would make the Budget page
+      // re-read half-way through a write that touches the months first and the config after.
       window.dispatchEvent(new CustomEvent(LEGACY_BUDGET_CHANGED, { detail: { origin: API_ORIGIN } }))
     }
   })

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { containsRule, DEFAULT_TEST_GROUPS, planFromTexts } from '../../../test/importHelpers'
-import type { CategoryGroup } from '../types'
+import { containsRule, DEFAULT_TEST_GROUPS, planFromTexts } from '../../../../test/importHelpers'
+import type { CategoryGroup } from '../../../../api/modules/budget'
 import type { CategoryRule } from './rules'
-import f02b from './fixtures/F02b-transaction-date.csv?raw'
+import f02b from '../../../../pages/budget/import/fixtures/F02b-transaction-date.csv?raw'
 
 const groups: CategoryGroup[] = [
   { id: 'food', name: 'Food', categories: ['Dining'] },

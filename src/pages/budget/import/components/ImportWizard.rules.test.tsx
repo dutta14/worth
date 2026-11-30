@@ -2,13 +2,14 @@ import { describe, it, expect } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { FileStoreTestProvider } from '../../../../test/fileStoreTestUtils'
-import { containsRule } from '../../../../test/importHelpers'
+import { buildBudgetApi } from '../../../../test/budgetApi'
+import { containsRule, RULES_PATH } from '../../../../test/importHelpers'
 import { MemoryFileStore } from '../../../../utils/memoryFileStore'
 import { useBudget } from '../../hooks/useBudget'
 import { useImportWizard } from '../hooks/useImportWizard'
-import { loadRules, RULES_PATH } from '../importStorage'
+import { loadRules } from '../importStorage'
 import type { ReadableFile } from '../readFile'
-import type { CategoryRule } from '../rules'
+import type { CategoryRule } from '../../../../app/importRules'
 import f02b from '../fixtures/F02b-transaction-date.csv?raw'
 
 const asFile = (name: string, text: string): ReadableFile => {
@@ -115,7 +116,7 @@ describe('Import wizard rules', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Add rule' }))
     await within(dialog).findByText(/^Rule saved: /, { selector: '[role="status"]' })
 
-    const saved = await loadRules(store)
+    const saved = await loadRules(buildBudgetApi(store).api)
     expect(saved.state === 'ready' && saved.file.rules).toEqual([containsRule('r_01', 'shell oil', 'Gas')])
 
     await user.keyboard('{Escape}')

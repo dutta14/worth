@@ -1,17 +1,8 @@
-import { describe, it, expect, vi } from 'vitest'
-import { DEFAULT_TEST_GROUPS, containsRule, storeWithMonths } from '../../../test/importHelpers'
-import { MemoryFileStore } from '../../../utils/memoryFileStore'
-import type { FileStore } from '../../../utils/fileStoreTypes'
+import { describe, it, expect } from 'vitest'
+import { DEFAULT_TEST_GROUPS, containsRule } from '../../../test/importHelpers'
 import type { CategoryGroup } from '../types'
-import { canUndoImport, executeUndo } from './commitImport'
-import {
-  countRuleImpact,
-  executeRecategorize,
-  isFallbackCategory,
-  planRecategorize,
-  toImpactRows,
-} from './recategorize'
-import { categoryResolver } from './rules'
+import { countRuleImpact, isFallbackCategory, planRecategorize, toImpactRows } from './recategorize'
+import { categoryResolver } from '../../../app/importRules'
 
 const groups: CategoryGroup[] = [
   { id: 'food', name: 'Food', categories: ['Dining', 'Groceries'] },
@@ -96,62 +87,6 @@ describe('planRecategorize', () => {
   it('tolerates rows shorter than the header', () => {
     const csv = 'Date,Category,Amount,Description\n2026-10-01,Uncategorized,-4.50'
     expect(planRecategorize({ '2026-10': { csv } }, rules, resolve).changed).toBe(0)
-  })
-})
-
-describe('executeRecategorize', () => {
-  const setup = async () => {
-    const fileStore = new MemoryFileStore()
-    const store = storeWithMonths({ '2026-10': OCT, '2026-11': NOV }, { categoryGroups: groups })
-    const plan = planRecategorize(store.csvs, rules, resolve)
-    return { fileStore, store, plan }
-  }
-
-  it('writes the touched months, returns the new store and an undo record that restores them', async () => {
-    const { fileStore, store, plan } = await setup()
-    const { result, store: next } = await executeRecategorize({ fileStore, store, plan })
-
-    expect(result).toMatchObject({ ok: true, changed: 4, months: ['2026-10', '2026-11'] })
-    if (!result.ok) throw new Error('expected success')
-    expect(next?.csvs['2026-10'].csv).toBe(plan.months['2026-10'].after)
-    expect((await fileStore.readCSV('transactions/2026/2026-10.csv')).flat()).toContain('Groceries')
-    expect(result.undo.addedCategories).toEqual([])
-
-    expect(next && (await canUndoImport(result.undo, next))).toBe(true)
-    const undone = await executeUndo({ fileStore, store: next ?? store, record: result.undo })
-    expect(undone.result.ok).toBe(true)
-    expect(undone.store?.csvs['2026-10'].csv).toBe(OCT)
-  })
-
-  it('refuses without writing when a month changed since the plan was made', async () => {
-    const { fileStore, store, plan } = await setup()
-    const changed = storeWithMonths({ '2026-10': `${OCT}\n2026-10-09,Uncategorized,-1,Extra`, '2026-11': NOV })
-    const { result, store: next } = await executeRecategorize({ fileStore, store: changed, plan })
-
-    expect(result).toEqual({ ok: false, reason: 'stale', failedMonths: ['2026-10'], restored: true })
-    expect(next).toBeNull()
-    expect(await fileStore.listFiles('transactions/2026')).toEqual([])
-    expect(store.csvs['2026-10'].csv).toBe(OCT)
-  })
-
-  it('puts the months back and reports the failure when a write fails', async () => {
-    const { store, plan } = await setup()
-    const memory = new MemoryFileStore()
-    const fileStore = Object.create(memory) as FileStore
-    const write = memory.writeCSV.bind(memory)
-    let calls = 0
-    fileStore.writeCSV = vi.fn(async (path: string, rows: string[][]) => {
-      calls++
-      if (calls === 2) throw new Error('disk full')
-      return write(path, rows)
-    })
-
-    const { result, store: next } = await executeRecategorize({ fileStore, store, plan })
-    expect(result.ok).toBe(false)
-    if (result.ok) throw new Error('expected failure')
-    expect(result.reason).toBe('write')
-    expect(result.failedMonths.length).toBeGreaterThan(0)
-    expect(next).toBeNull()
   })
 })
 

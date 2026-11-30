@@ -1,6 +1,6 @@
 import { parseAmountToCents } from './parseAmount'
 import { looksLikeDate } from './parseDate'
-import type { ColumnMapping } from './types'
+import type { ColumnMapping } from '../../../../api/modules/budget'
 
 export interface HeaderDetection {
   hasHeader: boolean

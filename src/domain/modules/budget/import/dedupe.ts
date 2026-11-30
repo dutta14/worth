@@ -1,4 +1,4 @@
-import type { NormalizedRow } from './types'
+import type { NormalizedRow } from '../../../../api/modules/budget'
 
 /** Lowercases, drops diacritics and collapses whitespace so "CAFÉ  Nero" and "cafe nero" compare equal. */
 export function normalizeDescription(text: string): string {

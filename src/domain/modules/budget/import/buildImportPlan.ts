@@ -1,10 +1,18 @@
-import { discoverCategories } from '../utils/categoryDiscovery'
+import { discoverCategories } from '../discovery'
 import { UNCATEGORIZED_EXPENSE, UNCATEGORIZED_INCOME } from './constants'
 import { applyDedupe, dedupeKey } from './dedupe'
 import { readExistingRows } from './mergeCsv'
 import { categoryResolver, compileRules, matchRules } from './rules'
-import type { ImportPlan, MonthPlan, NormalizedRow, PlanFileSummary, PlannedRow, PlanSkippedRow } from './types'
-import type { PlanFileInput, PlanInput } from '../../../api/modules/budget'
+import type {
+  ImportPlan,
+  MonthPlan,
+  NormalizedRow,
+  PlanFileInput,
+  PlanFileSummary,
+  PlanInput,
+  PlannedRow,
+  PlanSkippedRow,
+} from '../../../../api/modules/budget'
 
 export type { PlanFileInput, PlanInput }
 

@@ -1,0 +1,11 @@
+{
+  "name": "a newer import-formats schema is reported and a save refuses to overwrite it",
+  "vault": "newer-import-formats",
+  "steps": [
+    { "call": "budget.import.loadFormats" },
+    { "expect": { "ok": false, "code": "UnsupportedVersion" } },
+    { "call": "budget.import.saveFormats", "args": [[{ "kind": "touch", "id": "f_01" }]] },
+    { "expect": { "ok": false, "code": "UnsupportedVersion" } },
+    { "expectFiles": { "present": ["budget/import-formats.json"] } }
+  ]
+}

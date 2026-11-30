@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { DATE_FORMATS, detectDateFormats, looksLikeDate, maxPlausibleYear, parseDate } from './parseDate'
-import type { DateFormat } from './types'
+import type { DateFormat } from '../../../../api/modules/budget'
 
 const MAX_YEAR = 2027
 

@@ -1,37 +1,58 @@
 import { describe, it, expect, vi } from 'vitest'
-import { emptyStore, planFromTexts, storeWithMonths } from '../../../test/importHelpers'
-import { MemoryFileStore } from '../../../utils/memoryFileStore'
-import type { FileStore } from '../../../utils/fileStoreTypes'
-import type { BudgetStore } from '../types'
-import { canUndoImport, executeImport, executeUndo, type CommitResult } from './commitImport'
-import f02b from './fixtures/F02b-transaction-date.csv?raw'
-import f05 from './fixtures/F05-two-month-span.csv?raw'
+import type { BudgetStore, CommitFailure, PreImportSnapshot, UndoRecord } from '../../../../api/modules/budget'
+import { buildBudgetApi, failingStore } from '../../../../test/budgetApi'
+import { emptyStore, planFromTexts, storeWithMonths } from '../../../../test/importHelpers'
+import type { FileStore } from '../../../../utils/fileStoreTypes'
+import { MemoryFileStore } from '../../../../utils/memoryFileStore'
+import f02b from '../../../../pages/budget/import/fixtures/F02b-transaction-date.csv?raw'
+import f05 from '../../../../pages/budget/import/fixtures/F05-two-month-span.csv?raw'
+import { canUndoImport } from './monthText'
 
 const OCT = 'Date,Category,Amount,Description\n2026-10-01,Salary,3200.00,Payroll Acme Corp'
 
-/** A file store whose writes to chosen paths fail, to exercise rollback. */
-function failingStore(failOn: (path: string, call: number) => boolean) {
-  const memory = new MemoryFileStore()
-  const calls: string[] = []
-  const store = Object.create(memory) as FileStore
-  const wrap = (name: 'writeCSV' | 'writeJSON') => {
-    store[name] = (async (path: string, data: never) => {
-      calls.push(`${name}:${path}`)
-      if (failOn(path, calls.length)) throw new Error('disk full')
-      return (memory[name] as (p: string, d: never) => Promise<void>)(path, data)
-    }) as never
-  }
-  wrap('writeCSV')
-  wrap('writeJSON')
-  return { store, memory, calls }
+type Plan = ReturnType<typeof planFromTexts>
+
+/** Runs the import use case and reshapes its outcome like the old executeImport did, so the cases read as before. */
+async function executeImport({
+  fileStore,
+  store,
+  plan,
+  snapshot,
+}: {
+  fileStore: FileStore
+  store: BudgetStore
+  plan: Plan
+  snapshot?: PreImportSnapshot
+}) {
+  const response = await buildBudgetApi(fileStore).api.import.commit(plan, { store, snapshot })
+  if (!response.ok) throw new Error(response.error.message)
+  const outcome = response.value
+  if (!outcome.ok) return { result: outcome as CommitFailure, store: null }
+  const { summary, undo } = outcome
+  return { result: { ok: true as const, ...summary, undo }, store: outcome.store }
 }
 
-const okResult = (result: CommitResult) => {
-  if (!result.ok) throw new Error(`expected success, got ${result.reason}`)
-  return result
+async function executeUndo({
+  fileStore,
+  store,
+  record,
+}: {
+  fileStore: FileStore
+  store: BudgetStore
+  record: UndoRecord
+}) {
+  const response = await buildBudgetApi(fileStore).api.import.undo(record, { store })
+  if (!response.ok) throw new Error(response.error.message)
+  const outcome = response.value
+  return outcome.ok ? { result: { ok: true as const }, store: outcome.store } : { result: outcome, store: null }
 }
 
-describe('executeImport', () => {
+const okResult = <R extends { ok: boolean }>(result: R) => {
+  if (!result.ok) throw new Error(`expected success, got ${(result as unknown as CommitFailure).reason}`)
+  return result as Extract<R, { ok: true }>
+}
+
+describe('commit', () => {
   it('writes only the touched months and categories.json, and returns the merged store', async () => {
     const fileStore = new MemoryFileStore()
     const store = storeWithMonths({ '2026-09': OCT })

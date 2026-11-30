@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { containsRule } from '../../../test/importHelpers'
-import type { CategoryGroup } from '../types'
-import type { NormalizedRow } from './types'
+import { containsRule } from '../../../../test/importHelpers'
+import type { CategoryGroup, NormalizedRow } from '../../../../api/modules/budget'
 import {
   addRule,
   applyRules,

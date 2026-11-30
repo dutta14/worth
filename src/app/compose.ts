@@ -1,7 +1,6 @@
 import type { DomainApi } from '../api'
 import type { ChangeEvent, ChangeFilter } from '../api/events'
 import type { ModuleName } from '../api/types'
-import type { BudgetApi } from '../api/modules/budget'
 import type { CalculationsApi } from '../api/modules/calculations'
 import { err } from '../api/result'
 import { InMemoryChangeFeed } from '../data/changeFeed'
@@ -110,7 +109,7 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
       return config.ok ? config.value.value.years : []
     },
   })
-  const budgetApi = createBudgetApi({ budget: budgetStore, transactions: transactionsStore })
+  const budgetApi = createBudgetApi({ budget: budgetStore, transactions: transactionsStore, clock })
   // TODO(M6.D): the import tools and the annual review listen for 'budget-changed' without subscribing to the API.
   announceToLegacyBudget(feed)
 
@@ -164,8 +163,8 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
     accounts: createAccountsApi(accountsStore),
     balances: createBalancesApi(balancesStore),
     transactions: createTransactionsApi(transactionsStore),
-    // TODO(M6.C): the import, the rules and mergeCategories arrive with the import flow.
-    budget: partlyMigrated<BudgetApi>('budget', budgetApi),
+    // The budget module is whole now: the import, the rules and mergeCategories are in the Domain.
+    budget: budgetApi,
     goals: createGoalsApi({ store: goalsStore, ids, clock }),
     taxes: createTaxesApi({ store: taxesStore, ids, clock }),
     tools: {

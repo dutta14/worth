@@ -1,8 +1,6 @@
 import { findLegacyColumns } from '../utils/csvParser'
 import { formatMonth } from './format'
-import { suggestMapping } from './headerDetect'
-import { parseAmountToCents } from './parseAmount'
-import { detectDateFormats, parseDate } from './parseDate'
+import { detectDateFormats, parseAmountToCents, parseDate, suggestMapping } from '../../../app/importRules'
 import type { AmountMode, ColumnMapping, DateFormat, DecimalSeparator, SignConvention } from './types'
 
 /** The Columns step's working copy of a mapping: a choice the user has not made yet is `null`. */

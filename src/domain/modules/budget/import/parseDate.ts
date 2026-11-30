@@ -1,5 +1,5 @@
 import { MIN_PLAUSIBLE_YEAR } from './constants'
-import type { DateFormat } from './types'
+import type { DateFormat } from '../../../../api/modules/budget'
 
 /*
  * Pure string math: no Date object touches a parsed value, so the result cannot shift with the local

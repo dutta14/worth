@@ -226,6 +226,13 @@ export interface SavedFormat {
   lastUsed: string
 }
 
+/** The part of a format worth remembering from a confirmed mapping. */
+export type SavedFormatContent = Omit<SavedFormat, 'id' | 'lastUsed'>
+
+/** A save replaces the entry it came from (or one with the same header signature); a touch marks one used today. */
+export type FormatUpdate =
+  { kind: 'save'; replaceId: string | null; content: SavedFormatContent } | { kind: 'touch'; id: string }
+
 /* ── Import: commit, undo, recategorize ───────────────────────── */
 
 export interface PlanFileInput {
@@ -255,12 +262,40 @@ export interface UndoRecord {
 
 export type UndoResult = { ok: true } | { ok: false; failedMonths: string[] }
 
+/** `undo` also hands back the store as it is after the undo, so the caller does not have to re-read it. */
+export type UndoOutcome = { ok: true; store: BudgetStore } | { ok: false; failedMonths: string[] }
+
 export interface CommitSummary {
   imported: number
   months: string[]
   newCategories: string[]
   snapshotFailed: boolean
 }
+
+/**
+ * Called once before the first write of an import so a backup can be taken. A snapshot that throws never blocks
+ * the import: the summary says `snapshotFailed`.
+ */
+export type PreImportSnapshot = (reason: 'import') => Promise<void>
+
+export interface CommitFailure {
+  ok: false
+  /**
+   * 'unmergeable': an existing month file has no Date, Category and Amount header, so nothing was written.
+   * 'unreadable': the budget files could not be read, so the host refused to write over them.
+   * 'write': a write failed; every month already written was put back (see `restored`).
+   */
+  reason: 'write' | 'unmergeable' | 'unreadable'
+  /** Months whose write failed, or that could not be merged (nothing is written in that case). */
+  failedMonths: string[]
+  /** True when the month files were written but the category config was not. */
+  categoriesFailed: boolean
+  /** True when every month that had been written was put back. */
+  restored: boolean
+}
+
+/** A commit that wrote everything, with the store as it is now. A refused or failed commit is a `CommitFailure`. */
+export type CommitOutcome = { ok: true; undo: UndoRecord; summary: CommitSummary; store: BudgetStore } | CommitFailure
 
 export interface MonthRecategorization {
   before: string
@@ -276,22 +311,39 @@ export interface RecategorizePlan {
   skippedRules: number
 }
 
+/**
+ * 'stale': a month no longer holds the text the plan was made from, so nothing was written.
+ * 'write': a write failed; every month already written was put back (see `restored`).
+ */
+export type RecategorizeOutcome =
+  | { ok: true; changed: number; months: string[]; undo: UndoRecord; store: BudgetStore }
+  | { ok: false; reason: 'stale' | 'write'; failedMonths: string[]; restored: boolean }
+
 /* ── API ──────────────────────────────────────────────────────── */
 
 export interface BudgetImportApi {
   /** A newer or corrupt file is an error; saves refuse to overwrite. */
   loadFormats(): Promise<Result<Snapshot<readonly SavedFormat[]>>>
-  saveFormats(updates: readonly SavedFormat[]): Promise<Result<void>>
+  /** Applies the updates to the file as it is on disk now, stamping the day from the clock. */
+  saveFormats(updates: readonly FormatUpdate[]): Promise<Result<void>>
   /** Pure and synchronous: normalizeRows plus buildImportPlan. */
   plan(input: PlanInput): ImportPlan
-  commit(plan: ImportPlan, ctx: { store: BudgetStore }): Promise<Result<{ undo: UndoRecord; summary: CommitSummary }>>
-  undo(record: UndoRecord): Promise<Result<UndoResult>>
+  /**
+   * Merges (or replaces) each touched month, adds the new categories and writes only those months plus the config.
+   * Months that cannot be merged are reported before anything is written, and a failed write puts every touched
+   * month back. The outcome says which; the `Result` itself fails only for a bug.
+   */
+  commit(plan: ImportPlan, ctx: { store: BudgetStore; snapshot?: PreImportSnapshot }): Promise<Result<CommitOutcome>>
+  /** The caller checks `canUndoImport` first. */
+  undo(record: UndoRecord, ctx: { store: BudgetStore }): Promise<Result<UndoOutcome>>
 }
 
 export interface CategoryRulesApi {
   load(): Promise<Result<Snapshot<readonly CategoryRule[]>>>
+  /** Writes the whole ordered list; a corrupt or newer file is never overwritten. */
   save(rules: readonly CategoryRule[], opts?: SaveOptions): Promise<Result<void>>
-  recategorize(plan: RecategorizePlan): Promise<Result<void>>
+  /** Refuses (`stale`) when a month changed since the plan was made, and puts every month back if a write fails. */
+  recategorize(plan: RecategorizePlan, ctx: { store: BudgetStore }): Promise<Result<RecategorizeOutcome>>
 }
 
 export interface BudgetApi {

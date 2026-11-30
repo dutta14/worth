@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { appendRowsToMonthCsv, formatCents, readExistingRows, replaceMonthCsv } from './mergeCsv'
-import type { PlannedRow } from './types'
+import type { PlannedRow } from '../../../../api/modules/budget'
 
 const planned = (over: Partial<PlannedRow> = {}): PlannedRow => ({
   sourceRow: 1,

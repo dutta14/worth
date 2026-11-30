@@ -1,11 +1,14 @@
 import type { BudgetStore, CategoryGroup } from '../pages/budget/types'
-import { buildImportPlan } from '../pages/budget/import/buildImportPlan'
+import { buildImportPlan } from '../domain/modules/budget/import/buildImportPlan'
 import { resolveMapping, type MappingDraft } from '../pages/budget/import/mapping'
-import { normalizeRows } from '../pages/budget/import/normalizeRows'
+import { normalizeRows } from '../domain/modules/budget/import/normalizeRows'
 import type { ImportOptions, ImportPlan } from '../pages/budget/import/types'
-import type { CategoryRule } from '../pages/budget/import/rules'
+import type { CategoryRule } from '../domain/modules/budget/import/rules'
 import { createWizardFile } from '../pages/budget/import/wizardFiles'
 import { DEFAULT_OPTIONS } from '../pages/budget/import/wizardState'
+
+export const RULES_PATH = 'budget/category-rules.json'
+export const FORMATS_PATH = 'budget/import-formats.json'
 
 export const DEFAULT_TEST_GROUPS: CategoryGroup[] = [
   { id: 'others', name: 'Others', categories: [] },

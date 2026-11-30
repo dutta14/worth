@@ -2,10 +2,9 @@ import { describe, it, expect, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { FileStoreTestProvider } from '../../../test/fileStoreTestUtils'
-import { containsRule } from '../../../test/importHelpers'
+import { containsRule, RULES_PATH } from '../../../test/importHelpers'
 import { MemoryFileStore } from '../../../utils/memoryFileStore'
 import { parseCSV } from '../../../utils/csvUtils'
-import { RULES_PATH } from '../../budget/import/importStorage'
 import TransactionImportTools, { type RuleSource } from './TransactionImportTools'
 
 const menuItem = (name: string): HTMLElement => {

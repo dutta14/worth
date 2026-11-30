@@ -18,13 +18,20 @@ export interface DataError {
   code: DataErrorCode
   message: string // for logs and developers; never contains a file path (rule 2)
   module?: ModuleName
+  /** For a batch write that part-failed: the items (such as 'YYYY-MM' months) that could not be written. */
+  failed?: readonly string[]
 }
 
 export const ok = <T>(value: T): Result<T> => ({ ok: true, value })
 
-export const err = (code: DataErrorCode, message: string, module?: ModuleName): Result<never> => ({
+export const err = (
+  code: DataErrorCode,
+  message: string,
+  module?: ModuleName,
+  failed?: readonly string[],
+): Result<never> => ({
   ok: false,
-  error: { code, message, module },
+  error: failed === undefined ? { code, message, module } : { code, message, module, failed },
 })
 
 /** For screens that today fall back to an empty value on a read error. */
