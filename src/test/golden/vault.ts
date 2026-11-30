@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { MemoryFileStore } from '../../utils/memoryFileStore'
 import { BrowserFolderAdapter } from '../../data/storage/adapters/browserFolder'
+import { GuardedFileStore } from '../../data/middleware/safety/guardedFileStore'
 import { FakeDirectoryHandle, asDirectoryHandle } from '../fakeDirectoryHandle'
 
 type Entry = string | ArrayBuffer
@@ -43,10 +44,10 @@ export const openVault = (vault: string): MemoryFileStore => {
 export const snapshotFiles = (store: MemoryFileStore): Map<string, Entry> => new Map(filesOf(store))
 
 /** The browser-folder adapter over a fake directory holding a fixture vault byte for byte, with the safety net on as the app has it. */
-export const openBrowserVault = (vault: string): BrowserFolderAdapter => {
+export const openBrowserVault = (vault: string): GuardedFileStore => {
   const root = new FakeDirectoryHandle()
   for (const [rel, entry] of readVaultFiles(vault)) root.put(rel, entry)
-  const store = new BrowserFolderAdapter(asDirectoryHandle(root))
+  const store = new GuardedFileStore(new BrowserFolderAdapter(asDirectoryHandle(root)))
   store.configureSafety({ enabled: true })
   return store
 }

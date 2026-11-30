@@ -11,7 +11,7 @@ export interface StorageCapabilities {
   /**
    * The store itself holds a write it cannot make (unreadable or corrupt file, lost permission), keeps the file
    * as it is and reports the problem, so a repository must still hand it the write instead of refusing early.
-   * TODO(M8): becomes a property of the safety middleware.
+   * Set by the safety middleware while it is on; a plain adapter never declares it.
    */
   holdsFailedWrites?: boolean
 }

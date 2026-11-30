@@ -22,6 +22,7 @@ import {
   createSavingsOverridesRepository,
 } from '../data/repositories/tools'
 import { FileStoreAdapter } from '../data/storage/adapters/fileStoreAdapter'
+import { withSafetyMiddleware } from '../data/middleware/safety'
 import { createCalculations } from '../domain/calculations/calculations'
 import { createAccountsApi } from '../domain/modules/accounts/accounts'
 import { createBalancesApi } from '../domain/modules/balances/balances'
@@ -95,7 +96,8 @@ const growthPreferences = (prefs: PreferenceStore): GrowthPreferences => ({
 /** The only place that knows every implementation. */
 export const compose = ({ fileStore, clock, prefs, ids, createManifest }: ComposeDeps): DomainApi => {
   const feed = new InMemoryChangeFeed()
-  const storage = new FileStoreAdapter(fileStore)
+  // The safety net wraps only a store that can tell a file changed outside this tab; the memory store is left bare.
+  const storage = new FileStoreAdapter(withSafetyMiddleware(fileStore))
   const gate = createVaultGate({
     storage,
     clock,

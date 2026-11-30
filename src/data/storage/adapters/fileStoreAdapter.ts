@@ -1,6 +1,6 @@
 import { parseCSV, serializeCSV } from '../../codecs/csv'
 import type { FileStore } from '../../../utils/fileStoreTypes'
-import { StorageError, storageErrorCode } from '../errors'
+import { StorageError, storageErrorCode, storageErrorMessage } from '../errors'
 import type { StorageCapabilities, StoragePort } from '../port'
 
 const MISSING = Symbol('missing')
@@ -32,10 +32,11 @@ const UNDECLARED_CAPABILITIES: StorageCapabilities = {
  * their safety handling; everything else is binary. Capabilities are the ones the FileStore declares.
  */
 export class FileStoreAdapter implements StoragePort {
+  /** Read through from the store, so a capability the store changes later (`holdsFailedWrites`) is seen. */
   readonly capabilities: StorageCapabilities
 
   constructor(private readonly fileStore: FileStore) {
-    this.capabilities = { ...(fileStore.capabilities ?? UNDECLARED_CAPABILITIES) }
+    this.capabilities = fileStore.capabilities ?? { ...UNDECLARED_CAPABILITIES }
   }
 
   /**
@@ -51,7 +52,7 @@ export class FileStoreAdapter implements StoragePort {
       if (path.endsWith('.json')) {
         const value = await this.fileStore.readJSON<unknown>(path, MISSING)
         if (value !== MISSING) return encoder.encode(JSON.stringify(value, null, 2))
-        if (await this.fileStore.exists(path)) throw new StorageError('Corrupt', `${path} is not valid JSON`)
+        if (await this.fileStore.exists(path)) throw new StorageError('Corrupt', 'A file is not valid JSON.')
         return null
       }
       if (path.endsWith('.csv')) {
@@ -62,7 +63,7 @@ export class FileStoreAdapter implements StoragePort {
       return binary ? toBytes(binary) : null
     } catch (cause) {
       if (cause instanceof StorageError) throw cause
-      throw new StorageError(storageErrorCode(cause), cause instanceof Error ? cause.message : String(cause))
+      throw new StorageError(storageErrorCode(cause), storageErrorMessage(cause))
     }
   }
 
@@ -73,12 +74,16 @@ export class FileStoreAdapter implements StoragePort {
       if (path.endsWith('.csv')) return await this.fileStore.writeCSV(path, parseCSV(decoder.decode(bytes)))
       return await this.fileStore.writeBinary(path, toBuffer(bytes))
     } catch (cause) {
-      throw new StorageError(storageErrorCode(cause), cause instanceof Error ? cause.message : String(cause))
+      throw new StorageError(storageErrorCode(cause), storageErrorMessage(cause))
     }
   }
 
-  delete(path: string): Promise<void> {
-    return this.fileStore.delete(path)
+  async delete(path: string): Promise<void> {
+    try {
+      await this.fileStore.delete(path)
+    } catch (cause) {
+      throw new StorageError(storageErrorCode(cause), storageErrorMessage(cause))
+    }
   }
 
   list(dir: string): Promise<string[]> {

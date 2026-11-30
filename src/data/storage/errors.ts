@@ -30,3 +30,16 @@ export const storageErrorCode = (cause: unknown): DataErrorCode => {
   }
   return 'Unavailable'
 }
+
+const HELD_WRITE_MESSAGES: Readonly<Record<string, string>> = {
+  'corrupt-blocked': 'A file that cannot be read was left as it is, so the write was held.',
+  'stale-blocked': 'A file changed on disk, so the write was held.',
+  'unseen-file': 'A file was never loaded by this tab, so it was left as it is.',
+}
+
+/** The message a storage error carries across the API: the held-write texts name a file, so they are replaced. */
+export const storageErrorMessage = (cause: unknown): string => {
+  const code = typeof cause === 'object' && cause !== null ? (cause as { code?: unknown }).code : undefined
+  if (typeof code === 'string' && code in HELD_WRITE_MESSAGES) return HELD_WRITE_MESSAGES[code]
+  return cause instanceof Error ? cause.message : String(cause)
+}

@@ -1519,7 +1519,7 @@ describe('FileSystemFileStore safety net', () => {
         store.configureSafety({ enabled: true })
         root.contents.set('accounts.json', '[1]')
         // Another tab saved; this one dropped its cache and re-reads.
-        await (store as unknown as { cache: Map<string, unknown> }).cache.delete('accounts.json')
+        await (store.host as unknown as { cache: Map<string, unknown> }).cache.delete('accounts.json')
         await store.readJSON('accounts.json', [])
 
         expect(store.getSafetySnapshot().corrupt).toHaveLength(1)
@@ -1581,7 +1581,7 @@ describe('FileSystemFileStore safety net', () => {
         }
         await detect(store)
         await edit(store, 'accounts.json', [1])
-        ;(store as unknown as { getBackups: () => unknown }).getBackups = () => ({
+        ;(store.middleware as unknown as { getBackups: () => unknown }).getBackups = () => ({
           snapshot: async () => null,
           hasCopy: async () => false,
           latestValid: async () => null,
@@ -1662,7 +1662,7 @@ describe('FileSystemFileStore safety net', () => {
         await edit(store, 'accounts.json', [1])
 
         root.contents.set('accounts.json', '{broken again')
-        ;(store as unknown as { cache: Map<string, unknown> }).cache.delete('accounts.json')
+        ;(store.host as unknown as { cache: Map<string, unknown> }).cache.delete('accounts.json')
         await detect(store)
 
         expect(store.getSafetySnapshot().corrupt).toHaveLength(1)
@@ -1732,7 +1732,7 @@ describe('FileSystemFileStore safety net', () => {
           if (name.includes('.corrupt-')) throw new DOMException('full', 'QuotaExceededError')
         }
         await detect(store)
-        const internals = store as unknown as { getBackups: () => null }
+        const internals = store.middleware as unknown as { getBackups: () => null }
         internals.getBackups = () => null
 
         await expect(store.resolveCorrupt('accounts.json', 'start-fresh')).rejects.toThrow('left untouched')
@@ -1919,7 +1919,7 @@ describe('FileSystemFileStore safety net', () => {
         root.contents.set('accounts.json', '{broken')
         await detect(store)
         const outcome = store.resolveCorrupt('accounts.json', 'start-fresh')
-        ;(store as unknown as { corrupt: Map<string, unknown> }).corrupt.delete('accounts.json')
+        ;(store.middleware as unknown as { corrupt: Map<string, unknown> }).corrupt.delete('accounts.json')
 
         await expect(outcome).resolves.toBeNull()
       })
@@ -1968,7 +1968,7 @@ describe('FileSystemFileStore safety net', () => {
         }
         // Same size and modified time, so only the corrupt-bytes check can notice the difference.
         root.contents.set('accounts.json', '{brokeX')
-        ;(store as unknown as { getBackups: () => null }).getBackups = () => null
+        ;(store.middleware as unknown as { getBackups: () => null }).getBackups = () => null
 
         await expect(store.delete('accounts.json')).rejects.toThrow('left untouched')
 
@@ -2158,7 +2158,7 @@ describe('FileSystemFileStore safety net', () => {
         changeOnDisk(root, 'goals.json', '{"financialGoals":[1]}')
         changeOnDisk(root, 'never-read.json', '[1,2,3]')
         // Another tab saved goals.json, so this tab dropped it from its cache and will re-read it on demand.
-        ;(store as unknown as { cache: Map<string, unknown> }).cache.delete('goals.json')
+        ;(store.host as unknown as { cache: Map<string, unknown> }).cache.delete('goals.json')
         await check(store)
         expect(staleOf(store)).toEqual([{ path: 'profile.json', deleted: false }])
       })
@@ -2208,12 +2208,13 @@ describe('FileSystemFileStore safety net', () => {
         await load(store, root, 'slow.json', '[]')
         await load(store, root, 'profile.json', '{"name":"Alex"}')
         changeOnDisk(root, 'profile.json', '{"name":"Alexandra"}')
-        const original = (store as unknown as { readFile: (path: string) => Promise<File | null> }).readFile
+        const original = (store.host.storage as unknown as { readFile: (path: string) => Promise<File | null> })
+          .readFile
         vi.spyOn(
-          store as unknown as { readFile: (path: string) => Promise<File | null> },
+          store.host.storage as unknown as { readFile: (path: string) => Promise<File | null> },
           'readFile',
         ).mockImplementation(path =>
-          path === 'slow.json' ? new Promise<File | null>(() => {}) : original.call(store, path),
+          path === 'slow.json' ? new Promise<File | null>(() => {}) : original.call(store.host.storage, path),
         )
         const done = store.checkExternalChanges()
         await vi.advanceTimersByTimeAsync(10_000)
@@ -2224,9 +2225,10 @@ describe('FileSystemFileStore safety net', () => {
       it('reports lost permission when a file cannot be read', async () => {
         const { root, store } = await setup()
         await load(store, root, 'profile.json', '{"name":"Alex"}')
-        vi.spyOn(store as unknown as { readFile: () => Promise<File | null> }, 'readFile').mockRejectedValue(
-          new DOMException('no', 'NotAllowedError'),
-        )
+        vi.spyOn(
+          store.host.storage as unknown as { readFile: () => Promise<File | null> },
+          'readFile',
+        ).mockRejectedValue(new DOMException('no', 'NotAllowedError'))
         await check(store)
         expect(store.getSafetySnapshot().permissionLost).toBe(true)
         expect(staleOf(store)).toEqual([])
@@ -2236,9 +2238,10 @@ describe('FileSystemFileStore safety net', () => {
         const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
         const { root, store } = await setup()
         await load(store, root, 'profile.json', '{"name":"Alex"}')
-        vi.spyOn(store as unknown as { readFile: () => Promise<File | null> }, 'readFile').mockRejectedValue(
-          new Error('io'),
-        )
+        vi.spyOn(
+          store.host.storage as unknown as { readFile: () => Promise<File | null> },
+          'readFile',
+        ).mockRejectedValue(new Error('io'))
         await check(store)
         expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('profile.json'), expect.any(Error))
         expect(store.getSafetySnapshot()).toBe(EMPTY)
@@ -2359,7 +2362,10 @@ describe('FileSystemFileStore safety net', () => {
         const { root, store } = await setup()
         await load(store, root, 'profile.json', '{"name":"Alex"}')
         changeOnDisk(root, 'profile.json', '{"name":"Alexandra"}')
-        const internals = store as unknown as { stale: Map<string, unknown>; assertNotStale: () => Promise<void> }
+        const internals = store.middleware as unknown as {
+          stale: Map<string, unknown>
+          assertNotStale: () => Promise<void>
+        }
         vi.spyOn(internals, 'assertNotStale').mockImplementation(async () => {
           throw new FileStoreError('stale-blocked', 'changed')
         })
@@ -2512,7 +2518,7 @@ describe('FileSystemFileStore safety net', () => {
         root.mtimes.set('accounts.json', tick())
         await check(store)
         await store.readJSON('accounts.json', [])
-        ;(store as unknown as { markCorrupt: (path: string, bytes: Uint8Array) => void }).markCorrupt(
+        ;(store.middleware as unknown as { markCorrupt: (path: string, bytes: Uint8Array) => void }).markCorrupt(
           'accounts.json',
           new TextEncoder().encode('{broken'),
         )
@@ -2699,7 +2705,7 @@ describe('FileSystemFileStore safety net', () => {
         await load(store, root, 'accounts.json', '[1]')
         changeOnDisk(root, 'accounts.json', '{broken')
         await check(store)
-        ;(store as unknown as { markCorrupt: (path: string, bytes: Uint8Array) => void }).markCorrupt(
+        ;(store.middleware as unknown as { markCorrupt: (path: string, bytes: Uint8Array) => void }).markCorrupt(
           'accounts.json',
           new TextEncoder().encode('{broken'),
         )
@@ -2717,7 +2723,7 @@ describe('FileSystemFileStore safety net', () => {
         await load(store, root, 'profile.json', '{"name":"Alex"}')
         changeOnDisk(root, 'profile.json', '{"name":"Alexandra"}')
         await check(store)
-        ;(store as unknown as { cache: Map<string, unknown> }).cache.delete('profile.json')
+        ;(store.host as unknown as { cache: Map<string, unknown> }).cache.delete('profile.json')
 
         await store.keepLocal()
 
@@ -2800,7 +2806,7 @@ describe('FileSystemFileStore safety net', () => {
         const { root, store } = await setup()
         await load(store, root, 'profile.json', '{"name":"Alex"}')
         // Reset what the load recorded, as if it had been lost.
-        const internals = store as unknown as { baselines: Map<string, unknown> }
+        const internals = store.middleware as unknown as { baselines: Map<string, unknown> }
         internals.baselines.delete('profile.json')
 
         await check(store)
@@ -2814,7 +2820,7 @@ describe('FileSystemFileStore safety net', () => {
       it('allows a deliberate delete, because the tab did load the file', async () => {
         const { root, store } = await setup()
         await load(store, root, 'profile.json', '{"name":"Alex"}')
-        const internals = store as unknown as { baselines: Map<string, unknown> }
+        const internals = store.middleware as unknown as { baselines: Map<string, unknown> }
         internals.baselines.delete('profile.json')
 
         await store.delete('profile.json')
@@ -2825,7 +2831,7 @@ describe('FileSystemFileStore safety net', () => {
       it('skips a file that has vanished or cannot be baselined', async () => {
         const { root, store } = await setup()
         await load(store, root, 'profile.json', '{"name":"Alex"}')
-        const internals = store as unknown as { baselines: Map<string, unknown> }
+        const internals = store.middleware as unknown as { baselines: Map<string, unknown> }
         internals.baselines.delete('profile.json')
         root.contents.delete('profile.json')
 
@@ -3056,13 +3062,13 @@ describe('FileSystemFileStore safety net', () => {
         const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
         const { root, store } = await setup()
         await load(store, root, 'profile.json', '{"name":"Alex"}')
-        const internals = store as unknown as { readFile: (path: string) => Promise<File | null> }
+        const internals = store.host.storage as unknown as { readFile: (path: string) => Promise<File | null> }
         const original = internals.readFile
         vi.spyOn(internals, 'readFile').mockImplementation(async path => {
           if (path === 'profile.json' && root.contents.get('profile.json') !== '{"name":"Alex"}') {
             throw new Error('io')
           }
-          return original.call(store, path)
+          return original.call(store.host.storage, path)
         })
         await expect(edit(store, 'profile.json', { name: 'Sam' })).resolves.toBe('saved')
         expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('baseline'), expect.any(Error))
@@ -3072,12 +3078,12 @@ describe('FileSystemFileStore safety net', () => {
       it('drops the baseline when the file is gone right after a save', async () => {
         const { root, store } = await setup()
         await load(store, root, 'profile.json', '{"name":"Alex"}')
-        const internals = store as unknown as { readFile: (path: string) => Promise<File | null> }
+        const internals = store.host.storage as unknown as { readFile: (path: string) => Promise<File | null> }
         const original = internals.readFile
         vi.spyOn(internals, 'readFile').mockImplementation(async path =>
           path === 'profile.json' && root.contents.get('profile.json') !== '{"name":"Alex"}'
             ? null
-            : original.call(store, path),
+            : original.call(store.host.storage, path),
         )
         await expect(edit(store, 'profile.json', { name: 'Sam' })).resolves.toBe('saved')
         await check(store)
@@ -3087,19 +3093,17 @@ describe('FileSystemFileStore safety net', () => {
       it('does not record a baseline from a read that overlapped a save', async () => {
         const { root, store } = await setup()
         await load(store, root, 'profile.json', '{"name":"Alex"}')
-        const internals = store as unknown as {
-          readFile: (path: string) => Promise<File | null>
-          cache: Map<string, unknown>
-        }
+        const internals = store.host.storage as unknown as { readFile: (path: string) => Promise<File | null> }
+        const hostInternals = store.host as unknown as { cache: Map<string, unknown> }
         const original = internals.readFile
         let release: () => void = () => {}
         const gate = new Promise<void>(resolve => (release = resolve))
         vi.spyOn(internals, 'readFile').mockImplementationOnce(async path => {
-          const file = await original.call(store, path)
+          const file = await original.call(store.host.storage, path)
           await gate
           return file
         })
-        internals.cache.delete('profile.json')
+        hostInternals.cache.delete('profile.json')
         const reading = store.readJSON('profile.json', null)
         await vi.advanceTimersByTimeAsync(1)
 

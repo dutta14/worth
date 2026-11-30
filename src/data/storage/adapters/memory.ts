@@ -23,7 +23,7 @@ export const MEMORY_CAPABILITIES: StorageCapabilities = {
  * mode never touch disk. Subscribers fire on every write/delete for the path.
  */
 export class MemoryAdapter implements FileStore {
-  readonly capabilities: StorageCapabilities = MEMORY_CAPABILITIES
+  readonly capabilities: StorageCapabilities = { ...MEMORY_CAPABILITIES }
   private files = new Map<string, Entry>()
   private subscribers = new Map<string, Set<() => void>>()
 
