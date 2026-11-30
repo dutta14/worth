@@ -1,0 +1,11 @@
+{
+  "name": "a store that cannot be read strictly answers Corrupt, so the import has nothing to start from",
+  "vault": "corrupt-budget",
+  "steps": [
+    { "call": "budget.getStore" },
+    { "expect": { "ok": false, "code": "Corrupt" } },
+    { "call": "budget.import.loadFormats" },
+    { "expect": { "ok": true } },
+    { "expectFiles": { "present": ["budget/categories.json"], "absent": ["transactions/2026/2026-03.csv"] } }
+  ]
+}
