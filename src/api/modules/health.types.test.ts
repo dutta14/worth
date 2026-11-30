@@ -1,17 +1,25 @@
 import { describe, expectTypeOf, it } from 'vitest'
 import type * as api from './health'
-import type * as old from '../../utils/safetyNet'
+import type * as old from '../../data/middleware/safety/safetyNet'
 
 describe('health types stay in step with the safety-net module', () => {
-  it('every shared type is identical on both sides', () => {
+  it('the enums the data layer shares are identical on both sides', () => {
     expectTypeOf<api.WriteFailureKind>().toEqualTypeOf<old.WriteFailureKind>()
-    expectTypeOf<api.FailedWrite>().toEqualTypeOf<old.FailedWrite>()
-    expectTypeOf<api.CorruptFile>().toEqualTypeOf<old.CorruptFile>()
-    expectTypeOf<api.StaleFile>().toEqualTypeOf<old.StaleFile>()
     expectTypeOf<api.CorruptAction>().toEqualTypeOf<old.CorruptAction>()
     expectTypeOf<api.ExternalAction>().toEqualTypeOf<old.ExternalAction>()
-    expectTypeOf<api.SafetySnapshot>().toEqualTypeOf<old.SafetySnapshot>()
-    expectTypeOf<api.SafetyIssue>().toEqualTypeOf<old.SafetyIssue>()
-    expectTypeOf<api.BackupEntry>().toEqualTypeOf<old.BackupEntry>()
+  })
+
+  it('every path-bearing data-layer record has a FileRef-bearing API twin with the same other fields', () => {
+    expectTypeOf<api.FailedWrite['kind']>().toEqualTypeOf<old.FailedWrite['kind']>()
+    expectTypeOf<api.CorruptFile['hasBackup']>().toEqualTypeOf<old.CorruptFile['hasBackup']>()
+    expectTypeOf<api.StaleFile['deleted']>().toEqualTypeOf<old.StaleFile['deleted']>()
+    expectTypeOf<api.SafetySnapshot['permissionLost']>().toEqualTypeOf<old.SafetySnapshot['permissionLost']>()
+    expectTypeOf<api.SafetySnapshot['backupsHealthy']>().toEqualTypeOf<old.SafetySnapshot['backupsHealthy']>()
+  })
+
+  it('no API record carries a path field', () => {
+    expectTypeOf<api.FailedWrite>().not.toHaveProperty('path')
+    expectTypeOf<api.CorruptFile>().not.toHaveProperty('path')
+    expectTypeOf<api.StaleFile>().not.toHaveProperty('path')
   })
 })

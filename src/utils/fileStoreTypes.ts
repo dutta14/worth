@@ -1,5 +1,5 @@
 import type { StorageCapabilities } from '../data/storage/port'
-import type { BackupEntry, CorruptAction, SafetySnapshot } from './safetyNet'
+import type { BackupEntry, CorruptAction, ExternalAction, SafetySnapshot } from './safetyNet'
 
 /**
  * FileStore — the storage abstraction the whole app writes through.
@@ -74,6 +74,8 @@ export interface SafetyNetStore {
    * loaded). The disk version is copied to `_backups/` first and the file is left alone if that fails.
    */
   keepLocal(): Promise<void>
+  /** `reloadFromDisk` or `keepLocal` for one changed file; a file that is not flagged is left alone. */
+  resolveExternal(path: string, action: ExternalAction): Promise<void>
 }
 
 export const isSafetyNetStore = (store: FileStore): store is FileStore & SafetyNetStore => 'getSafetySnapshot' in store

@@ -35,6 +35,22 @@ export interface DomainApi {
 export { ok, err, valueOr } from './result'
 export type { DataError, DataErrorCode, Result } from './result'
 export type { Capabilities, Capability, CompatApi, CompatStatus } from './modules/compat'
+export { EMPTY_SAFETY_SNAPSHOT, deriveIssues, moreIssuesText } from './modules/health'
+export type {
+  CorruptAction,
+  CorruptFile,
+  CorruptResolution,
+  ExternalAction,
+  FailedWrite,
+  FileRef,
+  HealthApi,
+  SafetyIssue,
+  SafetySnapshot,
+  StaleFile,
+  WriteFailureKind,
+} from './modules/health'
+export { formatBackupSize, stampToDate } from './modules/backups'
+export type { BackupEntry, BackupsApi } from './modules/backups'
 export { MODULE_NAMES } from './types'
 export type { EntityId, ModuleName, Month, Revision, SaveOptions, Snapshot } from './types'
 export type { ChangeCause, ChangeEvent, ChangeFilter } from './events'
