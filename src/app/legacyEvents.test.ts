@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ChangeEvent } from '../api/events'
-import { watchLegacyBudgetChanged, watchLegacyDataChanged } from './legacyEvents'
+import { watchLegacyBudgetChanged, watchLegacyBudgetConfig, watchLegacyDataChanged } from './legacyEvents'
 
 describe('watchLegacyBudgetChanged', () => {
   it('turns the budget-changed window event into local changes for budget and transactions', () => {
@@ -22,6 +22,29 @@ describe('watchLegacyBudgetChanged', () => {
     watchLegacyBudgetChanged(emit)()
     window.dispatchEvent(new Event('budget-changed'))
     expect(emit).not.toHaveBeenCalled()
+  })
+})
+
+describe('watchLegacyBudgetConfig', () => {
+  it('reports a change of the category config file as an external change', () => {
+    const events: ChangeEvent[] = []
+    let fire = () => {}
+    const watch = vi.fn((_path: string, cb: () => void) => {
+      fire = cb
+      return () => {}
+    })
+    watchLegacyBudgetConfig({ watch }, event => events.push(event))
+    fire()
+
+    expect(watch).toHaveBeenCalledWith('budget/categories.json', expect.any(Function))
+    expect(events.map(e => [e.module, e.cause])).toEqual([
+      ['budget', 'external'],
+      ['transactions', 'external'],
+    ])
+  })
+
+  it('does nothing on storage that cannot watch', () => {
+    expect(() => watchLegacyBudgetConfig({}, vi.fn())()).not.toThrow()
   })
 })
 

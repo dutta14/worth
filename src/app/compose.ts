@@ -37,7 +37,12 @@ import { createGrowthSettings, GROWTH_SETTINGS_KEY } from '../domain/modules/too
 import { createValueApi, validateFiSimulations, validateSavingsOverrides } from '../domain/modules/tools/valueApi'
 import type { FileStore } from '../utils/fileStoreTypes'
 import type { PreferenceStore } from '../platform/preferenceStore'
-import { LEGACY_BUDGET_MODULES, watchLegacyBudgetChanged, watchLegacyDataChanged } from './legacyEvents'
+import {
+  LEGACY_BUDGET_MODULES,
+  watchLegacyBudgetChanged,
+  watchLegacyBudgetConfig,
+  watchLegacyDataChanged,
+} from './legacyEvents'
 
 export interface ComposeDeps {
   fileStore: FileStore
@@ -131,6 +136,7 @@ export const compose = ({ fileStore, clock, prefs, ids }: ComposeDeps): DomainAp
     // TODO(M9): the window event 'budget-changed' stays a safety net (see legacyEvents); it stays out of the way of
     // other modules' subscribers.
     { modules: LEGACY_BUDGET_MODULES, watch: () => watchLegacyBudgetChanged(emit) },
+    { modules: LEGACY_BUDGET_MODULES, watch: () => watchLegacyBudgetConfig(storage, emit) },
   ]
   const running = watchers.map(() => ({ count: 0, stop: () => {} }))
   const retain = (filter?: ChangeFilter): (() => void) => {

@@ -5,6 +5,8 @@
  */
 import type { ChangeEvent } from '../api/events'
 import type { ModuleName } from '../api/types'
+import { PATHS } from '../data/format/paths'
+import type { StoragePort } from '../data/storage/port'
 
 export const LEGACY_DATA_CHANGED = 'data-changed'
 
@@ -27,7 +29,8 @@ export const watchLegacyDataChanged = (emit: (event: ChangeEvent) => void): (() 
  * TODO(M9): delete with the safety net. Nothing in the app dispatches or listens for the window event 'budget-changed'
  * any more: every screen reads and writes through api.budget and api.transactions and subscribes to api.subscribe.
  * This one direction stays as a safety net for writes made outside the app's own screens (the end-to-end specs announce
- * one by dispatching the event): it reaches api.subscribe as a change of the budget and transactions modules. Only
+ * one by dispatching the event, or by rewriting categories.json, which watchLegacyBudgetConfig also reports): it
+ * reaches api.subscribe as a change of the budget and transactions modules. Only
  * this composition-root file touches the window; Domain and Data code never do.
  */
 export const LEGACY_BUDGET_CHANGED = 'budget-changed'
@@ -48,4 +51,22 @@ export const watchLegacyBudgetChanged = (emit: (event: ChangeEvent) => void): ((
   }
   window.addEventListener(LEGACY_BUDGET_CHANGED, forward)
   return () => window.removeEventListener(LEGACY_BUDGET_CHANGED, forward)
+}
+
+/**
+ * Reports a change of the category config file made from outside the API (another tab, the end-to-end specs, an
+ * editor) as a change of the config and of the transactions: the Budget page has always re-read the months too.
+ */
+export const watchLegacyBudgetConfig = (
+  storage: Pick<StoragePort, 'watch'>,
+  emit: (event: ChangeEvent) => void,
+): (() => void) => {
+  let count = 0
+  return (
+    storage.watch?.(PATHS.budgetCategories, () => {
+      const revision = `legacy-config-${++count}`
+      emit({ module: 'budget', scope: 'categories', cause: 'external', revision })
+      emit({ module: 'transactions', cause: 'external', revision })
+    }) ?? (() => undefined)
+  )
 }
