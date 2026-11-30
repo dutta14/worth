@@ -3,7 +3,7 @@ import type { DomainApi } from '../api'
 import { createIdGenerator } from '../platform/idGenerator'
 import { systemClock } from '../platform/clock'
 import { createPreferenceStore, type PreferenceStore } from '../platform/preferenceStore'
-import type { FileStore } from '../utils/fileStoreTypes'
+import type { FileStore } from '../data/storage/fileStore'
 import { compose } from './compose'
 
 const ApiContext = createContext<DomainApi | null>(null)

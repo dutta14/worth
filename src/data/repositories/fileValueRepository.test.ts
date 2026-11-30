@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ChangeEvent } from '../../api/events'
-import { MemoryFileStore } from '../../utils/memoryFileStore'
+import { MemoryFileStore } from '../storage/adapters/memory'
 import { openVault, snapshotFiles } from '../../test/golden/vault'
 import { FileStoreAdapter } from '../storage/adapters/fileStoreAdapter'
 import {

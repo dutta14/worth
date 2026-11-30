@@ -4,7 +4,7 @@ import { FC, ReactNode } from 'react'
 import { containsRule, RULES_PATH } from '../../../test/importHelpers'
 import { buildBudgetApi } from '../../../test/budgetApi'
 import { FileStoreTestProvider } from '../../../test/fileStoreTestUtils'
-import { MemoryFileStore } from '../../../utils/memoryFileStore'
+import { MemoryFileStore } from '../../../data/storage/adapters/memory'
 import { loadRules } from '../import/importStorage'
 import { useBudget } from './useBudget'
 

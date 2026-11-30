@@ -24,14 +24,16 @@ const {
   seedDemoDataMock: vi.fn(() => Promise.resolve()),
 }))
 
-vi.mock('../utils/fileStore', () => ({
-  FileSystemFileStore: class {
+vi.mock('../app/fileStores', async importOriginal => {
+  const original = await importOriginal<typeof import('../app/fileStores')>()
+  class FakeFolderStore {
     init = fsInitMock
     readJSON = fsReadJSONMock
     writeJSON = fsWriteJSONMock
     subscribe = fsSubscribeMock
-  },
-}))
+  }
+  return { ...original, createFolderFileStore: () => new FakeFolderStore() }
+})
 
 vi.mock('../platform/vaultLocator', () => ({
   loadHandle: loadHandleMock,

@@ -38,7 +38,7 @@ const { mockEnterDemo, mockExitDemo, memoryStore } = vi.hoisted(() => ({
 }))
 
 vi.mock('./contexts/FileStoreContext', async () => {
-  const { MemoryFileStore } = await import('./utils/memoryFileStore')
+  const { MemoryFileStore } = await import('./data/storage/adapters/memory')
   const fileStore = new MemoryFileStore()
   memoryStore.current = fileStore
   const value = {

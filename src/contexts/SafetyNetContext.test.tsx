@@ -6,7 +6,7 @@ import { SafetyNetProvider, useSafetyNet } from './SafetyNetContext'
 import { FileStoreContext } from './FileStoreContext'
 import { DomainApiProvider, useApi } from '../app/ApiContext'
 import type { ChangeEvent } from '../api'
-import { MemoryFileStore } from '../utils/memoryFileStore'
+import { MemoryFileStore } from '../data/storage/adapters/memory'
 import { EMPTY_SAFETY_SNAPSHOT as EMPTY_STORED_SNAPSHOT } from '../data/middleware/safety/safetyNet'
 import type {
   BackupEntry as StoredBackup,
@@ -17,7 +17,7 @@ import type {
 import { EMPTY_SAFETY_SNAPSHOT } from '../api'
 import type { BackupEntry } from '../api'
 import { makeFileStoreValue } from '../test/fileStoreTestUtils'
-import type { FileStore } from '../utils/fileStoreTypes'
+import type { FileStore } from '../app/fileStores'
 
 /** A stand-in for FileSystemFileStore that exposes the safety API with controllable state. */
 const makeFakeStore = (hasHandle = true) => {

@@ -9,7 +9,7 @@ vi.mock('../utils', async () => {
 })
 
 import { useCustomRatios } from './useCustomRatios'
-import { MemoryFileStore } from '../../../utils/memoryFileStore'
+import { MemoryFileStore } from '../../../data/storage/adapters/memory'
 import { FileStoreTestProvider } from '../../../test/fileStoreTestUtils'
 import { ALLOCATION_PATH } from '../constants'
 import type { CustomRatio, RatioPreset } from '../types'

@@ -3,7 +3,7 @@ import type { DomainApi } from '../api'
 import { systemClock } from '../platform/clock'
 import { createIdGenerator } from '../platform/idGenerator'
 import { createPreferenceStore } from '../platform/preferenceStore'
-import { MemoryFileStore } from '../utils/memoryFileStore'
+import { MemoryFileStore } from '../data/storage/adapters/memory'
 import { compose } from './compose'
 
 /*

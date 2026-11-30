@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ChangeEvent } from '../../api/events'
 import type { TaxTemplate, TaxYear } from '../../api/modules/taxes'
-import { MemoryFileStore } from '../../utils/memoryFileStore'
+import { MemoryFileStore } from '../storage/adapters/memory'
 import { diffFiles, openVault, snapshotFiles } from '../../test/golden/vault'
 import { FileStoreAdapter } from '../storage/adapters/fileStoreAdapter'
 import { createTaxesRepository } from './taxes'

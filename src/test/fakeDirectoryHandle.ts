@@ -9,7 +9,7 @@ const notFound = (): DOMException => new DOMException('not found', 'NotFoundErro
 
 /** Every commit takes the next tick, so a file's modified time moves only when something writes it. */
 let clock = 1_000_000
-const tick = (): number => (clock += 1000)
+export const tick = (): number => (clock += 1000)
 
 export class FakeFileHandle {
   kind = 'file' as const

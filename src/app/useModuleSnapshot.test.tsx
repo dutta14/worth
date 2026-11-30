@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { DomainApi, Result, Snapshot } from '../api'
 import { err, ok } from '../api/result'
 import { InMemoryChangeFeed } from '../data/changeFeed'
-import { MemoryFileStore } from '../utils/memoryFileStore'
+import { MemoryFileStore } from '../data/storage/adapters/memory'
 import { DomainApiProvider } from './ApiContext'
 import { useModuleSnapshot } from './useModuleSnapshot'
 

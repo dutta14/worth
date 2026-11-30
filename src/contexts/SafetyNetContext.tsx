@@ -23,7 +23,7 @@ import type {
   FileRef,
   SafetySnapshot,
 } from '../api'
-import { isSafetyNetStore } from '../utils/fileStoreTypes'
+import { isSafetyNetStore } from '../app/fileStores'
 
 const FOCUS_CHECK_MIN_INTERVAL_MS = 5000
 const NOTICE_MS = 1000

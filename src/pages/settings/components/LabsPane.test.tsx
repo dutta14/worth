@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { FileStoreContext } from '../../../contexts/FileStoreContext'
 import { makeFileStoreValue } from '../../../test/fileStoreTestUtils'
-import { MemoryFileStore } from '../../../utils/memoryFileStore'
+import { MemoryFileStore } from '../../../data/storage/adapters/memory'
 
 const { mockGetStorageItem, mockSetStorageItem } = vi.hoisted(() => ({
   mockGetStorageItem: vi.fn().mockReturnValue('0'),

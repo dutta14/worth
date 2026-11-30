@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Clock } from '../../domain/ports/clock'
-import { MemoryFileStore } from '../../utils/memoryFileStore'
+import { MemoryFileStore } from '../storage/adapters/memory'
 import { FileStoreAdapter } from '../storage/adapters/fileStoreAdapter'
 import { MIGRATIONS, runMigrations, type Migration } from './migrate'
 import { readManifest } from './manifest'

@@ -20,7 +20,7 @@ import type { Clock } from '../domain/ports/clock'
 import { systemClock } from '../platform/clock'
 import { createIdGenerator } from '../platform/idGenerator'
 import { createPreferenceStore } from '../platform/preferenceStore'
-import type { FileStore } from '../utils/fileStoreTypes'
+import type { FileStore } from '../data/storage/fileStore'
 import { compose } from './compose'
 
 function demoProfile() {

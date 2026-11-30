@@ -5,7 +5,7 @@ import type { Clock } from '../domain/ports/clock'
 import { systemClock } from '../platform/clock'
 import { createIdGenerator } from '../platform/idGenerator'
 import { createPreferenceStore } from '../platform/preferenceStore'
-import { MemoryFileStore } from '../utils/memoryFileStore'
+import { MemoryFileStore } from '../data/storage/adapters/memory'
 import { compose } from './compose'
 import { seedDemo, seedDemoData } from './seedDemo'
 

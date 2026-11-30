@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MODULE_NAMES } from '../../api/types'
 import type { Clock } from '../../domain/ports/clock'
-import { MemoryFileStore } from '../../utils/memoryFileStore'
+import { MemoryFileStore } from '../storage/adapters/memory'
 import { FileStoreAdapter } from '../storage/adapters/fileStoreAdapter'
 import { StorageError } from '../storage/errors'
 import { createVaultGate, evaluateCompat, guardStorage } from './compat'

@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react'
 import type { FC, ReactNode } from 'react'
 import { FileStoreTestProvider } from '../../../../test/fileStoreTestUtils'
 import { containsRule, RULES_PATH } from '../../../../test/importHelpers'
-import { MemoryFileStore } from '../../../../utils/memoryFileStore'
+import { MemoryFileStore } from '../../../../data/storage/adapters/memory'
 import { useCategoryRules } from './useCategoryRules'
 
 const wrapperFor =

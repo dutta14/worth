@@ -1,5 +1,6 @@
-import type { StorageCapabilities } from '../data/storage/port'
-import type { BackupEntry, CorruptAction, ExternalAction, SafetySnapshot } from '../data/middleware/safety/safetyNet'
+import type { VaultRoot } from '../../platform/vaultLocator'
+import type { BackupEntry, CorruptAction, ExternalAction, SafetySnapshot } from '../middleware/safety/safetyNet'
+import type { StorageCapabilities } from './port'
 
 /**
  * FileStore — the storage abstraction the whole app writes through.
@@ -16,7 +17,7 @@ import type { BackupEntry, CorruptAction, ExternalAction, SafetySnapshot } from 
 export interface FileStore {
   /** What the store offers; a store that does not say is treated as having only change notifications. */
   readonly capabilities?: StorageCapabilities
-  init(handle: FileSystemDirectoryHandle): Promise<void>
+  init(root: VaultRoot): Promise<void>
   readJSON<T>(path: string, fallback: T): Promise<T>
   writeJSON(path: string, data: unknown): Promise<void>
   readCSV(path: string): Promise<string[][]>
@@ -26,7 +27,7 @@ export interface FileStore {
   exists(path: string): Promise<boolean>
   listFiles(dir: string): Promise<string[]>
   delete(path: string): Promise<void>
-  getHandle(): FileSystemDirectoryHandle | null
+  getHandle(): VaultRoot | null
   subscribe(path: string, cb: () => void): () => void
 }
 

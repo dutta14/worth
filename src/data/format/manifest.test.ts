@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FileStoreAdapter } from '../storage/adapters/fileStoreAdapter'
-import { MemoryFileStore } from '../../utils/memoryFileStore'
+import { MemoryFileStore } from '../storage/adapters/memory'
 import { buildManifest, parseManifest, readManifest, writeManifest, SUPPORTED_MODULES } from './manifest'
 
 const open = (files: Record<string, unknown> = {}) => {

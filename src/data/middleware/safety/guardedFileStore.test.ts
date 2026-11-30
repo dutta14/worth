@@ -1,90 +1,24 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { MemoryFileStore } from './memoryFileStore'
-import { FileSystemFileStore } from './fileStore'
-import { EMPTY_SAFETY_SNAPSHOT, FileStoreError } from '../data/middleware/safety/safetyNet'
-import type { BackupEntry } from '../data/middleware/safety/safetyNet'
+import { MemoryFileStore } from '../../storage/adapters/memory'
+import { BrowserFolderAdapter } from '../../storage/adapters/browserFolder'
+import {
+  FakeDirectoryHandle,
+  FakeFileHandle,
+  asDirectoryHandle as asHandle,
+  tick,
+} from '../../../test/fakeDirectoryHandle'
+import { GuardedFileStore } from './guardedFileStore'
+import { EMPTY_SAFETY_SNAPSHOT, FileStoreError } from './safetyNet'
+import type { BackupEntry } from './safetyNet'
 
-/* ── Fake File System Access API handles ─────────────────────── */
-
-const notFound = () => new DOMException('not found', 'NotFoundError')
-
-/** Every commit takes the next tick, so a file's modified time moves only when something writes it. */
-let clock = 1_000_000
-const tick = (): number => (clock += 1000)
-
-class FakeFileHandle {
-  kind = 'file' as const
-  constructor(
-    public name: string,
-    private dir: FakeDirectoryHandle,
-  ) {}
-
-  async getFile(): Promise<File> {
-    const data = this.dir.contents.get(this.name)
-    if (data === undefined) throw notFound()
-    return new File([data], this.name, { lastModified: this.dir.mtimes.get(this.name) ?? 1000 })
-  }
-
-  async createWritable() {
-    const dir = this.dir
-    const name = this.name
-    dir.faults.createWritable?.(name)
-    let buffer: string | Blob = ''
-    return {
-      async write(data: string | Blob) {
-        buffer = data
-      },
-      async close() {
-        dir.faults.close?.(name)
-        dir.contents.set(name, buffer)
-        dir.mtimes.set(name, tick())
-      },
-    }
-  }
-}
-
-class FakeDirectoryHandle {
-  kind = 'directory' as const
-  contents = new Map<string, string | Blob>()
-  mtimes = new Map<string, number>()
-  dirs = new Map<string, FakeDirectoryHandle>()
-  /** Hooks that throw to simulate disk and permission faults. */
-  faults: { createWritable?: (name: string) => void; close?: (name: string) => void } = {}
-  queryPermission = vi.fn<() => Promise<PermissionState>>(async () => 'granted')
-  requestPermission = vi.fn<() => Promise<PermissionState>>(async () => 'granted')
-  constructor(public name = 'root') {}
-
-  async getDirectoryHandle(name: string, options?: { create?: boolean }): Promise<FakeDirectoryHandle> {
-    let dir = this.dirs.get(name)
-    if (!dir) {
-      if (!options?.create) throw notFound()
-      dir = new FakeDirectoryHandle(name)
-      this.dirs.set(name, dir)
-    }
-    return dir
-  }
-
-  async getFileHandle(name: string, options?: { create?: boolean }): Promise<FakeFileHandle> {
-    if (!this.contents.has(name)) {
-      if (!options?.create) throw notFound()
-      this.contents.set(name, '')
-    }
-    return new FakeFileHandle(name, this)
-  }
-
-  async removeEntry(name: string): Promise<void> {
-    if (!this.contents.delete(name) && !this.dirs.delete(name)) throw notFound()
-  }
-
-  async *values() {
-    for (const name of this.contents.keys()) yield new FakeFileHandle(name, this)
-    for (const dir of this.dirs.values()) yield dir
+/** The browser-folder store with the safety middleware in front of it, as the UI contexts build it. */
+class FileSystemFileStore extends GuardedFileStore {
+  constructor() {
+    super(new BrowserFolderAdapter())
   }
 }
 
 const EMPTY = EMPTY_SAFETY_SNAPSHOT
-
-const asHandle = (dir: FakeDirectoryHandle) => dir as unknown as FileSystemDirectoryHandle
 
 /* ── MemoryFileStore ─────────────────────────────────────────── */
 

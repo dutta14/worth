@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, FC, ReactNode } from 'react'
-import { FileSystemFileStore } from '../utils/fileStore'
-import { MemoryFileStore } from '../utils/memoryFileStore'
-import type { FileStore } from '../utils/fileStoreTypes'
+import { createFolderFileStore, createMemoryFileStore } from '../app/fileStores'
+import type { FileStore, MemoryAdapter } from '../app/fileStores'
 import { clearHandle, loadHandle, saveHandle } from '../platform/vaultLocator'
+import type { VaultRoot } from '../platform/vaultLocator'
 import { seedDemoData } from '../app/seedDemo'
 import { parseCSV, serializeCSV } from '../utils/csvUtils'
 
@@ -13,7 +13,7 @@ const E2E_SNAPSHOT_KEY = '__e2eSeedData'
 type E2EWindow = Window &
   typeof globalThis & {
     __e2eSeedData?: Record<string, string>
-    __e2eFileStore?: MemoryFileStore
+    __e2eFileStore?: MemoryAdapter
   }
 
 type E2ESnapshotEntry = {
@@ -55,7 +55,7 @@ export const isDemoActive = (): boolean => {
 }
 
 const defaultValue: FileStoreContextValue = {
-  fileStore: new MemoryFileStore(),
+  fileStore: createMemoryFileStore(),
   isReady: true,
   folderName: '',
   disconnect: () => {},
@@ -73,12 +73,12 @@ export const FileStoreContext = createContext<FileStoreContextValue>(defaultValu
 export const useFileStore = (): FileStoreContextValue => useContext(FileStoreContext)
 
 export const FileStoreProvider: FC<{ children: ReactNode }> = ({ children }) => {
-  const [fileStore, setFileStore] = useState<FileStore>(() => new FileSystemFileStore())
+  const [fileStore, setFileStore] = useState<FileStore>(() => createFolderFileStore())
   const [isReady, setIsReady] = useState(false)
   const [folderName, setFolderName] = useState('')
 
   const enterDemo = useCallback(() => {
-    const memory = new MemoryFileStore()
+    const memory = createMemoryFileStore()
     seedDemoData(memory, Math.random)
       .then(() => {
         try {
@@ -99,14 +99,14 @@ export const FileStoreProvider: FC<{ children: ReactNode }> = ({ children }) => 
     } catch {
       /* ignore */
     }
-    setFileStore(new FileSystemFileStore())
+    setFileStore(createFolderFileStore())
     setFolderName('')
     setIsReady(false)
     window.location.reload()
   }, [])
 
-  const connect = useCallback(async (handle: FileSystemDirectoryHandle) => {
-    const store = new FileSystemFileStore()
+  const connect = useCallback(async (handle: VaultRoot) => {
+    const store = createFolderFileStore()
     await store.init(handle)
     setFileStore(store)
     setFolderName(handle.name)
@@ -126,7 +126,7 @@ export const FileStoreProvider: FC<{ children: ReactNode }> = ({ children }) => 
 
   const disconnect = useCallback(() => {
     clearHandle().catch(error => console.error('Failed to clear folder handle:', error))
-    setFileStore(new FileSystemFileStore())
+    setFileStore(createFolderFileStore())
     setFolderName('')
     setIsReady(false)
   }, [])
@@ -143,7 +143,7 @@ export const FileStoreProvider: FC<{ children: ReactNode }> = ({ children }) => 
       }
 
       if (e2eFlag === '1') {
-        const memory = new MemoryFileStore()
+        const memory = createMemoryFileStore()
         const e2eWindow = window as E2EWindow
         let snapshot: Record<string, E2ESnapshotEntry> = {}
 
@@ -394,7 +394,7 @@ export const FileStoreProvider: FC<{ children: ReactNode }> = ({ children }) => 
       }
 
       if (isDemoActive()) {
-        const memory = new MemoryFileStore()
+        const memory = createMemoryFileStore()
         await seedDemoData(memory, Math.random)
         if (cancelled) return
         setFileStore(memory)

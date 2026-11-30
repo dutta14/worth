@@ -3,8 +3,8 @@ import { createBudgetApi } from '../domain/modules/budget/budget'
 import { createBudgetRepository } from '../data/repositories/budget'
 import { createTransactionsRepository } from '../data/repositories/transactions'
 import { FileStoreAdapter } from '../data/storage/adapters/fileStoreAdapter'
-import type { FileStore } from '../utils/fileStoreTypes'
-import { MemoryFileStore } from '../utils/memoryFileStore'
+import type { FileStore } from '../data/storage/fileStore'
+import { MemoryFileStore } from '../data/storage/adapters/memory'
 
 /** The real budget API over the real repositories, on top of the given file store. */
 export const buildBudgetApi = (

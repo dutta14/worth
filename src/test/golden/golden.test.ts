@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { FileStore } from '../../utils/fileStoreTypes'
+import type { FileStore } from '../../data/storage/fileStore'
 import type { DomainApi } from '../../api'
 import { loadFormats, saveFormatUpdates, loadRules, saveRules } from '../../pages/budget/import/importStorage'
 import { compose } from '../../app/compose'

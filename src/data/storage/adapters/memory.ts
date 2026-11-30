@@ -1,4 +1,4 @@
-import type { FileStore } from '../../../utils/fileStoreTypes'
+import type { FileStore } from '../fileStore'
 import { parseCSV, serializeCSV } from '../../codecs/csv'
 import type { StorageCapabilities } from '../port'
 
@@ -120,3 +120,6 @@ export class MemoryAdapter implements FileStore {
 }
 
 export default MemoryAdapter
+
+/** TODO(M9): the name tests and the demo seed know it by, until they take a StoragePort. */
+export { MemoryAdapter as MemoryFileStore }

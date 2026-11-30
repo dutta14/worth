@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { FileStoreTestProvider } from '../../test/fileStoreTestUtils'
-import { MemoryFileStore } from '../../utils/memoryFileStore'
+import { MemoryFileStore } from '../../data/storage/adapters/memory'
 import { useDriveUpload } from './useDriveUpload'
 
 const CSV = 'Date,Category,Amount,Description\n2026-11-01,Dining,-4.00,Cafe'

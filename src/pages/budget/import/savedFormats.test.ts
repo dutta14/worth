@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { buildBudgetApi } from '../../../test/budgetApi'
 import { FORMATS_PATH } from '../../../test/importHelpers'
-import { MemoryFileStore } from '../../../utils/memoryFileStore'
+import { MemoryFileStore } from '../../../data/storage/adapters/memory'
 import { loadFormats as loadFormatsFrom, saveFormatUpdates as saveFormatUpdatesTo } from './importStorage'
 import { resolveMapping } from './mapping'
 import { parseFileText } from './parseFile'

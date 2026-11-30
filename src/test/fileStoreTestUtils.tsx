@@ -1,8 +1,8 @@
 import { FC, ReactNode, useState } from 'react'
 import { FileStoreContext, FileStoreContextValue } from '../contexts/FileStoreContext'
 import { DomainApiProvider } from '../app/ApiContext'
-import { MemoryFileStore } from '../utils/memoryFileStore'
-import type { FileStore } from '../utils/fileStoreTypes'
+import { MemoryFileStore } from '../data/storage/adapters/memory'
+import type { FileStore } from '../data/storage/fileStore'
 
 /** Builds a fully-populated FileStoreContext value around any FileStore. */
 export const makeFileStoreValue = (fileStore: FileStore): FileStoreContextValue => ({

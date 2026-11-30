@@ -8,17 +8,15 @@ import {
   type Violation,
 } from '../test/enforcement/scan'
 
-type Layer = 'ui' | 'api' | 'domain' | 'data' | 'app' | 'platform' | 'utils-data' | 'utils' | 'other'
+type Layer = 'ui' | 'api' | 'domain' | 'data' | 'app' | 'platform' | 'utils' | 'other'
 
 const UI_FOLDERS = new Set(['pages', 'components', 'hooks', 'contexts', 'search', 'flags'])
-const LAYER_1_UTILS = /^utils\/(fileStore|safetyNet|backupManager|corruptCopy|memoryFileStore)/
 
 /** Which layer a src-relative path belongs to (design 13.3). */
 export const layerOf = (rel: string): Layer => {
   const [first] = rel.split('/')
   if (UI_FOLDERS.has(first)) return 'ui'
   if (first === 'api' || first === 'domain' || first === 'data' || first === 'app' || first === 'platform') return first
-  if (LAYER_1_UTILS.test(rel)) return 'utils-data'
   if (first === 'utils') return 'utils'
   return 'other'
 }
@@ -29,20 +27,16 @@ export const forbiddenImport = (from: string, to: string): string | null => {
   const target = layerOf(to)
   switch (source) {
     case 'ui':
-      return target === 'data' || target === 'domain' || target === 'utils-data'
-        ? 'UI talks to the Domain API (src/api) only'
-        : null
+      return target === 'data' || target === 'domain' ? 'UI talks to the Domain API (src/api) only' : null
     case 'domain':
       return target === 'api' || target === 'domain' ? null : 'domain imports only src/api and src/domain'
     case 'data':
-      // TODO(M8.D): data still imports the legacy FileStore types from utils/fileStoreTypes (type-only); the safety code moved here in 8.B.
-      if (target === 'api' || target === 'platform' || target === 'data' || target === 'utils-data') return null
+      if (target === 'api' || target === 'platform' || target === 'data') return null
       if (target === 'domain') return to.startsWith('domain/ports/') ? null : 'data imports only domain/ports'
       return 'data imports only domain/ports, src/api, src/platform and itself'
     case 'api':
       return target === 'api' ? null : 'src/api imports nothing but itself'
     case 'utils':
-    case 'utils-data':
       return target === 'api' ? 'src/utils must not import src/api (re-exports go old to new)' : null
     default:
       return null
@@ -83,7 +77,7 @@ describe('forbiddenImport', () => {
     expect(forbiddenImport('pages/a/A.tsx', 'utils/format')).toBeNull()
     expect(forbiddenImport('pages/a/A.tsx', 'data/storage/port')).not.toBeNull()
     expect(forbiddenImport('hooks/useX.ts', 'domain/ports/store')).not.toBeNull()
-    expect(forbiddenImport('components/X.tsx', 'utils/fileStore')).not.toBeNull()
+    expect(forbiddenImport('components/X.tsx', 'data/storage/fileStore')).not.toBeNull()
   })
 
   it('does not mistake src/pages/data for layer 1', () => {
@@ -97,12 +91,12 @@ describe('forbiddenImport', () => {
     expect(forbiddenImport('data/x.ts', 'domain/ports/store')).toBeNull()
     expect(forbiddenImport('data/x.ts', 'domain/rules')).not.toBeNull()
     expect(forbiddenImport('data/x.ts', 'utils/csvUtils')).not.toBeNull()
-    expect(forbiddenImport('data/storage/adapters/browserFolder.ts', 'utils/safetyNet')).toBeNull()
+    expect(forbiddenImport('data/storage/adapters/browserFolder.ts', 'platform/vaultLocator')).toBeNull()
     expect(forbiddenImport('api/x.ts', 'utils/storage')).not.toBeNull()
   })
 
   it('stops src/utils importing src/api in either direction of the trap', () => {
-    expect(forbiddenImport('utils/safetyNet.ts', 'api/modules/health')).not.toBeNull()
+    expect(forbiddenImport('utils/format.ts', 'api/modules/health')).not.toBeNull()
     expect(forbiddenImport('api/modules/health.ts', 'api/result')).toBeNull()
   })
 

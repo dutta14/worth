@@ -5,7 +5,7 @@ import { createIdGenerator } from '../../platform/idGenerator'
 import { createPreferenceStore } from '../../platform/preferenceStore'
 import { balancesFor, makeAccounts } from '../../test/reviewFixtures'
 import { seedReviewVault } from '../../test/reviewVault'
-import { MemoryFileStore } from '../../utils/memoryFileStore'
+import { MemoryFileStore } from '../../data/storage/adapters/memory'
 
 const accounts = makeAccounts({ goalType: 'fi' })
 const balances = balancesFor(1, { '2024-12': 400000, '2025-12': 460000 })

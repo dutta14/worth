@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { MemoryFileStore } from '../../utils/memoryFileStore'
+import { MemoryFileStore } from '../../data/storage/adapters/memory'
 import { BrowserFolderAdapter } from '../../data/storage/adapters/browserFolder'
 import { GuardedFileStore } from '../../data/middleware/safety/guardedFileStore'
 import { FakeDirectoryHandle, asDirectoryHandle } from '../fakeDirectoryHandle'

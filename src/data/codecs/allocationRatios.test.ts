@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { openVault } from '../../test/golden/vault'
-import { MemoryFileStore } from '../../utils/memoryFileStore'
+import { MemoryFileStore } from '../storage/adapters/memory'
 import { FileStoreAdapter } from '../storage/adapters/fileStoreAdapter'
 import { createAllocationRatiosRepository } from '../repositories/tools'
 import { DecodeError } from '../repositories/fileValueRepository'

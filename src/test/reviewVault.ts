@@ -5,7 +5,7 @@ import { compose } from '../app/compose'
 import { systemClock } from '../platform/clock'
 import { createIdGenerator } from '../platform/idGenerator'
 import { createPreferenceStore } from '../platform/preferenceStore'
-import type { FileStore } from '../utils/fileStoreTypes'
+import type { FileStore } from '../data/storage/fileStore'
 
 interface ReviewVault {
   accounts?: Account[]

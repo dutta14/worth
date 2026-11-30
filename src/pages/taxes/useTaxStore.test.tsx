@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { useTaxStore } from './useTaxStore'
-import { MemoryFileStore } from '../../utils/memoryFileStore'
+import { MemoryFileStore } from '../../data/storage/adapters/memory'
 import { FileStoreTestProvider } from '../../test/fileStoreTestUtils'
 import { taxFilePath, taxYearPath } from './types'
 import type { TaxYear } from './types'

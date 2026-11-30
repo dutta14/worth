@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { FileStoreTestProvider } from '../../test/fileStoreTestUtils'
 import { containsRule, RULES_PATH } from '../../test/importHelpers'
 import { parseCSV } from '../../utils/csvUtils'
-import { MemoryFileStore } from '../../utils/memoryFileStore'
+import { MemoryFileStore } from '../../data/storage/adapters/memory'
 import Transactions, { resetTransactionCache } from './Transactions'
 
 const menuItem = (name: string): HTMLElement => {

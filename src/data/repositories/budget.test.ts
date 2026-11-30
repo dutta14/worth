@@ -7,7 +7,7 @@ import type {
   CategoryRule,
   SavedFormat,
 } from '../../api/modules/budget'
-import { MemoryFileStore } from '../../utils/memoryFileStore'
+import { MemoryFileStore } from '../storage/adapters/memory'
 import { openVault } from '../../test/golden/vault'
 import { FileStoreAdapter } from '../storage/adapters/fileStoreAdapter'
 import { createBudgetRepository } from './budget'

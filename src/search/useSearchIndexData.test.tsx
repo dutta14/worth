@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { FileStoreTestProvider } from '../test/fileStoreTestUtils'
-import { MemoryFileStore } from '../utils/memoryFileStore'
+import { MemoryFileStore } from '../data/storage/adapters/memory'
 import { useSearchIndexData } from './useSearchIndexData'
 
 const groups = [{ id: 'food', name: 'Food', categories: ['Groceries'] }]
