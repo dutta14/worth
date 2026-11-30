@@ -1,5 +1,5 @@
 import { sniffDelimiter } from './delimiter'
-import { detectHeaderRow, type HeaderDetection } from './headerDetect'
+import { detectHeaderRow, type HeaderDetection } from '../../../app/importRules'
 import { tokenize } from './tokenize'
 import type { Delimiter, TokenizeError } from './types'
 

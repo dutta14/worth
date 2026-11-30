@@ -8,7 +8,7 @@ import { useBudget } from '../../hooks/useBudget'
 import { useImportWizard } from '../hooks/useImportWizard'
 import { loadRules, RULES_PATH } from '../importStorage'
 import type { ReadableFile } from '../readFile'
-import type { CategoryRule } from '../rules'
+import type { CategoryRule } from '../../../../app/importRules'
 import f02b from '../fixtures/F02b-transaction-date.csv?raw'
 
 const asFile = (name: string, text: string): ReadableFile => {

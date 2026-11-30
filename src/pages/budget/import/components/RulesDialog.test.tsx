@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { containsRule } from '../../../../test/importHelpers'
 import type { CategoryGroup } from '../../types'
 import type { RulesLoad, RulesSaveResult } from '../importStorage'
-import { MAX_RULES, type CategoryRule } from '../rules'
+import { MAX_RULES, type CategoryRule } from '../../../../app/importRules'
 import RulesDialog from './RulesDialog'
 
 const groups: CategoryGroup[] = [

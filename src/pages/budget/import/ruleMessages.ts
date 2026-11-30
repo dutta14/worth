@@ -1,5 +1,5 @@
 import { plural } from '../../../utils/plural'
-import { MAX_RULE_VALUE, MAX_RULES, MIN_RULE_VALUE, type RuleError } from './rules'
+import { MAX_RULE_VALUE, MAX_RULES, MIN_RULE_VALUE, type RuleError } from '../../../app/importRules'
 import { formatMonthList } from './format'
 import type { RulesLoad, RulesSaveResult } from './importStorage'
 

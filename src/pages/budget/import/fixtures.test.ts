@@ -1,9 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import { parseCSV as parseLegacyCSV } from '../utils/csvParser'
 import { sniffDelimiter } from './delimiter'
-import { detectHeaderRow, suggestMapping } from './headerDetect'
-import { normalizeRows, type NormalizeResult } from './normalizeRows'
-import { detectDateFormats } from './parseDate'
+import {
+  detectDateFormats,
+  detectHeaderRow,
+  normalizeRows,
+  suggestMapping,
+  type NormalizeResult,
+} from '../../../app/importRules'
 import { assertRowCount, decodeBytes, ImportLimitError } from './readFile'
 import { tokenize } from './tokenize'
 import type { ColumnMapping, Delimiter, DateFormat } from './types'

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useFileStore } from '../../../../contexts/FileStoreContext'
 import { loadRules, saveRules, type RulesLoad, type RulesSaveResult } from '../importStorage'
-import { emptyRulesFile, type CategoryRule } from '../rules'
+import { emptyRulesFile, type CategoryRule } from '../../../../app/importRules'
 
 /**
  * The rules file for a page that manages rules outside the import wizard. Nothing is read until `load()` is

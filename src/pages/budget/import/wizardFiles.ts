@@ -1,4 +1,4 @@
-import { MAX_DATA_ROWS, MAX_FILES } from './constants'
+import { MAX_DATA_ROWS, MAX_FILES } from '../../../app/importRules'
 import { draftFromMapping, initialDraft, legacyMapping, type MappingDraft } from './mapping'
 import { AUTO_SETTINGS, parseFileText, type ParsedFile, type ParseSettings } from './parseFile'
 import { ImportLimitError, readFile, type ReadableFile } from './readFile'

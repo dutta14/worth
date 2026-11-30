@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { assertFileCount, assertRowCount, decodeBytes, ImportLimitError, readFile, type ReadableFile } from './readFile'
-import { MAX_DATA_ROWS, MAX_FILE_BYTES, MAX_FILES } from './constants'
+import { MAX_DATA_ROWS, MAX_FILE_BYTES, MAX_FILES } from '../../../app/importRules'
 
 const bytesOf = (...values: number[]): Uint8Array => Uint8Array.from(values)
 const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text)

@@ -11,7 +11,7 @@ import {
   planRecategorize,
   toImpactRows,
 } from './recategorize'
-import { categoryResolver } from './rules'
+import { categoryResolver } from '../../../app/importRules'
 
 const groups: CategoryGroup[] = [
   { id: 'food', name: 'Food', categories: ['Dining', 'Groceries'] },

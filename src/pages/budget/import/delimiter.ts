@@ -1,4 +1,4 @@
-import { SNIFF_RECORD_LIMIT } from './constants'
+import { SNIFF_RECORD_LIMIT } from '../../../app/importRules'
 import { tokenizeRecords } from './tokenize'
 import type { Delimiter } from './types'
 

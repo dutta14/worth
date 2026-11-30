@@ -4,7 +4,7 @@ import type { BudgetStore } from '../types'
 import { saveMonths, SaveMonthsError } from '../utils/budgetStorage'
 import { findLegacyColumns } from '../utils/csvParser'
 import { executeUndo, normalizeCsv, type UndoRecord } from './commitImport'
-import { UNCATEGORIZED_EXPENSE, UNCATEGORIZED_INCOME } from './constants'
+import { UNCATEGORIZED_EXPENSE, UNCATEGORIZED_INCOME } from '../../../app/importRules'
 import {
   cleanRuleValue,
   compileRules,
@@ -15,7 +15,7 @@ import {
   type CategoryRule,
   type CompiledRule,
   type RuleDraft,
-} from './rules'
+} from '../../../app/importRules'
 import type { MonthRecategorization, RecategorizePlan } from '../../../api/modules/budget'
 
 export type { MonthRecategorization, RecategorizePlan }

@@ -226,6 +226,13 @@ export interface SavedFormat {
   lastUsed: string
 }
 
+/** The part of a format worth remembering from a confirmed mapping. */
+export type SavedFormatContent = Omit<SavedFormat, 'id' | 'lastUsed'>
+
+/** A save replaces the entry it came from (or one with the same header signature); a touch marks one used today. */
+export type FormatUpdate =
+  { kind: 'save'; replaceId: string | null; content: SavedFormatContent } | { kind: 'touch'; id: string }
+
 /* ── Import: commit, undo, recategorize ───────────────────────── */
 
 export interface PlanFileInput {

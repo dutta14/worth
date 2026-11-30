@@ -1,82 +1,29 @@
-import type { BudgetStore, CategoryGroup } from '../types'
+import type { BudgetStore } from '../types'
 import { getExpenseGroups, getIncomeGroups, updateGlobalCategoryGroups } from './budgetStorage'
 import { parseCSVLine } from './csvParser'
+import {
+  INCOME_OTHERS_GROUP_ID,
+  OTHERS_GROUP_ID,
+  addCategoriesToGroup,
+  discoverCategories,
+  mergeGroupsByType,
+  type DiscoveryItem,
+} from '../../../app/budgetRules'
 
-export const OTHERS_GROUP_ID = 'others'
-export const REMOVED_GROUP_ID = 'removed'
-export const INCOME_OTHERS_GROUP_ID = 'income-others'
+export {
+  INCOME_OTHERS_GROUP_ID,
+  OTHERS_GROUP_ID,
+  REMOVED_GROUP_ID,
+  addCategoriesToGroup,
+  discoverCategories,
+  mergeGroupsByType,
+} from '../../../app/budgetRules'
+export type { DiscoveredCategories, DiscoveryItem } from '../../../app/budgetRules'
 
-export const addCategoriesToGroup = (
-  groups: CategoryGroup[],
-  groupId: string,
-  categories: string[],
-): CategoryGroup[] => {
-  if (categories.length === 0) return groups
-
-  const dedupedCategories = [...new Set(categories)]
-  const targetGroup = groups.find(g => g.id === groupId)
-  if (targetGroup) {
-    return groups.map(g => (g.id === groupId ? { ...g, categories: [...g.categories, ...dedupedCategories] } : g))
-  }
-
-  return [
-    ...groups,
-    {
-      id: groupId,
-      name: 'Others',
-      categories: dedupedCategories,
-      ...(groupId === INCOME_OTHERS_GROUP_ID ? { type: 'income' } : {}),
-    },
-  ]
-}
-
-export const mergeGroupsByType = (
-  storeGroups: CategoryGroup[],
-  nextGroups: CategoryGroup[],
-  type: 'expense' | 'income',
-): CategoryGroup[] => {
-  const otherGroups = storeGroups.filter(group =>
-    type === 'income' ? group.type !== 'income' : group.type === 'income',
-  )
-  return type === 'income'
-    ? [...getExpenseGroups(otherGroups), ...nextGroups]
-    : [...nextGroups, ...getIncomeGroups(otherGroups)]
-}
-
-export interface DiscoveryItem {
-  category: string
-  amount: number
-  /** Counts the row as spending even when `amount` is zero (zero-amount rows use the expense fallback). */
-  spending?: boolean
-}
-
-export interface DiscoveredCategories {
-  expense: string[]
-  income: string[]
-}
-
-/**
- * Sorts categories that no group contains yet by sign: a negative amount makes a category an expense, a
- * positive one makes it income unless it was already seen as an expense, so a mixed-sign category is an expense.
+/*
+ * TODO(M6.D): delete with useBudget.uploadCSV. The Domain's own addDiscoveredCategories serves imports; this one stays
+ * for the budget page's CSV upload, which still edits the in-memory store with the group rules of budgetStorage.
  */
-export function discoverCategories(groups: CategoryGroup[], items: DiscoveryItem[]): DiscoveredCategories {
-  const grouped = new Set(groups.flatMap(group => group.categories))
-  const types = new Map<string, 'expense' | 'income'>()
-
-  items.forEach(item => {
-    if (grouped.has(item.category)) return
-    if (item.amount < 0 || item.spending) {
-      types.set(item.category, 'expense')
-      return
-    }
-    if (item.amount > 0 && !types.has(item.category)) types.set(item.category, 'income')
-  })
-
-  const names = (type: 'expense' | 'income') =>
-    [...types.entries()].filter(([, kind]) => kind === type).map(([category]) => category)
-  return { expense: names('expense'), income: names('income') }
-}
-
 /** Adds newly discovered categories to the "Others" group of the matching type. */
 export function addDiscoveredCategories(
   store: BudgetStore,

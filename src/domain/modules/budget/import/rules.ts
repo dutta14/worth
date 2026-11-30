@@ -1,7 +1,5 @@
-import type { CategoryGroup } from '../types'
 import { UNCATEGORIZED_EXPENSE, UNCATEGORIZED_INCOME } from './constants'
-import type { NormalizedRow } from './types'
-import type { CategoryRule, RuleMatch } from '../../../api/modules/budget'
+import type { CategoryGroup, CategoryRule, NormalizedRow, RuleMatch } from '../../../../api/modules/budget'
 
 export type { CategoryRule, RuleMatch }
 

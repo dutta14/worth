@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { normalizeRows } from './normalizeRows'
-import type { ColumnMapping } from './types'
+import type { ColumnMapping } from '../../../../api/modules/budget'
 
 const MAX_YEAR = 2027
 

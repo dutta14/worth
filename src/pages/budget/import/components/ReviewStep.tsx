@@ -3,7 +3,7 @@ import { plural } from '../../../../utils/plural'
 import { sameSignMessage, savedFormatLabel, SIGN_LABEL } from '../messages'
 import { rulesSkippedMessage, rulesSortedMessage } from '../ruleMessages'
 import { formatMoney, formatMonth, formatMonthList, formatSignedMoney } from '../format'
-import { UNCATEGORIZED_EXPENSE } from '../constants'
+import { UNCATEGORIZED_EXPENSE } from '../../../../app/importRules'
 import {
   countLabel,
   filterEntries,

@@ -1,9 +1,9 @@
-import { serializeCSV } from '../../../utils/csvUtils'
+import { serializeCSV } from './csv'
 import { MAX_RAW_LENGTH } from './constants'
 import { modalWidth } from './headerDetect'
 import { parseAmountToCents } from './parseAmount'
 import { detectDateFormats, parseDate } from './parseDate'
-import type { ColumnMapping, DateFormat, NormalizedRow, SkippedRow } from './types'
+import type { ColumnMapping, DateFormat, NormalizedRow, SkippedRow } from '../../../../api/modules/budget'
 
 export interface NormalizeOptions {
   /** 1-based record number of `records[0]` (HeaderDetection.firstSourceRow). Defaults to 1. */

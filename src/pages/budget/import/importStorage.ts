@@ -13,7 +13,7 @@ import {
   RULES_SCHEMA_VERSION,
   type CategoryRule,
   type RulesFile,
-} from './rules'
+} from '../../../app/importRules'
 
 /**
  * Called once before the first write of an import so a backup can be taken. The default does nothing; the

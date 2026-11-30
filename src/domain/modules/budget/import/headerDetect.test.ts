@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { tokenize } from './tokenize'
+import { tokenize } from '../../../../pages/budget/import/tokenize'
 import { detectHeaderRow, modalWidth, normalizeHeader, suggestMapping } from './headerDetect'
 
 describe('detectHeaderRow', () => {

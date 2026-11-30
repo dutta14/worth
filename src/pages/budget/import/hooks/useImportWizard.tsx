@@ -3,7 +3,13 @@ import { useFileStore } from '../../../../contexts/FileStoreContext'
 import type { BudgetStore } from '../../types'
 import ImportWizard from '../components/ImportWizard'
 import RulesDialog from '../components/RulesDialog'
-import { buildImportPlan, type PlanFileInput } from '../buildImportPlan'
+import {
+  buildImportPlan,
+  normalizeRows,
+  emptyRulesFile,
+  type CategoryRule,
+  type PlanFileInput,
+} from '../../../../app/importRules'
 import { canUndoImport, type CommitResult, type UndoRecord, type UndoResult } from '../commitImport'
 import {
   loadFormats,
@@ -17,8 +23,6 @@ import {
   type RulesSaveResult,
 } from '../importStorage'
 import { rulesWarning } from '../ruleMessages'
-import { emptyRulesFile, type CategoryRule } from '../rules'
-import { normalizeRows } from '../normalizeRows'
 import type { ImportPlan } from '../types'
 import type { ReadableFile } from '../readFile'
 import { STORE_UNREADABLE_HEADING, STORE_UNREADABLE_MESSAGE } from '../messages'

@@ -24,7 +24,7 @@ import {
   rulesSaveFailure,
 } from '../../budget/import/ruleMessages'
 import { STORE_UNREADABLE_MESSAGE as IMPORT_PAUSED_MESSAGE } from '../../budget/import/messages'
-import { addRule, categoryResolver, type RuleDraft } from '../../budget/import/rules'
+import { addRule, categoryResolver, type RuleDraft } from '../../../app/importRules'
 
 /** The transaction a rule is being made from. */
 export interface RuleSource {
