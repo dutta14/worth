@@ -235,9 +235,16 @@ export class SafetyMiddleware implements StoragePort {
     this.capabilities.holdsFailedWrites = opts.enabled
     if (opts.enabled) {
       if (this.lifecycle && !this.unhook) {
-        this.unhook = this.lifecycle.onHide(() => {
-          this.flush().catch(error => console.error('Flush on page hide failed:', error))
+        const offHide = this.lifecycle.onHide(() => this.flushOnLeave())
+        // The browser does not wait for async writes, so flushing here only shortens the window; the prompt is the real protection.
+        const offUnload = this.lifecycle.onBeforeUnload(() => {
+          this.flushOnLeave()
+          return this.hasUnsavedWork()
         })
+        this.unhook = () => {
+          offHide()
+          offUnload()
+        }
       }
       return
     }
@@ -249,6 +256,11 @@ export class SafetyMiddleware implements StoragePort {
     this.permissionLost = false
     this.backupsHealthy = true
     this.refreshSnapshot()
+  }
+
+  /** Starts every pending write without waiting, as the page is hidden or unloading. */
+  private flushOnLeave(): void {
+    this.flush().catch(error => console.error('Flush on page hide failed:', error))
   }
 
   getSafetySnapshot(): SafetySnapshot {

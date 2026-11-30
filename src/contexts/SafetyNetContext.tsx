@@ -12,7 +12,6 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { isDemoActive, useFileStore } from './FileStoreContext'
-import { usePageHideFlush } from '../hooks/usePageHideFlush'
 import { useApi } from '../app/ApiContext'
 import { EMPTY_SAFETY_SNAPSHOT } from '../api'
 import type {
@@ -115,8 +114,6 @@ export const SafetyNetProvider: FC<{ children: ReactNode }> = ({ children }) => 
     store.configureSafety({ enabled: true })
     return () => store.configureSafety({ enabled: false })
   }, [store])
-
-  usePageHideFlush(store)
 
   useEffect(() => {
     if (!active) return

@@ -128,4 +128,20 @@ describe('createWebLifecycle', () => {
     window.dispatchEvent(new Event('focus'))
     expect(cb).toHaveBeenCalledTimes(2)
   })
+
+  it('onBeforeUnload asks the browser to confirm only when the callback says so, and stops after unsubscribing', () => {
+    const answer = vi.fn(() => false)
+    const off = createWebLifecycle().onBeforeUnload(answer)
+    const fire = () => {
+      const event = new Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(event)
+      return event
+    }
+    expect(fire().defaultPrevented).toBe(false)
+    answer.mockReturnValue(true)
+    expect(fire().defaultPrevented).toBe(true)
+    off()
+    expect(fire().defaultPrevented).toBe(false)
+    expect(answer).toHaveBeenCalledTimes(2)
+  })
 })

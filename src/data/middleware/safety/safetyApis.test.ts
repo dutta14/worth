@@ -14,7 +14,7 @@ const settle = () => vi.advanceTimersByTimeAsync(1000)
 
 const open = async (root: FakeDirectoryHandle) => {
   const guarded = new GuardedFileStore(new BrowserFolderAdapter(), {
-    lifecycle: { onHide: () => () => {}, onShow: () => () => {} },
+    lifecycle: { onHide: () => () => {}, onShow: () => () => {}, onBeforeUnload: () => () => {} },
   })
   await guarded.init(asDirectoryHandle(root))
   guarded.configureSafety({ enabled: true })

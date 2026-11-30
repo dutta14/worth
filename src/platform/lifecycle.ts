@@ -4,6 +4,11 @@ export interface Lifecycle {
   onHide(cb: () => void): () => void
   /** Fires when the page becomes visible or the window regains focus. Returns an unsubscribe. */
   onShow(cb: () => void): () => void
+  /**
+   * Fires when the page is about to unload. The callback returns true when the user should be asked to confirm
+   * leaving. Returns an unsubscribe.
+   */
+  onBeforeUnload(shouldConfirm: () => boolean): () => void
 }
 
 export const createWebLifecycle = (): Lifecycle => ({
@@ -28,5 +33,14 @@ export const createWebLifecycle = (): Lifecycle => ({
       window.removeEventListener('focus', cb)
       document.removeEventListener('visibilitychange', onVisibility)
     }
+  },
+  onBeforeUnload(shouldConfirm) {
+    const onUnload = (event: BeforeUnloadEvent): void => {
+      if (!shouldConfirm()) return
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', onUnload)
+    return () => window.removeEventListener('beforeunload', onUnload)
   },
 })
