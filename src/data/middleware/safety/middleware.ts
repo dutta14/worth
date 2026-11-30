@@ -14,7 +14,14 @@ import {
   isBackupEligible,
   snapshotsEqual,
 } from './safetyNet'
-import type { BackupEntry, CorruptAction, Fingerprint, SafetySnapshot, WriteFailureKind } from './safetyNet'
+import type {
+  BackupEntry,
+  CorruptAction,
+  ExternalAction,
+  Fingerprint,
+  SafetySnapshot,
+  WriteFailureKind,
+} from './safetyNet'
 
 /** Shrinks the window for a write lost on tab close; the plain port keeps its own, longer, queue. */
 const SAFE_WRITE_DEBOUNCE_MS = 120
@@ -450,7 +457,13 @@ export class SafetyMiddleware implements StoragePort {
     for (const path of [...this.stale.keys()]) await this.resolveStale(path, 'keep')
   }
 
-  private async resolveStale(path: string, action: 'reload' | 'keep'): Promise<void> {
+  /** `reloadFromDisk` or `keepLocal` for one file; a file that is not flagged as changed is left alone. */
+  async resolveExternal(path: string, action: ExternalAction): Promise<void> {
+    if (!this.enabled || !this.stale.has(path)) return
+    await this.resolveStale(path, action)
+  }
+
+  private async resolveStale(path: string, action: ExternalAction): Promise<void> {
     // Taken before the lock so a debounced write cannot land between the decision and its effect.
     const queued = this.pending.get(path)
     if (queued) {

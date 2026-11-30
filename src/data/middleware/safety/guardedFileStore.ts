@@ -4,7 +4,7 @@ import type { StorageCapabilities } from '../../storage/port'
 import { supportsSafetyMiddleware } from '../../storage/port'
 import { SafetyMiddleware } from './middleware'
 import type { SafetyOptions } from './middleware'
-import type { BackupEntry, CorruptAction, SafetySnapshot } from './safetyNet'
+import type { BackupEntry, CorruptAction, ExternalAction, SafetySnapshot } from './safetyNet'
 
 /** A `FileStore` whose typed methods can be pointed at a middleware over its own `FolderPort`. */
 export interface SafetyHost extends FileStore {
@@ -137,6 +137,10 @@ export class GuardedFileStore implements FileStore, SafetyNetStore {
 
   keepLocal(): Promise<void> {
     return this.middleware.keepLocal()
+  }
+
+  resolveExternal(path: string, action: ExternalAction): Promise<void> {
+    return this.middleware.resolveExternal(path, action)
   }
 }
 

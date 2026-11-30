@@ -4,11 +4,21 @@ import userEvent from '@testing-library/user-event'
 import DataSafetyBanner from './DataSafetyBanner'
 import { SafetyNetContext } from '../contexts/SafetyNetContext'
 import type { SafetyNetContextValue } from '../contexts/SafetyNetContext'
-import { EMPTY_SAFETY_SNAPSHOT } from '../utils/safetyNet'
-import type { BackupEntry, SafetySnapshot } from '../utils/safetyNet'
+import { EMPTY_SAFETY_SNAPSHOT } from '../api'
+import type { CorruptFile, CorruptResolution, FailedWrite, FileRef, SafetySnapshot, WriteFailureKind } from '../api'
+
+const ref = (label: string): FileRef => ({ label, key: `key:${label}` })
+const failedWrite = (path: string, kind: WriteFailureKind): FailedWrite => ({ file: ref(path), kind })
+type CorruptSpec = { path: string; copyPath: string | null; hasBackup: boolean }
+const corruptFile = ({ path, copyPath, hasBackup }: CorruptSpec): CorruptFile => ({
+  file: ref(path),
+  copyLabel: copyPath,
+  hasBackup,
+})
+const resolved = (restoredStamp: string | null): CorruptResolution => ({ restoredStamp })
 
 const failedSnapshot = (...paths: string[]): SafetySnapshot => ({
-  failed: paths.map(path => ({ path, kind: 'other' as const })),
+  failed: paths.map(path => failedWrite(path, 'other')),
   corrupt: [],
   stale: [],
   permissionLost: false,
@@ -24,7 +34,7 @@ const makeValue = (overrides: Partial<SafetyNetContextValue> = {}): SafetyNetCon
   chooseFolderAgain: vi.fn(async () => {}),
   listBackups: vi.fn(async () => []),
   restoreBackup: vi.fn(async () => {}),
-  resolveCorrupt: vi.fn(async () => null),
+  resolveCorrupt: vi.fn(async () => resolved(null)),
   resolveExternal: vi.fn(async () => {}),
   notice: '',
   ...overrides,
@@ -91,7 +101,7 @@ describe('DataSafetyBanner', () => {
       renderBanner(
         makeValue({
           snapshot: {
-            failed: [{ path: 'a.json', kind: 'disk-full' }],
+            failed: [failedWrite('a.json', 'disk-full')],
             corrupt: [],
             stale: [],
             permissionLost: false,
@@ -134,7 +144,7 @@ describe('DataSafetyBanner', () => {
     it('uses the first-failure wording for a new failure after a successful retry', async () => {
       const user = userEvent.setup()
       const diskFull: SafetySnapshot = {
-        failed: [{ path: 'b.json', kind: 'disk-full' }],
+        failed: [failedWrite('b.json', 'disk-full')],
         corrupt: [],
         stale: [],
         permissionLost: false,
@@ -185,7 +195,7 @@ describe('DataSafetyBanner', () => {
       renderBanner(
         makeValue({
           snapshot: {
-            failed: [{ path: 'a.json', kind: 'permission' }],
+            failed: [failedWrite('a.json', 'permission')],
             corrupt: [],
             stale: [],
             permissionLost: true,
@@ -203,10 +213,7 @@ describe('DataSafetyBanner', () => {
       renderBanner(
         makeValue({
           snapshot: {
-            failed: [
-              { path: 'a.json', kind: 'permission' },
-              { path: 'b.json', kind: 'disk-full' },
-            ],
+            failed: [failedWrite('a.json', 'permission'), failedWrite('b.json', 'disk-full')],
             corrupt: [],
             stale: [],
             permissionLost: true,
@@ -223,7 +230,7 @@ describe('DataSafetyBanner', () => {
 
     it('reveals the next issue once the top one is resolved', () => {
       const both: SafetySnapshot = {
-        failed: [{ path: 'b.json', kind: 'other' }],
+        failed: [failedWrite('b.json', 'other')],
         corrupt: [],
         stale: [],
         permissionLost: true,
@@ -299,19 +306,14 @@ describe('DataSafetyBanner', () => {
   })
 
   describe('corrupt file', () => {
-    const corruptSnapshot = (
-      ...files: { path: string; copyPath: string | null; hasBackup: boolean }[]
-    ): SafetySnapshot => ({ ...EMPTY_SAFETY_SNAPSHOT, corrupt: files })
+    const corruptSnapshot = (...files: CorruptSpec[]): SafetySnapshot => ({
+      ...EMPTY_SAFETY_SNAPSHOT,
+      corrupt: files.map(corruptFile),
+    })
 
     const withCopy = { path: 'accounts.json', copyPath: 'accounts.json.corrupt-20261108T183437123Z', hasBackup: true }
 
-    const backup: BackupEntry = {
-      path: 'accounts.json',
-      backupPath: '_backups/accounts/20261101T120000000Z.json',
-      stamp: '20261101T120000000Z',
-      unsaved: false,
-      size: 10,
-    }
+    const backup = resolved('20261101T120000000Z')
 
     it('names the file and the saved copy, and explains that saving is paused', () => {
       renderBanner(makeValue({ snapshot: corruptSnapshot(withCopy) }))
@@ -363,18 +365,18 @@ describe('DataSafetyBanner', () => {
 
       await user.click(screen.getByRole('button', { name: 'Restore latest backup' }))
 
-      expect(resolveCorrupt).toHaveBeenCalledWith('accounts.json', 'restore-latest')
+      expect(resolveCorrupt).toHaveBeenCalledWith(ref('accounts.json'), 'restore-latest')
       expect(screen.getByRole('status')).toHaveTextContent('accounts.json restored from the backup of Nov 1, 2026')
     })
 
     it('starts fresh for that file and says the unreadable copy is still there', async () => {
       const user = userEvent.setup()
-      const resolveCorrupt = vi.fn(async () => null)
+      const resolveCorrupt = vi.fn(async () => resolved(null))
       renderBanner(makeValue({ snapshot: corruptSnapshot(withCopy), resolveCorrupt }))
 
       await user.click(screen.getByRole('button', { name: 'Start fresh' }))
 
-      expect(resolveCorrupt).toHaveBeenCalledWith('accounts.json', 'start-fresh')
+      expect(resolveCorrupt).toHaveBeenCalledWith(ref('accounts.json'), 'start-fresh')
       expect(screen.getByRole('status')).toHaveTextContent(
         'accounts.json replaced. The unreadable copy is still in your folder.',
       )
@@ -382,15 +384,15 @@ describe('DataSafetyBanner', () => {
 
     it('shows the specific message, not "All changes saved.", once the store clears the issue', async () => {
       const user = userEvent.setup()
-      let finish: (entry: BackupEntry | null) => void = () => {}
-      const resolveCorrupt = vi.fn(() => new Promise<BackupEntry | null>(resolve => (finish = resolve)))
+      let finish: (entry: CorruptResolution) => void = () => {}
+      const resolveCorrupt = vi.fn(() => new Promise<CorruptResolution>(resolve => (finish = resolve)))
       const value = makeValue({ snapshot: corruptSnapshot(withCopy), resolveCorrupt })
       const { update } = renderBanner(value)
 
       await user.click(screen.getByRole('button', { name: 'Start fresh' }))
       // The store clears the issue first, then the promise settles.
       update({ ...value, snapshot: EMPTY_SAFETY_SNAPSHOT })
-      await act(async () => finish(null))
+      await act(async () => finish(resolved(null)))
 
       expect(screen.getByRole('status')).toHaveTextContent('accounts.json replaced.')
       expect(screen.getByRole('status')).not.toHaveTextContent('All changes saved.')
@@ -409,8 +411,8 @@ describe('DataSafetyBanner', () => {
 
     it('disables both buttons while resolving and ignores a second click', async () => {
       const user = userEvent.setup()
-      let finish: (entry: BackupEntry | null) => void = () => {}
-      const resolveCorrupt = vi.fn(() => new Promise<BackupEntry | null>(resolve => (finish = resolve)))
+      let finish: (entry: CorruptResolution) => void = () => {}
+      const resolveCorrupt = vi.fn(() => new Promise<CorruptResolution>(resolve => (finish = resolve)))
       renderBanner(makeValue({ snapshot: corruptSnapshot(withCopy), resolveCorrupt }))
 
       await user.click(screen.getByRole('button', { name: 'Start fresh' }))
@@ -420,7 +422,7 @@ describe('DataSafetyBanner', () => {
       expect(resolveCorrupt).toHaveBeenCalledTimes(1)
       expect(screen.getByRole('alert')).toHaveAttribute('aria-busy', 'true')
       expect(screen.getByRole('button', { name: 'Start fresh' })).toHaveAttribute('aria-disabled', 'true')
-      await act(async () => finish(null))
+      await act(async () => finish(resolved(null)))
       expect(screen.getByRole('alert')).not.toHaveAttribute('aria-busy')
     })
 
@@ -428,9 +430,9 @@ describe('DataSafetyBanner', () => {
       const user = userEvent.setup()
       vi.spyOn(console, 'error').mockImplementation(() => {})
       const resolveCorrupt = vi
-        .fn<(path: string, action: string) => Promise<BackupEntry | null>>()
+        .fn<(file: FileRef, action: string) => Promise<CorruptResolution>>()
         .mockRejectedValueOnce(new Error('disk gone'))
-        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(resolved(null))
       renderBanner(makeValue({ snapshot: corruptSnapshot(withCopy), resolveCorrupt }))
 
       await user.click(screen.getByRole('button', { name: 'Start fresh' }))
@@ -470,8 +472,8 @@ describe('DataSafetyBanner', () => {
       renderBanner(
         makeValue({
           snapshot: {
-            failed: [{ path: 'a.json', kind: 'other' }],
-            corrupt: [withCopy, { path: 'profile.json', copyPath: null, hasBackup: false }],
+            failed: [failedWrite('a.json', 'other')],
+            corrupt: [corruptFile(withCopy), corruptFile({ path: 'profile.json', copyPath: null, hasBackup: false })],
             stale: [],
             permissionLost: false,
             backupsHealthy: true,
@@ -486,7 +488,7 @@ describe('DataSafetyBanner', () => {
     it('shows one corrupt file at a time and reveals the next after resolving', async () => {
       const user = userEvent.setup()
       const other = { path: 'profile.json', copyPath: 'profile.json.corrupt-x', hasBackup: false }
-      const resolveCorrupt = vi.fn(async () => null)
+      const resolveCorrupt = vi.fn(async () => resolved(null))
       const value = makeValue({ snapshot: corruptSnapshot(withCopy, other), resolveCorrupt })
       const { update } = renderBanner(value)
       expect(screen.getByRole('alert')).toHaveTextContent("Couldn't read accounts.json.")
@@ -508,7 +510,7 @@ describe('DataSafetyBanner', () => {
   describe('external change', () => {
     const staleSnapshot = (...files: { path: string; deleted?: boolean }[]): SafetySnapshot => ({
       ...EMPTY_SAFETY_SNAPSHOT,
-      stale: files.map(({ path, deleted = false }) => ({ path, deleted })),
+      stale: files.map(({ path, deleted = false }) => ({ file: ref(path), deleted })),
     })
     const region = () => screen.getByRole('region', { name: 'Data safety' })
     const banner = () =>
@@ -565,8 +567,8 @@ describe('DataSafetyBanner', () => {
         makeValue({
           snapshot: {
             ...failedSnapshot('a.json'),
-            corrupt: [{ path: 'accounts.json', copyPath: null, hasBackup: false }],
-            stale: [{ path: 'profile.json', deleted: false }],
+            corrupt: [corruptFile({ path: 'accounts.json', copyPath: null, hasBackup: false })],
+            stale: [{ file: ref('profile.json'), deleted: false }],
           },
         }),
       )
@@ -579,7 +581,7 @@ describe('DataSafetyBanner', () => {
         makeValue({
           snapshot: {
             ...staleSnapshot({ path: 'profile.json' }),
-            corrupt: [{ path: 'accounts.json', copyPath: null, hasBackup: false }],
+            corrupt: [corruptFile({ path: 'accounts.json', copyPath: null, hasBackup: false })],
           },
         }),
       )

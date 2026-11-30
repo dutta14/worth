@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   balancesFile,
   corruptCopyPath,
+  fileOwner,
   PATHS,
   taxDocumentFile,
   taxFilesDir,
@@ -25,5 +26,31 @@ describe('vault paths', () => {
   it('keeps the fixed files where the vault format puts them', () => {
     expect(PATHS.profile).toBe('profile.json')
     expect(PATHS.budgetTargets).toBe('budget/targets.json')
+  })
+
+  describe('fileOwner', () => {
+    it.each([
+      ['profile.json', { module: 'profile' }],
+      ['accounts.json', { module: 'accounts' }],
+      ['goals.json', { module: 'goals' }],
+      ['balances/2026.csv', { module: 'balances' }],
+      ['transactions/2026/2026-03.csv', { module: 'transactions', scope: '2026-03' }],
+      ['taxes/2025.json', { module: 'taxes', scope: '2025' }],
+      ['taxes/2025/files/w2.pdf', { module: 'taxes', scope: '2025' }],
+      [PATHS.budgetCategories, { module: 'budget', scope: 'categories' }],
+      [PATHS.budgetTargets, { module: 'budget', scope: 'targets' }],
+      [PATHS.savingsOverrides, { module: 'tools', scope: 'savingsOverrides' }],
+    ])('maps %s to its module and scope', (path, owner) => {
+      expect(fileOwner(path)).toEqual(owner)
+    })
+
+    it.each([
+      'manifest.json',
+      '_backups/accounts/20260101T000000000Z.json',
+      'accounts.json.corrupt-20260101',
+      'notes.txt',
+    ])('leaves %s to no module', path => {
+      expect(fileOwner(path)).toBeNull()
+    })
   })
 })

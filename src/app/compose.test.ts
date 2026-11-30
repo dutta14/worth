@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { MODULE_NAMES } from '../api'
+import { EMPTY_SAFETY_SNAPSHOT, MODULE_NAMES } from '../api'
 import { systemClock } from '../platform/clock'
 import { createIdGenerator } from '../platform/idGenerator'
 import { createPreferenceStore } from '../platform/preferenceStore'
@@ -23,11 +23,19 @@ describe('compose', () => {
     expect(typeof api.subscribe).toBe('function')
   })
 
-  it('answers an unmigrated call with an Internal error instead of throwing', async () => {
-    const api = build()
-    await expect(api.backups.list()).resolves.toEqual({
+  it('reports a vault without the safety net as healthy and empty, and refuses refs it never handed out', async () => {
+    const { backups, health } = build()
+    expect(health.snapshot()).toBe(EMPTY_SAFETY_SNAPSHOT)
+    expect(health.hasUnsavedWork()).toBe(false)
+    await expect(backups.list()).resolves.toEqual({ ok: true, value: [] })
+    const forged = { label: 'accounts.json', key: 'accounts.json' }
+    await expect(health.resolveCorrupt(forged, 'start-fresh')).resolves.toMatchObject({
       ok: false,
-      error: { code: 'Internal', message: 'module not migrated yet', module: undefined },
+      error: { code: 'NotFound' },
+    })
+    await expect(health.resolveExternal(forged, 'reload')).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'NotFound' },
     })
   })
 
