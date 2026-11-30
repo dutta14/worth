@@ -1,4 +1,4 @@
-import { FC, ReactElement, ReactNode } from 'react'
+import { FC, ReactElement, ReactNode, useMemo } from 'react'
 import {
   render as rtlRender,
   renderHook as rtlRenderHook,
@@ -6,7 +6,8 @@ import {
   type RenderOptions,
 } from '@testing-library/react'
 import type { DomainApi } from '../api'
-import { DomainApiProvider } from '../app/ApiContext'
+import type { BudgetApi } from '../api/modules/budget'
+import { DomainApiProvider, useApi } from '../app/ApiContext'
 import { useFileStore } from '../contexts/FileStoreContext'
 
 interface Props {
@@ -29,6 +30,22 @@ export const ApiTestProvider: FC<Props> = ({ children, api }) => {
 }
 
 type Wrapper = RenderOptions['wrapper']
+
+const BudgetOverlay: FC<{ budget: Partial<BudgetApi>; children: ReactNode }> = ({ budget, children }) => {
+  const real = useApi()
+  const { fileStore } = useFileStore()
+  const api = useMemo(() => ({ ...real, budget: { ...real.budget, ...budget } }) as DomainApi, [real, budget])
+  return (
+    <DomainApiProvider fileStore={fileStore} api={api}>
+      {children}
+    </DomainApiProvider>
+  )
+}
+
+/** A wrapper that answers the given budget methods itself and leaves the rest of the composed API alone. */
+export const budgetWrapper =
+  (budget: Partial<BudgetApi>): FC<{ children: ReactNode }> =>
+  ({ children }) => <BudgetOverlay budget={budget}>{children}</BudgetOverlay>
 
 const withApi = (inner?: Wrapper): FC<{ children: ReactNode }> => {
   const Inner = inner as FC<{ children: ReactNode }> | undefined

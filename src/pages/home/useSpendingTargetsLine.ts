@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { FileStore } from '../../utils/fileStoreTypes'
+import { useApi } from '../../app/ApiContext'
 import type { BudgetStore } from '../budget/types'
 import { parseCSV } from '../budget/utils/csvParser'
 import type { BudgetTargetsFile } from '../budget/utils/budgetTargets'
-import { loadBudgetTargets } from '../budget/utils/budgetTargetsStorage'
 import { buildSpendingTargetsLine, currentMonthKey } from './spendingTargetsLine'
 import type { SpendingTargetsLine } from './spendingTargetsLine'
 
@@ -11,14 +10,16 @@ import type { SpendingTargetsLine } from './spendingTargetsLine'
  * Loads budget/targets.json once (Home has no subscription either) and derives the line for the newest
  * month with data. An unreadable file or any failure yields no line.
  */
-export function useSpendingTargetsLine(fileStore: FileStore, store: BudgetStore | null): SpendingTargetsLine | null {
+export function useSpendingTargetsLine(store: BudgetStore | null): SpendingTargetsLine | null {
+  const api = useApi()
   const [targets, setTargets] = useState<BudgetTargetsFile | null>(null)
 
   useEffect(() => {
     let active = true
-    loadBudgetTargets(fileStore)
+    api.budget
+      .getTargets()
       .then(result => {
-        if (active) setTargets(result.state === 'ready' ? result.targets : null)
+        if (active) setTargets(result.ok ? result.value.value : null)
       })
       .catch(() => {
         if (active) setTargets(null)
@@ -26,7 +27,7 @@ export function useSpendingTargetsLine(fileStore: FileStore, store: BudgetStore 
     return () => {
       active = false
     }
-  }, [fileStore])
+  }, [api])
 
   return useMemo(() => {
     if (!targets || !store) return null

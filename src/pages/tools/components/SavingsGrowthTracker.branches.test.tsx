@@ -4,8 +4,8 @@ import { render } from '../../../test/apiTestUtils'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import SavingsGrowthTracker from './SavingsGrowthTracker'
-import { loadBudgetStore } from '../../budget/utils/budgetStorage'
 import { parseCSV } from '../../budget/utils/csvParser'
+import type { BudgetStore } from '../../budget/types'
 
 const { mockReadJSON, mockWriteJSON, stableFileStore } = vi.hoisted(() => {
   const r = vi.fn((_p: string, fb: unknown) => Promise.resolve(fb))
@@ -16,7 +16,9 @@ const { mockReadJSON, mockWriteJSON, stableFileStore } = vi.hoisted(() => {
     stableFileStore: {
       readJSON: r,
       writeJSON: w,
-      exists: vi.fn(() => Promise.resolve(false)),
+      exists: vi.fn((_path: string) => Promise.resolve(false)),
+      listFiles: vi.fn((_dir: string) => Promise.resolve([] as string[])),
+      readCSV: vi.fn((_path: string) => Promise.resolve([] as string[][])),
       subscribe: vi.fn(() => () => {}),
     },
   }
@@ -44,11 +46,13 @@ vi.mock('../../../contexts/DataContext', () => ({
 }))
 
 vi.mock('../../budget/utils/budgetStorage', () => ({
-  loadBudgetStore: vi.fn(() => Promise.resolve({ csvs: {}, categoryGroups: [], configs: {}, years: [] })),
   getIncomeGroups: vi.fn((groups: Array<{ type?: string; id?: string }>) =>
     groups.filter(g => g.type === 'income' || g.id === 'income-others'),
   ),
 }))
+
+// The calculations read the budget through the Domain API over the file store, so the staged store is served as files.
+const loadBudgetStore = vi.fn<() => Promise<BudgetStore>>()
 
 vi.mock('../../budget/utils/csvParser', () => ({
   parseCSV: vi.fn(() => []),
@@ -88,9 +92,30 @@ const renderTracker = (initialRoute = '/net-worth/growth') =>
 
 beforeEach(() => {
   vi.clearAllMocks()
-  mockReadJSON.mockImplementation((_p: string, fb: unknown) => Promise.resolve(fb))
+  mockReadJSON.mockImplementation(async (p: string, fb: unknown) => {
+    if (p !== 'budget/categories.json') return fb
+    const store = await loadBudgetStore()
+    return { version: 1, years: store.years, categoryGroups: store.categoryGroups }
+  })
   mockWriteJSON.mockResolvedValue(undefined)
-  vi.mocked(loadBudgetStore).mockResolvedValue({ csvs: {}, categoryGroups: [], configs: {}, years: [] })
+  loadBudgetStore.mockResolvedValue({ csvs: {}, categoryGroups: [], configs: {}, years: [] })
+  const stagedMonth = (path: string): string => path.replace(/^.*\//, '').replace(/\.csv$/, '')
+  stableFileStore.listFiles.mockImplementation(async dir => {
+    const store = await loadBudgetStore()
+    if (dir === 'transactions') return store.years.map(String)
+    const year = /^transactions\/(\d{4})$/.exec(dir)?.[1]
+    return Object.keys(store.csvs)
+      .filter(month => month.startsWith(`${year}-`))
+      .map(month => `${month}.csv`)
+  })
+  stableFileStore.exists.mockImplementation(async path => {
+    const store = await loadBudgetStore()
+    return path.endsWith('.csv') && stagedMonth(path) in store.csvs
+  })
+  stableFileStore.readCSV.mockImplementation(async path => {
+    const store = await loadBudgetStore()
+    return [[store.csvs[stagedMonth(path)].csv]]
+  })
   vi.mocked(parseCSV).mockReturnValue([])
   mockUseData.mockReturnValue({
     accounts: [baseAccount],

@@ -1,9 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { FC } from 'react'
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { screen, fireEvent, waitFor, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import Home from './Home'
+import { budgetWrapper, render } from '../../test/apiTestUtils'
+import { createFakeBudget } from '../../test/fakeBudget'
+import type { BudgetStore } from '../../api/modules/budget'
 
 /* ─── Mock dependencies ─── */
 
@@ -39,10 +42,6 @@ vi.mock('../../contexts/DataContext', () => ({
     ],
     balances: [{ id: 1, accountId: 1, month: '2025-01', balance: 5000 }],
   })),
-}))
-
-vi.mock('../budget/utils/budgetStorage', () => ({
-  loadBudgetStore: vi.fn(() => Promise.resolve({ csvs: {} })),
 }))
 
 vi.mock('../../hooks/useTouchDrag', () => ({
@@ -111,14 +110,17 @@ vi.mock('./SetupProgress', () => ({
 }))
 
 import { useGoals } from '../../contexts/GoalsContext'
-import { loadBudgetStore } from '../budget/utils/budgetStorage'
 import { useTouchDrag } from '../../hooks/useTouchDrag'
 
 const mockedUseGoals = vi.mocked(useGoals)
 const mockedUseTouchDrag = vi.mocked(useTouchDrag)
+// The budget now arrives through the Domain API; this stands in for the whole-store read Home makes.
+const loadBudgetStore = vi.fn<() => Promise<BudgetStore>>()
+const withBudget = { wrapper: budgetWrapper(createFakeBudget({ loadStore: () => loadBudgetStore() })) }
 
 beforeEach(() => {
   vi.clearAllMocks()
+  loadBudgetStore.mockResolvedValue({ csvs: {}, configs: {}, years: [], categoryGroups: [] })
   localStorage.clear()
 })
 
@@ -131,6 +133,7 @@ function renderHome() {
     <MemoryRouter>
       <Home />
     </MemoryRouter>,
+    withBudget,
   )
 }
 

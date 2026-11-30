@@ -4,6 +4,13 @@
  */
 
 import type { BudgetTargetsFile, GroupTargetRecord, TargetEntry } from '../../../api/modules/budget'
+import {
+  MAX_TARGET,
+  TARGETS_FILE_VERSION,
+  emptyTargetsFile,
+  normalizeTargetsFile,
+  toCents,
+} from '../../../app/budgetRules'
 
 export type { BudgetTargetsFile, GroupTargetRecord, TargetEntry }
 export type MonthKey = string // 'YYYY-MM'
@@ -25,10 +32,9 @@ export type ParsedTarget =
   | { ok: true; value: number | null } // null = clear
   | { ok: false; reason: 'invalid' | 'negative' | 'too-large' }
 
-export const TARGETS_FILE_VERSION = 1
-export const MAX_TARGET = 9_999_999.99
+// The file's validation rules live in the Domain; the calculations below use them through the composition root.
+export { TARGETS_FILE_VERSION, MAX_TARGET, emptyTargetsFile, normalizeTargetsFile }
 
-const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])$/
 const AMOUNT_INPUT = /^\$?(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?$/
 
 const dollarFormat = new Intl.NumberFormat('en-US', {
@@ -39,16 +45,10 @@ const dollarFormat = new Intl.NumberFormat('en-US', {
 
 export const formatTargetAmount = (dollars: number): string => dollarFormat.format(dollars)
 
-const toCents = (dollars: number): number => Math.round(dollars * 100) || 0
-
 // Whole dollars from integer cents, half away from zero. Never returns -0.
 const centsToDollars = (cents: number): number => {
   const abs = Math.floor((Math.abs(cents) + 50) / 100)
   return cents < 0 && abs > 0 ? -abs : abs
-}
-
-export function emptyTargetsFile(): BudgetTargetsFile {
-  return { version: TARGETS_FILE_VERSION, groups: {} }
 }
 
 export function parseTargetInput(raw: string): ParsedTarget {
@@ -65,55 +65,6 @@ export function parseTargetInput(raw: string): ParsedTarget {
   const value = Number(match[1].replace(/,/g, '') + (match[2] ?? ''))
   if (value > MAX_TARGET) return { ok: false, reason: 'too-large' }
   return { ok: true, value }
-}
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-
-// Entries are unique per `from`, so two keys are never equal.
-const compareFrom = (a: TargetEntry, b: TargetEntry): number => {
-  if (a.from === null) return -1
-  if (b.from === null) return 1
-  return a.from < b.from ? -1 : 1
-}
-
-const normalizeEntry = (raw: unknown): TargetEntry | null => {
-  if (!isRecord(raw)) return null
-  const { from, monthly } = raw
-  if (from !== null && !(typeof from === 'string' && MONTH_KEY.test(from))) return null
-  if (monthly === null) return { from, monthly: null }
-  if (typeof monthly !== 'number' || !Number.isFinite(monthly) || monthly < 0 || monthly > MAX_TARGET) return null
-  return { from, monthly: toCents(monthly) / 100 }
-}
-
-const normalizeRecord = (raw: unknown): GroupTargetRecord | null => {
-  if (!isRecord(raw) || !Array.isArray(raw.history)) return null
-  const byFrom = new Map<MonthKey | null, TargetEntry>()
-  for (const item of raw.history) {
-    const entry = normalizeEntry(item)
-    if (entry) byFrom.set(entry.from, entry) // duplicate `from`: last wins
-  }
-  if (byFrom.size === 0) return null
-  const history = [...byFrom.values()].sort(compareFrom)
-  return typeof raw.label === 'string' ? { label: raw.label, history } : { history }
-}
-
-/**
- * Validates a parsed targets file. Returns null when the file must be treated as unreadable
- * (not an object, no `groups` object, or a version this build does not know). Individual bad
- * entries and groups are dropped rather than failing the whole file.
- */
-export function normalizeTargetsFile(raw: unknown): BudgetTargetsFile | null {
-  if (!isRecord(raw)) return null
-  if (raw.version !== undefined && raw.version !== TARGETS_FILE_VERSION) return null
-  if (!isRecord(raw.groups)) return null
-
-  const groups: [string, GroupTargetRecord][] = []
-  for (const [id, rawRecord] of Object.entries(raw.groups)) {
-    const record = normalizeRecord(rawRecord)
-    if (record) groups.push([id, record])
-  }
-  return { version: TARGETS_FILE_VERSION, groups: Object.fromEntries(groups) }
 }
 
 export function monthlyTargetFor(rec: GroupTargetRecord | undefined, month: MonthKey): number | null {

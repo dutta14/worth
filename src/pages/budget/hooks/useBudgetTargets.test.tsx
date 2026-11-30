@@ -1,13 +1,13 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { FileStoreContext } from '../../../contexts/FileStoreContext'
-import type { FileStoreContextValue } from '../../../contexts/FileStoreContext'
+import { FileStoreTestProvider } from '../../../test/fileStoreTestUtils'
 import { MemoryFileStore } from '../../../utils/memoryFileStore'
 import type { CategoryGroup } from '../types'
 import type { BudgetTargetsFile } from '../utils/budgetTargets'
-import { TARGETS_PATH } from '../utils/budgetTargetsStorage'
 import { SAVE_ERROR_MESSAGE, currentMonthKey, useBudgetTargets } from './useBudgetTargets'
+
+const TARGETS_PATH = 'budget/targets.json'
 
 const GROUPS: CategoryGroup[] = [
   { id: 'dining', name: 'Dining', categories: ['Restaurants'] },
@@ -23,9 +23,7 @@ const SAVED: BudgetTargetsFile = {
 let store: MemoryFileStore
 
 const wrapper = ({ children }: { children: ReactNode }) => (
-  <FileStoreContext.Provider value={{ fileStore: store, isReady: true } as unknown as FileStoreContextValue}>
-    {children}
-  </FileStoreContext.Provider>
+  <FileStoreTestProvider store={store}>{children}</FileStoreTestProvider>
 )
 
 interface HookProps {
@@ -505,7 +503,8 @@ describe('useBudgetTargets', () => {
         await result.current.setTarget('dining', 'Dining', 500)
       })
 
-      expect(exists).toHaveBeenCalledTimes(1) // the pre-write safety check only
+      // The pre-write safety check, once in the Domain and once in the repository; no reload follows the save.
+      expect(exists).toHaveBeenCalledTimes(2)
       expect(result.current.targets.groups.dining).toBeDefined()
     })
   })

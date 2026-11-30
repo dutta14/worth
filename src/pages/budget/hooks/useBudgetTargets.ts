@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useFileStore } from '../../../contexts/FileStoreContext'
+import { useApi } from '../../../app/ApiContext'
 import type { CategoryGroup } from '../types'
 import { buildMonthKey } from '../utils/csvParser'
 import {
@@ -10,7 +10,6 @@ import {
   setGroupTarget,
 } from '../utils/budgetTargets'
 import type { BudgetTargetsFile, GroupTargetRecord } from '../utils/budgetTargets'
-import { TARGETS_PATH, loadBudgetTargets, saveBudgetTargets } from '../utils/budgetTargetsStorage'
 
 export type BudgetTargetsStatus = 'loading' | 'ready' | 'unreadable'
 
@@ -61,7 +60,7 @@ function changedLabels(from: BudgetTargetsFile, to: BudgetTargetsFile): string[]
 }
 
 export function useBudgetTargets({ groups, groupsLoaded }: UseBudgetTargetsOptions): UseBudgetTargetsResult {
-  const { fileStore } = useFileStore()
+  const api = useApi()
   const [state, setState] = useState<LoadedState>({ status: 'loading', targets: EMPTY_TARGETS })
   const [announcement, setAnnouncement] = useState<Announcement>({ text: '', id: 0 })
   const stateRef = useRef(state)
@@ -97,22 +96,33 @@ export function useBudgetTargets({ groups, groupsLoaded }: UseBudgetTargetsOptio
     // A local save announces itself on this path; its own optimistic state is the truth meanwhile.
     const refresh = () => {
       if (savingRef.current > 0) return
-      void loadBudgetTargets(fileStore).then(result => {
-        if (cancelled || savingRef.current > 0) return
-        commitConfirmed(
-          result.state === 'ready'
-            ? { status: 'ready', targets: result.targets }
-            : { status: 'unreadable', targets: emptyTargetsFile() },
-        )
-      })
+      void api.budget
+        .getTargets()
+        .then(result => {
+          if (cancelled || savingRef.current > 0) return
+          commitConfirmed(
+            result.ok
+              ? { status: 'ready', targets: result.value.value }
+              : { status: 'unreadable', targets: emptyTargetsFile() },
+          )
+        })
+        .catch(() => {
+          if (cancelled || savingRef.current > 0) return
+          commitConfirmed({ status: 'unreadable', targets: emptyTargetsFile() })
+        })
     }
     refresh()
-    const unsubscribe = fileStore.subscribe(TARGETS_PATH, refresh)
+    const unsubscribe = api.subscribe(
+      event => {
+        if (event.scope === 'targets') refresh()
+      },
+      { modules: ['budget'] },
+    )
     return () => {
       cancelled = true
       unsubscribe()
     }
-  }, [fileStore, commitConfirmed])
+  }, [api, commitConfirmed])
 
   const setTarget = useCallback(
     async (groupId: string, label: string, value: number | null): Promise<{ ok: boolean }> => {
@@ -133,12 +143,13 @@ export function useBudgetTargets({ groups, groupsLoaded }: UseBudgetTargetsOptio
       commit(next)
       savingRef.current += 1
       try {
-        const saved = await saveBudgetTargets(fileStore, next.targets)
-        if (!saved.ok) {
+        const saved = await api.budget.saveTargets(next.targets)
+        if (!saved.ok && saved.error.code === 'Corrupt') {
           commitConfirmed({ status: 'unreadable', targets: emptyTargetsFile() })
           announce(SAVE_ERROR_MESSAGE)
           return { ok: false }
         }
+        if (!saved.ok) throw new Error(saved.error.message)
         confirmedRef.current = next
         announce(
           value === null ? `${label} target cleared.` : `${label} target set to ${formatTargetAmount(value)} a month.`,
@@ -158,7 +169,7 @@ export function useBudgetTargets({ groups, groupsLoaded }: UseBudgetTargetsOptio
         savingRef.current -= 1
       }
     },
-    [fileStore, commit, commitConfirmed, announce],
+    [api, commit, commitConfirmed, announce],
   )
 
   const targets = useMemo(

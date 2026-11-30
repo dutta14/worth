@@ -1,15 +1,14 @@
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react'
 import { BudgetStore, Transaction, CategoryGroup, BudgetViewMode, BudgetConfigData, SpreadsheetMode } from '../types'
 import {
-  loadBudgetStoreStrict,
-  saveBudgetStore,
   createYear,
   getGlobalCategoryGroups,
   getExpenseGroups,
   getIncomeGroups,
   updateGlobalCategoryGroups,
-  saveBudgetSummary,
 } from '../utils/budgetStorage'
+import { EMPTY_STORE } from '../../../app/budgetRules'
+import { useApi } from '../../../app/ApiContext'
 import { parseCSV, buildMonthKey, parseCSVLine, getValidLineIndices } from '../utils/csvParser'
 import {
   OTHERS_GROUP_ID,
@@ -42,11 +41,13 @@ const updateMergedGroups = (groups: CategoryGroup[], sourceSet: Set<string>, tar
   })
 }
 
-const EMPTY_STORE: BudgetStore = { csvs: {}, configs: {}, years: [], categoryGroups: [] }
+// What shows until the first read answers: no groups yet, so nothing is classified.
+const INITIAL_STORE: BudgetStore = { ...EMPTY_STORE, categoryGroups: [] }
 
 export function useBudget() {
   const { fileStore } = useFileStore()
-  const [store, setStore] = useState<BudgetStore>(EMPTY_STORE)
+  const api = useApi()
+  const [store, setStore] = useState<BudgetStore>(INITIAL_STORE)
   const [loaded, setLoaded] = useState(false)
   // The import wizard must not write over month files that could not be read.
   const [readFailed, setReadFailed] = useState(false)
@@ -59,31 +60,39 @@ export function useBudget() {
 
   useEffect(() => {
     let cancelled = false
+    const failed = (message: string) => {
+      console.error(message)
+      if (cancelled) return
+      readFailedRef.current = true
+      setReadFailed(true)
+    }
     const refresh = () => {
-      loadBudgetStoreStrict(fileStore)
-        .then(next => {
-          if (!cancelled) {
-            readFailedRef.current = false
-            setReadFailed(false)
-            storeRef.current = next
-            setStore(next)
-            setLoaded(true)
-          }
-        })
-        .catch(error => {
-          console.error(error)
+      api.budget
+        .getStore()
+        .then(result => {
           if (cancelled) return
-          readFailedRef.current = true
-          setReadFailed(true)
+          if (!result.ok) return failed(result.error.message)
+          readFailedRef.current = false
+          setReadFailed(false)
+          storeRef.current = result.value.value
+          setStore(result.value.value)
+          setLoaded(true)
         })
+        .catch(error => failed(String(error)))
     }
     refresh()
-    const unsubscribe = fileStore.subscribe('budget/categories.json', refresh)
+    // Own saves announce too, as the file did: the store is re-read after every write of the category config.
+    const unsubscribe = api.subscribe(
+      event => {
+        if (event.scope === 'categories') refresh()
+      },
+      { modules: ['budget'] },
+    )
     return () => {
       cancelled = true
       unsubscribe()
     }
-  }, [fileStore, reloadTick])
+  }, [api, reloadTick])
 
   const reload = useCallback(() => setReloadTick(tick => tick + 1), [])
 
@@ -93,9 +102,14 @@ export function useBudget() {
       if (readFailedRef.current) return
       storeRef.current = next
       setStore(next)
-      saveBudgetStore(fileStore, next).catch(console.error)
+      api.budget
+        .saveStore(next)
+        .then(result => {
+          if (!result.ok) console.error(result.error.message)
+        })
+        .catch(console.error)
     },
-    [fileStore],
+    [api],
   )
 
   useEffect(() => {
@@ -528,18 +542,28 @@ export function useBudget() {
     return keys
   }, [store.csvs, selectedYear])
 
-  // Persist summary so other pages (Goals, FI Calculator) can read without this hook
+  /*
+   * The summary cache (budget/summary-cache.json) is derived, never the source of truth. It is rewritten on every
+   * identity change of `summary` or `monthsWithData`, so on mount (before the store is loaded, from an empty store
+   * that gives zeros) and after each load or edit, and only for the selected year. Nothing recomputes it while this
+   * hook is not mounted, so after CSV edits made elsewhere it is stale until the Budget page is opened again.
+   */
   useEffect(() => {
     const annualSavings =
       monthsWithData.size > 0 ? (summary.totalIncome - summary.totalExpense) * (12 / monthsWithData.size) : 0
-    saveBudgetSummary(fileStore, {
-      annualSavings,
-      saveRate: summary.saveRate,
-      monthsOfData: monthsWithData.size,
-      totalIncome: summary.totalIncome,
-      totalExpense: summary.totalExpense,
-    }).catch(console.error)
-  }, [summary, monthsWithData, fileStore])
+    api.budget
+      .saveSummary({
+        annualSavings,
+        saveRate: summary.saveRate,
+        monthsOfData: monthsWithData.size,
+        totalIncome: summary.totalIncome,
+        totalExpense: summary.totalExpense,
+      })
+      .then(result => {
+        if (!result.ok) console.error(result.error.message)
+      })
+      .catch(console.error)
+  }, [summary, monthsWithData, api])
 
   const years = store.years
 

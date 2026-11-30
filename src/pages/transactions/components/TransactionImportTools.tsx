@@ -1,8 +1,9 @@
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useApi } from '../../../app/ApiContext'
+import { EMPTY_STORE } from '../../../app/budgetRules'
 import { useFileStore } from '../../../contexts/FileStoreContext'
 import type { BudgetStore } from '../../budget/types'
-import { loadBudgetStoreStrict } from '../../budget/utils/budgetStorage'
 import ApplyRulesDialog from '../../budget/import/components/ApplyRulesDialog'
 import CreateRuleDialog, { type CreateRuleOutcome } from '../../budget/import/components/CreateRuleDialog'
 import RulesDialog from '../../budget/import/components/RulesDialog'
@@ -39,7 +40,7 @@ interface TransactionImportToolsProps {
   onInvalidate: () => void
 }
 
-const EMPTY_STORE: BudgetStore = { csvs: {}, configs: {}, years: [], categoryGroups: [] }
+const INITIAL_STORE: BudgetStore = { ...EMPTY_STORE, categoryGroups: [] }
 
 type Panel = 'rules' | 'apply' | null
 
@@ -54,7 +55,8 @@ const TransactionImportTools: FC<TransactionImportToolsProps> = ({
   onInvalidate,
 }) => {
   const { fileStore } = useFileStore()
-  const [store, setStore] = useState<BudgetStore>(EMPTY_STORE)
+  const api = useApi()
+  const [store, setStore] = useState<BudgetStore>(INITIAL_STORE)
   const [loaded, setLoaded] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
   const [reloadTick, setReloadTick] = useState(0)
@@ -72,8 +74,11 @@ const TransactionImportTools: FC<TransactionImportToolsProps> = ({
     let cancelled = false
     const refresh = () => {
       // Strict: an unreadable folder must not look like an empty one, or an import would write over real months.
-      loadBudgetStoreStrict(fileStore)
-        .then(next => {
+      api.budget
+        .getStore()
+        .then(result => {
+          if (!result.ok) throw new Error(result.error.message)
+          const next = result.value.value
           if (cancelled) return
           storeRef.current = next
           setStore(next)
@@ -88,6 +93,7 @@ const TransactionImportTools: FC<TransactionImportToolsProps> = ({
         })
     }
     refresh()
+    // TODO(M6.C): moves to api.subscribe with the import flow; until then the file and the window say a write happened.
     const unsubscribe = fileStore.subscribe('budget/categories.json', refresh)
     window.addEventListener('budget-changed', refresh)
     return () => {
@@ -95,7 +101,7 @@ const TransactionImportTools: FC<TransactionImportToolsProps> = ({
       unsubscribe()
       window.removeEventListener('budget-changed', refresh)
     }
-  }, [fileStore, reloadTick])
+  }, [api, fileStore, reloadTick])
 
   useEffect(() => {
     if (!menuOpen) return

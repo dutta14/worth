@@ -16,9 +16,9 @@ describe('watchLegacyBudgetChanged', () => {
     window.dispatchEvent(new Event('budget-changed'))
     stop()
 
-    expect(events.map(e => [e.module, e.cause])).toEqual([
-      ['budget', 'local'],
-      ['transactions', 'local'],
+    expect(events.map(e => [e.module, e.scope, e.cause])).toEqual([
+      ['budget', 'categories', 'local'],
+      ['transactions', undefined, 'local'],
     ])
     expect(events.every(e => e.revision.startsWith('legacy-'))).toBe(true)
   })
@@ -27,6 +27,16 @@ describe('watchLegacyBudgetChanged', () => {
     const emit = vi.fn()
     watchLegacyBudgetChanged(emit)()
     window.dispatchEvent(new Event('budget-changed'))
+    expect(emit).not.toHaveBeenCalled()
+  })
+
+  it('ignores the budget-changed events the API announced itself', () => {
+    const emit = vi.fn()
+    const stop = watchLegacyBudgetChanged(emit)
+
+    window.dispatchEvent(new CustomEvent('budget-changed', { detail: { origin: 'api' } }))
+    stop()
+
     expect(emit).not.toHaveBeenCalled()
   })
 })
@@ -84,7 +94,35 @@ describe('announceToLegacyBudget', () => {
 
     expect(heard).not.toHaveBeenCalled()
   })
+
+  it('dispatches budget-changed tagged as API-origin for a local change of the category config', () => {
+    const feed = new InMemoryChangeFeed()
+    const heard = vi.fn()
+    window.addEventListener('budget-changed', heard)
+    const stop = announceToLegacyBudget(feed)
+
+    feed.emit({ module: 'budget', scope: 'categories', cause: 'local', revision: 'abc' })
+    stop()
+    window.removeEventListener('budget-changed', heard)
+
+    expect(heard).toHaveBeenCalledTimes(1)
+    expect((heard.mock.calls[0][0] as CustomEvent).detail).toEqual({ origin: 'api' })
+  })
+
+  it.each(['targets', 'summary', undefined])('does not dispatch for a budget change of scope %s', scope => {
+    const feed = new InMemoryChangeFeed()
+    const heard = vi.fn()
+    window.addEventListener('budget-changed', heard)
+    const stop = announceToLegacyBudget(feed)
+
+    feed.emit({ module: 'budget', scope, cause: 'local', revision: 'abc' })
+    stop()
+    window.removeEventListener('budget-changed', heard)
+
+    expect(heard).not.toHaveBeenCalled()
+  })
 })
+
 describe('watchLegacyDataChanged', () => {
   afterEach(() => vi.restoreAllMocks())
 

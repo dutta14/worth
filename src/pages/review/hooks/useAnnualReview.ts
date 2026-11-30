@@ -6,7 +6,6 @@ import { useFileStore } from '../../../contexts/FileStoreContext'
 import { useGoals } from '../../../contexts/GoalsContext'
 import { useGrowthSettings } from '../../../hooks/useGrowthSettings'
 import type { CategoryGroup, MonthCSV } from '../../budget/types'
-import { loadBudgetStoreStrict } from '../../budget/utils/budgetStorage'
 import type { AnnualReview, ManualYearLog } from '../types'
 import { getAvailableYears } from '../utils/availableYears'
 import { monthKeysOnly, parseReviewMonths } from '../utils/reviewSource'
@@ -27,6 +26,13 @@ interface ReviewSource {
   csvs: Record<string, MonthCSV>
   categoryGroups: CategoryGroup[]
   manual: Record<number, ManualYearLog>
+}
+
+/** A budget that cannot be read fails the whole review: an unreadable folder is not an empty one. */
+const loadBudget = async (api: DomainApi) => {
+  const result = await api.budget.getStore()
+  if (!result.ok) throw new Error(result.error.message)
+  return result.value.value
 }
 
 /** A manual log that cannot be read fails the whole review, as before. */
@@ -60,7 +66,7 @@ export function useAnnualReview(year: number | null): UseAnnualReviewResult {
     let cancelled = false
     const load = () => {
       const id = ++latestLoad.current
-      Promise.all([loadBudgetStoreStrict(fileStore), loadManualLog(api)])
+      Promise.all([loadBudget(api), loadManualLog(api)])
         .then(([store, manual]) => {
           if (cancelled || id !== latestLoad.current) return
           setSource({ csvs: store.csvs, categoryGroups: store.categoryGroups ?? [], manual })
@@ -74,6 +80,7 @@ export function useAnnualReview(year: number | null): UseAnnualReviewResult {
     }
 
     load()
+    // TODO(M6.D): the review moves to api.budget with its own subscription; until then it listens to the file and the window.
     const unsubscribe = fileStore.subscribe('budget/categories.json', load)
     const unsubscribeTools = api.subscribe(load, { modules: ['tools'] })
     for (const name of RELOAD_EVENTS) window.addEventListener(name, load)

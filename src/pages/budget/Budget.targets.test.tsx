@@ -4,10 +4,10 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import Budget from './Budget'
 import type { BudgetViewMode, CategoryGroup, SpreadsheetMode } from './types'
-import { FileStoreContext } from '../../contexts/FileStoreContext'
-import type { FileStoreContextValue } from '../../contexts/FileStoreContext'
 import { MemoryFileStore } from '../../utils/memoryFileStore'
-import { TARGETS_PATH } from './utils/budgetTargetsStorage'
+import { FileStoreTestProvider } from '../../test/fileStoreTestUtils'
+
+const TARGETS_PATH = 'budget/targets.json'
 
 const diningGroups: CategoryGroup[] = [
   { id: 'dining', name: 'Dining', categories: ['Restaurants'] },
@@ -62,11 +62,11 @@ let store: MemoryFileStore
 
 const renderBudget = () =>
   render(
-    <FileStoreContext.Provider value={{ fileStore: store, isReady: true } as unknown as FileStoreContextValue}>
+    <FileStoreTestProvider store={store}>
       <MemoryRouter initialEntries={['/budget/spreadsheet']}>
         <Budget />
       </MemoryRouter>
-    </FileStoreContext.Provider>,
+    </FileStoreTestProvider>,
   )
 
 const headers = () => screen.getAllByRole('columnheader').map(h => h.textContent)

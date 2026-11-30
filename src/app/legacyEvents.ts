@@ -27,31 +27,39 @@ export const watchLegacyDataChanged = (emit: (event: ChangeEvent) => void): (() 
 }
 
 /*
- * TODO(M6.B): delete. The budget screens, the import tools and the annual review still announce their own writes by
- * dispatching the window event 'budget-changed', and listen for it, instead of going through the Domain API. Until the
- * budget moves behind api.budget, the transactions module (read through the API since M6.A) needs both directions:
+ * TODO(M6.D): delete. The import tools (TODO(M6.C)) and the annual review (TODO(M6.D)) still announce their own writes
+ * by dispatching the window event 'budget-changed', and listen for it, instead of going through the Domain API.
+ * Until they move behind api.budget, the budget and transactions modules need both directions:
  *  - what the old code writes reaches api.subscribe as a change of budget and transactions (watchLegacyBudgetChanged,
  *    plus the config file, which the Transactions page has always watched, in watchLegacyBudgetConfig);
  *  - what the API writes reaches the old listeners as the same window event (announceToLegacyBudget).
  * Revisions that start with 'legacy-' came from the old code, which is how the second direction avoids echoing them.
+ * Events the API itself announces for the config carry detail.origin 'api' so the first direction skips them.
  * Only this composition-root file touches the window; Domain and Data code never do.
  */
 export const LEGACY_BUDGET_CHANGED = 'budget-changed'
 
 const LEGACY_REVISION = 'legacy-'
+const API_ORIGIN = 'api'
 
 /** Modules whose data the old budget code writes: the budget files and the transactions. */
 export const LEGACY_BUDGET_MODULES: readonly ModuleName[] = ['budget', 'transactions']
 
+// The old code never said what it had written, so for the budget it counts as a change of the category config, which
+// is what makes the Budget page re-read the whole store.
 const emitLegacyBudget = (emit: (event: ChangeEvent) => void, cause: ChangeCause, revision: string): void => {
-  for (const module of LEGACY_BUDGET_MODULES) emit({ module, cause, revision })
+  emit({ module: 'budget', scope: 'categories', cause, revision })
+  emit({ module: 'transactions', cause, revision })
 }
 
 /** Starts forwarding the window event 'budget-changed' to `emit`; returns the stop function. */
 export const watchLegacyBudgetChanged = (emit: (event: ChangeEvent) => void): (() => void) => {
   if (typeof window === 'undefined') return () => {}
   let count = 0
-  const forward = (): void => emitLegacyBudget(emit, 'local', `${LEGACY_REVISION}budget-${++count}`)
+  const forward = (event: Event): void => {
+    if ((event as CustomEvent<{ origin?: string } | null>).detail?.origin === API_ORIGIN) return
+    emitLegacyBudget(emit, 'local', `${LEGACY_REVISION}budget-${++count}`)
+  }
   window.addEventListener(LEGACY_BUDGET_CHANGED, forward)
   return () => window.removeEventListener(LEGACY_BUDGET_CHANGED, forward)
 }
@@ -70,13 +78,17 @@ export const watchLegacyBudgetConfig = (
 }
 
 /**
- * Dispatches 'budget-changed' for every transactions change the API itself made, so the screens that still listen
- * for it reload. Permanent for the life of the feed: those screens listen without ever subscribing to the API.
+ * Dispatches 'budget-changed' for every transactions change and every category config change the API itself made, so
+ * the screens that still listen for it reload. Permanent for the life of the feed: those screens listen without ever
+ * subscribing to the API.
  */
 export const announceToLegacyBudget = (feed: ChangeFeed): (() => void) =>
   feed.subscribe(event => {
     if (typeof window === 'undefined') return
-    if (event.module !== 'transactions' || event.cause !== 'local') return
-    if (event.revision.startsWith(LEGACY_REVISION)) return
-    window.dispatchEvent(new Event(LEGACY_BUDGET_CHANGED))
+    if (event.cause !== 'local' || event.revision.startsWith(LEGACY_REVISION)) return
+    if (event.module === 'transactions') {
+      window.dispatchEvent(new Event(LEGACY_BUDGET_CHANGED))
+    } else if (event.module === 'budget' && event.scope === 'categories') {
+      window.dispatchEvent(new CustomEvent(LEGACY_BUDGET_CHANGED, { detail: { origin: API_ORIGIN } }))
+    }
   })

@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { screen, fireEvent, within, act } from '@testing-library/react'
-import { render } from '../../../test/apiTestUtils'
+import { budgetWrapper, render as renderWithApi } from '../../../test/apiTestUtils'
+import { createFakeBudget } from '../../../test/fakeBudget'
+import type { BudgetStore, BudgetSummary } from '../../../api/modules/budget'
 import { FinancialGoal } from '../../../types'
 import GoalDetailedCard from './GoalDetailedCard'
 
@@ -35,11 +37,6 @@ vi.mock('../../../contexts/FileStoreContext', () => ({
     enterDemo: vi.fn(),
     exitDemo: vi.fn(),
   })),
-}))
-
-vi.mock('../../budget/utils/budgetStorage', () => ({
-  getBudgetSaveRate: vi.fn(() => Promise.resolve(null)),
-  loadBudgetStore: vi.fn(() => Promise.resolve({ csvs: {}, categoryGroups: [] })),
 }))
 
 vi.mock('../../../components/TermAbbr', () => ({
@@ -119,12 +116,19 @@ vi.mock('../utils/goalCalculations', async () => {
   }
 })
 
-import { getBudgetSaveRate, loadBudgetStore } from '../../budget/utils/budgetStorage'
 import { parseCSV } from '../../budget/utils/csvParser'
 import { getFiTarget, projectFIDate, projectFIDateWithDrawdown } from '../utils/goalCalculations'
 
-const mockedGetSaveRate = vi.mocked(getBudgetSaveRate)
-const mockedLoadBudgetStore = vi.mocked(loadBudgetStore)
+// The budget now arrives through the Domain API; these stand in for the summary and whole-store reads the card makes.
+const mockedGetSaveRate = vi.fn<() => Promise<BudgetSummary | null>>(() => Promise.resolve(null))
+const mockedLoadBudgetStore = vi.fn<() => Promise<BudgetStore>>(() =>
+  Promise.resolve({ csvs: {}, configs: {}, years: [], categoryGroups: [] }),
+)
+const budgetApi = createFakeBudget({
+  loadSummary: () => mockedGetSaveRate(),
+  loadStore: () => mockedLoadBudgetStore(),
+})
+const render = (ui: Parameters<typeof renderWithApi>[0]) => renderWithApi(ui, { wrapper: budgetWrapper(budgetApi) })
 const mockedParseCSV = vi.mocked(parseCSV)
 const mockedProjectFIDate = vi.mocked(projectFIDate)
 const mockedProjectFIDateWithDrawdown = vi.mocked(projectFIDateWithDrawdown)
