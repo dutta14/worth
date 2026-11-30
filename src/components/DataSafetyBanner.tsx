@@ -1,7 +1,7 @@
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSafetyNet } from '../contexts/SafetyNetContext'
-import { deriveIssues, moreIssuesText, stampToDate } from '../utils/safetyNet'
-import type { CorruptAction, ExternalAction, SafetyIssue } from '../utils/safetyNet'
+import { deriveIssues, moreIssuesText, stampToDate } from '../api'
+import type { CorruptAction, ExternalAction, SafetyIssue } from '../api'
 import '../styles/DataSafetyNet.css'
 
 const SAVED_STATUS = 'All changes saved.'
@@ -41,8 +41,8 @@ interface BannerCopy {
 }
 
 const writeFailedCopy = (issue: WriteFailedIssue, retried: boolean): BannerCopy => {
-  const count = issue.paths.length
-  const subject = count === 1 ? issue.paths[0] : `${count} files`
+  const count = issue.files.length
+  const subject = count === 1 ? issue.files[0].label : `${count} files`
   const body = retried
     ? `Still couldn't save ${subject}. Your changes are safe on screen; leaving this tab would lose them.`
     : issue.diskFull
@@ -59,17 +59,17 @@ const permissionCopy = (denied: boolean): BannerCopy => ({
 })
 
 const corruptCopy = (issue: CorruptIssue, failed: boolean): BannerCopy => ({
-  title: `Couldn't read ${issue.path}.`,
+  title: `Couldn't read ${issue.file.label}.`,
   body: failed
     ? RESOLVE_FAILED
-    : issue.copyPath
-      ? `The file isn't valid JSON, so the app left it untouched and saved a copy as ${baseName(issue.copyPath)}. Changes to it won't be saved until you choose how to continue.`
+    : issue.copyLabel
+      ? `The file isn't valid JSON, so the app left it untouched and saved a copy as ${baseName(issue.copyLabel)}. Changes to it won't be saved until you choose how to continue.`
       : "The file isn't valid JSON and a copy couldn't be saved, so the app left it untouched. Changes to it won't be saved until you choose how to continue.",
 })
 
 const externalCopy = (issue: ExternalIssue, failed: boolean): BannerCopy => {
-  const single = issue.paths.length === 1
-  const file = issue.paths[0]
+  const single = issue.files.length === 1
+  const file = issue.files[0]?.label
   const body = failed
     ? RESOLVE_FAILED
     : issue.deleted
@@ -80,10 +80,10 @@ const externalCopy = (issue: ExternalIssue, failed: boolean): BannerCopy => {
   return { title: single ? `${file} changed on disk.` : 'Files changed on disk.', body }
 }
 
-const resolvedText = (path: string, action: CorruptAction, restoredStamp: string | null): string =>
+const resolvedText = (label: string, action: CorruptAction, restoredStamp: string | null): string =>
   action === 'restore-latest' && restoredStamp
-    ? `${path} restored from the backup of ${DATE_FORMAT.format(stampToDate(restoredStamp))}.`
-    : `${path} replaced. The unreadable copy is still in your folder.`
+    ? `${label} restored from the backup of ${DATE_FORMAT.format(stampToDate(restoredStamp))}.`
+    : `${label} replaced. The unreadable copy is still in your folder.`
 
 /**
  * Sticky, non-dismissible strip that reports the highest-priority data-safety
@@ -159,7 +159,11 @@ const DataSafetyBanner: FC = () => {
 
   const top = issues[0]
   const topResolveKey =
-    top?.type === 'corrupt' ? top.path : top?.type === 'external-change' ? top.paths.join('|') : null
+    top?.type === 'corrupt'
+      ? top.file.key
+      : top?.type === 'external-change'
+        ? top.files.map(file => file.key).join('|')
+        : null
 
   useEffect(() => {
     setResolveFailed(false)
@@ -172,8 +176,8 @@ const DataSafetyBanner: FC = () => {
       setResolving(true)
       setResolveFailed(false)
       try {
-        const restored = await resolveCorrupt(issue.path, action)
-        setSavedMessage(resolvedText(issue.path, action, restored?.stamp ?? null))
+        const { restoredStamp } = await resolveCorrupt(issue.file, action)
+        setSavedMessage(resolvedText(issue.file.label, action, restoredStamp))
       } catch (error) {
         console.error('Resolving the unreadable file failed:', error)
         setResolveFailed(true)

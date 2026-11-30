@@ -4,15 +4,16 @@ import userEvent from '@testing-library/user-event'
 import BackupsSection from './BackupsSection'
 import { SafetyNetContext } from '../../../contexts/SafetyNetContext'
 import type { SafetyNetContextValue } from '../../../contexts/SafetyNetContext'
-import { EMPTY_SAFETY_SNAPSHOT, stampFor } from '../../../utils/safetyNet'
-import type { BackupEntry } from '../../../utils/safetyNet'
+import { EMPTY_SAFETY_SNAPSHOT } from '../../../api'
+import type { BackupEntry } from '../../../api'
+import { stampFor } from '../../../utils/safetyNet'
 
 const entry = (path: string, time: number, extra: Partial<BackupEntry> = {}): BackupEntry => {
   const stamp = stampFor(time)
   const ext = path.slice(path.lastIndexOf('.'))
   return {
-    path,
-    backupPath: `_backups/${path.replace(ext, '')}/${stamp}${ext}`,
+    file: { label: path, key: `file:${path}` },
+    key: `copy:${path.replace(ext, '')}/${stamp}`,
     stamp,
     unsaved: false,
     size: 4300,
@@ -37,7 +38,7 @@ const renderSection = (overrides: Partial<SafetyNetContextValue> = {}) => {
     chooseFolderAgain: vi.fn(async () => {}),
     listBackups: vi.fn(async () => ENTRIES),
     restoreBackup: vi.fn(async () => {}),
-    resolveCorrupt: vi.fn(async () => null),
+    resolveCorrupt: vi.fn(async () => ({ restoredStamp: null })),
     resolveExternal: vi.fn(async () => {}),
     notice: '',
     ...overrides,
@@ -267,7 +268,7 @@ describe('BackupsSection', () => {
       chooseFolderAgain: vi.fn(async () => {}),
       listBackups: () => new Promise<BackupEntry[]>(r => (resolve = r)),
       restoreBackup: vi.fn(async () => {}),
-      resolveCorrupt: vi.fn(async () => null),
+      resolveCorrupt: vi.fn(async () => ({ restoredStamp: null })),
       resolveExternal: vi.fn(async () => {}),
       notice: '',
     }

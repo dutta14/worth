@@ -13,9 +13,18 @@ import {
 } from 'react'
 import { isDemoActive, useFileStore } from './FileStoreContext'
 import { usePageHideFlush } from '../hooks/usePageHideFlush'
+import { useApi } from '../app/ApiContext'
+import { EMPTY_SAFETY_SNAPSHOT } from '../api'
+import type {
+  BackupEntry,
+  CorruptAction,
+  CorruptResolution,
+  DataError,
+  ExternalAction,
+  FileRef,
+  SafetySnapshot,
+} from '../api'
 import { isSafetyNetStore } from '../utils/fileStoreTypes'
-import { EMPTY_SAFETY_SNAPSHOT } from '../utils/safetyNet'
-import type { BackupEntry, CorruptAction, ExternalAction, SafetySnapshot } from '../utils/safetyNet'
 
 const FOCUS_CHECK_MIN_INTERVAL_MS = 5000
 const NOTICE_MS = 1000
@@ -23,6 +32,9 @@ const NOTICES: Record<ExternalAction, string> = {
   reload: 'Reloaded from disk. Any unsaved edits were kept in _backups.',
   keep: 'Saved your version. The previous version is in _backups.',
 }
+
+/** The API reports failures as values; the banner and the settings pane have always handled rejections. */
+const asError = (error: DataError): Error => new Error(error.message)
 
 export interface SafetyNetContextValue {
   /** True only for a real folder, never in Demo Mode. */
@@ -40,10 +52,10 @@ export interface SafetyNetContextValue {
   /** Replaces the file with the copy, then refreshes the visible data. Rejects with the file untouched. */
   restoreBackup: (entry: BackupEntry) => Promise<void>
   /**
-   * Ends the hold on a corrupt JSON file, keeping its unreadable bytes. Resolves with the backup that was
-   * restored (`null` for `start-fresh`). Rejects with the file untouched.
+   * Ends the hold on a corrupt JSON file, keeping its unreadable bytes. Resolves with the stamp of the backup that
+   * was restored (`null` for `start-fresh`). Rejects with the file untouched.
    */
-  resolveCorrupt: (path: string, action: CorruptAction) => Promise<BackupEntry | null>
+  resolveCorrupt: (file: FileRef, action: CorruptAction) => Promise<CorruptResolution>
   /**
    * Ends the hold on files that changed on disk. `reload` discards this tab's version and remounts the app
    * shell so every page re-reads; `keep` overwrites the disk. Both keep what they replace in `_backups/`.
@@ -57,7 +69,7 @@ export interface SafetyNetContextValue {
 const noop = async (): Promise<void> => {}
 const noRetry = async (): Promise<boolean> => false
 const noBackups = async (): Promise<BackupEntry[]> => []
-const noResolution = async (): Promise<BackupEntry | null> => null
+const noResolution = async (): Promise<CorruptResolution> => ({ restoredStamp: null })
 
 const defaultValue: SafetyNetContextValue = {
   enabled: false,
@@ -82,6 +94,7 @@ const subscribeNothing = (): (() => void) => () => {}
 const getEmptySnapshot = (): SafetySnapshot => EMPTY_SAFETY_SNAPSHOT
 
 export const SafetyNetProvider: FC<{ children: ReactNode }> = ({ children }) => {
+  const { health, backups } = useApi()
   const { fileStore, pickFolder } = useFileStore()
   const [reconnectDenied, setReconnectDenied] = useState(false)
   const lastCheckRef = useRef(0)
@@ -89,10 +102,13 @@ export const SafetyNetProvider: FC<{ children: ReactNode }> = ({ children }) => 
   const [epoch, setEpoch] = useState(0)
   const [notice, setNotice] = useState('')
 
+  // TODO(M9): the safety net is switched on here, through the raw store, because the API has no such call; the
+  // folder lifecycle (VaultLocator) owns it then.
   const store = useMemo(
     () => (isSafetyNetStore(fileStore) && fileStore.getHandle() !== null && !isDemoActive() ? fileStore : null),
     [fileStore],
   )
+  const active = store !== null
 
   useEffect(() => {
     if (!store) return
@@ -103,14 +119,15 @@ export const SafetyNetProvider: FC<{ children: ReactNode }> = ({ children }) => 
   usePageHideFlush(store)
 
   useEffect(() => {
-    if (!store) return
+    if (!active) return
     const check = (): void => {
       if (document.visibilityState === 'hidden') return
       const now = Date.now()
       if (now - lastCheckRef.current < FOCUS_CHECK_MIN_INTERVAL_MS) return
       lastCheckRef.current = now
-      store.checkPermission().catch(error => console.error('Permission check failed:', error))
-      store.checkExternalChanges().catch(error => console.error('External change check failed:', error))
+      health.checkExternal().then(result => {
+        if (!result.ok) console.error('Focus check failed:', asError(result.error))
+      })
     }
     window.addEventListener('focus', check)
     document.addEventListener('visibilitychange', check)
@@ -118,10 +135,13 @@ export const SafetyNetProvider: FC<{ children: ReactNode }> = ({ children }) => 
       window.removeEventListener('focus', check)
       document.removeEventListener('visibilitychange', check)
     }
-  }, [store])
+  }, [active, health])
 
-  const subscribe = useCallback((cb: () => void) => (store ? store.subscribeSafety(cb) : subscribeNothing()), [store])
-  const getSnapshot = useCallback(() => (store ? store.getSafetySnapshot() : getEmptySnapshot()), [store])
+  const subscribe = useCallback(
+    (cb: () => void) => (active ? health.subscribe(cb) : subscribeNothing()),
+    [active, health],
+  )
+  const getSnapshot = useCallback(() => (active ? health.snapshot() : getEmptySnapshot()), [active, health])
   const snapshot = useSyncExternalStore(subscribe, getSnapshot)
 
   useEffect(() => {
@@ -129,20 +149,18 @@ export const SafetyNetProvider: FC<{ children: ReactNode }> = ({ children }) => 
   }, [snapshot.permissionLost])
 
   const retryFailed = useCallback(async () => {
-    if (!store) return false
-    await store.retryFailed()
-    return store.getSafetySnapshot().failed.length > 0
-  }, [store])
+    if (!active) return false
+    const result = await health.retryFailed()
+    if (!result.ok) throw asError(result.error)
+    return health.snapshot().failed.length > 0
+  }, [active, health])
 
   const reconnect = useCallback(async () => {
-    if (!store) return
-    try {
-      setReconnectDenied((await store.requestReconnect()) !== 'granted')
-    } catch (error) {
-      console.error('Reconnect failed:', error)
-      setReconnectDenied(true)
-    }
-  }, [store])
+    if (!active) return
+    const result = await health.reconnect()
+    if (!result.ok && result.error.code !== 'PermissionLost') console.error('Reconnect failed:', asError(result.error))
+    setReconnectDenied(!result.ok)
+  }, [active, health])
 
   const chooseFolderAgain = useCallback(async () => {
     try {
@@ -153,46 +171,50 @@ export const SafetyNetProvider: FC<{ children: ReactNode }> = ({ children }) => 
     }
   }, [pickFolder])
 
-  const listBackups = useCallback(async () => (store ? store.listBackups() : []), [store])
+  const listBackups = useCallback(async () => {
+    if (!active) return []
+    const result = await backups.list()
+    if (!result.ok) throw asError(result.error)
+    return [...result.value]
+  }, [active, backups])
 
+  // A restore reaches every page through the change feed (cause 'restore'), not through this context.
   const restoreBackup = useCallback(
     async (entry: BackupEntry) => {
-      if (!store) return
-      await store.restoreBackup(entry)
-      // Balances have no per-file subscription; DataContext refreshes them on this event.
-      window.dispatchEvent(new Event('data-changed'))
+      if (!active) return
+      const result = await backups.restore(entry)
+      if (!result.ok) throw asError(result.error)
     },
-    [store],
+    [active, backups],
   )
 
   const resolveCorrupt = useCallback(
-    async (path: string, action: CorruptAction) => {
-      if (!store) return null
-      const restored = await store.resolveCorrupt(path, action)
-      if (restored) window.dispatchEvent(new Event('data-changed'))
-      return restored
+    async (file: FileRef, action: CorruptAction) => {
+      if (!active) return { restoredStamp: null }
+      const result = await health.resolveCorrupt(file, action)
+      if (!result.ok) throw asError(result.error)
+      return result.value
     },
-    [store],
+    [active, health],
   )
 
   const resolveExternal = useCallback(
     async (action: ExternalAction) => {
-      if (!store) return
+      if (!active) return
+      // One file at a time, in the order the snapshot lists them; the first failure stops the rest, as before.
+      const files = health.snapshot().stale.map(entry => entry.file)
+      for (const file of files) {
+        const result = await health.resolveExternal(file, action)
+        if (!result.ok) throw asError(result.error)
+      }
       if (action === 'keep') {
-        await store.keepLocal()
         setNotice(NOTICES.keep)
         return
-      }
-      try {
-        await store.reloadFromDisk()
-      } finally {
-        // Files reloaded before a failure still changed; balances only refresh on this event.
-        window.dispatchEvent(new Event('data-changed'))
       }
       setNotice(NOTICES.reload)
       setEpoch(current => current + 1)
     },
-    [store],
+    [active, health],
   )
 
   useEffect(() => {

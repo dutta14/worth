@@ -1,7 +1,7 @@
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSafetyNet } from '../../../contexts/SafetyNetContext'
-import { formatBackupSize, stampToDate } from '../../../utils/safetyNet'
-import type { BackupEntry } from '../../../utils/safetyNet'
+import { formatBackupSize, stampToDate } from '../../../api'
+import type { BackupEntry } from '../../../api'
 import '../../../styles/DataSafetyNet.css'
 
 type LoadState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; entries: BackupEntry[] }
@@ -46,9 +46,9 @@ const BackupsSection: FC = () => {
   }, [refresh])
 
   const entries = useMemo(() => (load.status === 'ready' ? load.entries : []), [load])
-  const files = useMemo(() => [...new Set(entries.map(entry => entry.path))].sort(), [entries])
+  const files = useMemo(() => [...new Set(entries.map(entry => entry.file.label))].sort(), [entries])
   const selected = files.includes(file) ? file : (files[0] ?? '')
-  const rows = useMemo(() => entries.filter(entry => entry.path === selected), [entries, selected])
+  const rows = useMemo(() => entries.filter(entry => entry.file.label === selected), [entries, selected])
 
   useEffect(() => {
     if (confirming) confirmRef.current?.focus()
@@ -56,8 +56,8 @@ const BackupsSection: FC = () => {
 
   useEffect(() => {
     if (returnFocusTo === null) return
-    const buttons = listRef.current?.querySelectorAll<HTMLButtonElement>('button[data-backup-path]') ?? []
-    const target = [...buttons].find(button => button.dataset.backupPath === returnFocusTo)
+    const buttons = listRef.current?.querySelectorAll<HTMLButtonElement>('button[data-backup-key]') ?? []
+    const target = [...buttons].find(button => button.dataset.backupKey === returnFocusTo)
     ;(target ?? selectRef.current)?.focus()
     setReturnFocusTo(null)
   }, [returnFocusTo, load])
@@ -65,12 +65,12 @@ const BackupsSection: FC = () => {
   const startConfirm = (entry: BackupEntry): void => {
     setRestored('')
     setRestoreFailed(false)
-    setConfirming(entry.backupPath)
+    setConfirming(entry.key)
   }
 
   const cancel = (entry: BackupEntry): void => {
     setConfirming(null)
-    setReturnFocusTo(entry.backupPath)
+    setReturnFocusTo(entry.key)
   }
 
   const confirmRestore = async (entry: BackupEntry): Promise<void> => {
@@ -80,9 +80,9 @@ const BackupsSection: FC = () => {
     try {
       await restoreBackup(entry)
       if (!mounted.current) return
-      setRestored(`Restored ${entry.path} from ${formatWhen(entry)}.`)
+      setRestored(`Restored ${entry.file.label} from ${formatWhen(entry)}.`)
       setConfirming(null)
-      setReturnFocusTo(entry.backupPath)
+      setReturnFocusTo(entry.key)
       await refresh()
     } catch (error) {
       console.error('Backup restore failed:', error)
@@ -149,16 +149,16 @@ const BackupsSection: FC = () => {
           <ul className="dsn-backups__list" aria-labelledby="dsn-backups-title" ref={listRef}>
             {rows.map(entry => {
               const when = formatWhen(entry)
-              const isConfirming = confirming === entry.backupPath
+              const isConfirming = confirming === entry.key
               return (
-                <li className="dsn-backups__row" key={entry.backupPath}>
+                <li className="dsn-backups__row" key={entry.key}>
                   <span className="dsn-backups__date">{entry.unsaved ? `Unsaved edit, ${when}` : when}</span>
                   <span className="dsn-backups__size">{formatBackupSize(entry.size)}</span>
                   <button
                     type="button"
                     className="dsn-btn"
-                    data-backup-path={entry.backupPath}
-                    aria-label={`Restore ${entry.path} from ${when}${entry.unsaved ? ' (unsaved edit)' : ''}`}
+                    data-backup-key={entry.key}
+                    aria-label={`Restore ${entry.file.label} from ${when}${entry.unsaved ? ' (unsaved edit)' : ''}`}
                     aria-expanded={isConfirming}
                     onClick={() => startConfirm(entry)}
                   >
@@ -166,7 +166,9 @@ const BackupsSection: FC = () => {
                   </button>
                   {isConfirming && (
                     <div className="dsn-backups__confirm">
-                      <p>Replace the current {entry.path} with this copy? The current version is backed up first.</p>
+                      <p>
+                        Replace the current {entry.file.label} with this copy? The current version is backed up first.
+                      </p>
                       <div className="dsn-backups__confirm-actions">
                         <button
                           type="button"
