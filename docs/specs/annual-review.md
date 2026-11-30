@@ -63,7 +63,7 @@ Everything below was checked in the repo on 2026-11-08. Nothing in this spec is 
 
 **UI patterns to reuse.** Tokens in `src/styles/colorThemes.css`: `--color-text`, `--color-text-muted`, `--color-surface`, `--color-surface-alt`, `--color-bg`, `--color-border`, `--accent`, `--chart-nw-line`, `--fs-xs` to `--fs-2xl`, `--fw-*`, `--radius`, `--max-width`. `--radius-lg` is used in several stylesheets but defined nowhere (grep found no declaration); use `--radius`. There is no spacing token scale; `SavingsGrowthTracker.css` uses 12/16/20/24px literals. `.sr-only` is in `src/styles/utilities.css`. `YearNav` (`src/components/YearNav.tsx`) is a prev/next stepper styled by `Budget.css`; its buttons carry `title` only. Custom SVG chart with a text alternative: `TrajectorySparkline.tsx` (`role="figure"`, `aria-label`, `figcaption.sr-only`, `svg aria-hidden`). `useChartColors` reads computed colors once per render, so Recharts colors cannot follow a print media query. Existing CSV export: `src/pages/data/csvExport.ts` (Blob plus anchor click; its private `escapeCell` does not quote newlines); `serializeCSV` in `src/utils/csvUtils.ts` does (RFC 4180).
 
-**Demo mode** seeds balances from 2016 to now, goals, and budget CSVs (`src/pages/settings/demoMode.ts`), so the demo is a ready fixture for e2e and screenshots. E2E seeds files with `seedFileStore` (`e2e/fixtures/seed-filestore.ts`).
+**Demo mode** seeds balances from 2016 to now, goals, and budget CSVs (`src/app/seedDemo.ts`), so the demo is a ready fixture for e2e and screenshots. E2E seeds files with `seedFileStore` (`e2e/fixtures/seed-filestore.ts`).
 
 ## 3. Architecture
 
