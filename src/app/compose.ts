@@ -5,7 +5,7 @@ import type { CalculationsApi } from '../api/modules/calculations'
 import { err, ok } from '../api/result'
 import { InMemoryChangeFeed } from '../data/changeFeed'
 import { createVaultGate, guardStorage } from '../data/format/compat'
-import type { StoragePort } from '../data/storage/port'
+import { supportsSafetyMiddleware, type StoragePort } from '../data/storage/port'
 import { parseCSV } from '../pages/budget/utils/csvParser'
 import { createAccountsRepository } from '../data/repositories/accounts'
 import { createBalancesRepository } from '../data/repositories/balances'
@@ -37,7 +37,7 @@ import type { IdGenerator } from '../domain/ports/idGenerator'
 import type { GrowthPreferences } from '../domain/ports/preferences'
 import { createGrowthSettings, GROWTH_SETTINGS_KEY } from '../domain/modules/tools/growthSettings'
 import { createValueApi, validateFiSimulations, validateSavingsOverrides } from '../domain/modules/tools/valueApi'
-import { isSafetyNetStore, type FileStore } from '../utils/fileStoreTypes'
+import type { FileStore } from '../utils/fileStoreTypes'
 import type { PreferenceStore } from '../platform/preferenceStore'
 import {
   LEGACY_BUDGET_MODULES,
@@ -53,8 +53,8 @@ export interface ComposeDeps {
   prefs: PreferenceStore
   /**
    * Whether the first write to a vault without a manifest creates worth.json. Defaults to true for a real folder
-   * (a store with the safety net) and false for the in-memory vault of a demo or test session, so a manifest is
-   * never written for those.
+   * (an adapter that declares what the safety middleware needs) and false for the in-memory vault of a demo or test
+   * session, so a manifest is never written for those.
    */
   createManifest?: boolean
 }
@@ -93,16 +93,14 @@ const growthPreferences = (prefs: PreferenceStore): GrowthPreferences => ({
 })
 
 /** The only place that knows every implementation. */
-export const compose = ({
-  fileStore,
-  clock,
-  prefs,
-  ids,
-  createManifest = isSafetyNetStore(fileStore),
-}: ComposeDeps): DomainApi => {
+export const compose = ({ fileStore, clock, prefs, ids, createManifest }: ComposeDeps): DomainApi => {
   const feed = new InMemoryChangeFeed()
   const storage = new FileStoreAdapter(fileStore)
-  const gate = createVaultGate({ storage, clock, createManifest })
+  const gate = createVaultGate({
+    storage,
+    clock,
+    createManifest: createManifest ?? supportsSafetyMiddleware(storage.capabilities),
+  })
   // Each module sees the storage through its own guard: a module the vault marks read-only refuses its writes.
   const storageFor = (module: ModuleName): StoragePort => guardStorage(storage, module, gate)
   const emit = (event: ChangeEvent): void => feed.emit(event)

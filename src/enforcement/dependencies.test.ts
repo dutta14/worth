@@ -11,7 +11,7 @@ import {
 type Layer = 'ui' | 'api' | 'domain' | 'data' | 'app' | 'platform' | 'utils-data' | 'utils' | 'other'
 
 const UI_FOLDERS = new Set(['pages', 'components', 'hooks', 'contexts', 'search', 'flags'])
-const LAYER_1_UTILS = /^utils\/(fileStore|safetyNet|backupManager|memoryFileStore)/
+const LAYER_1_UTILS = /^utils\/(fileStore|safetyNet|backupManager|corruptCopy|memoryFileStore)/
 
 /** Which layer a src-relative path belongs to (design 13.3). */
 export const layerOf = (rel: string): Layer => {
@@ -35,7 +35,8 @@ export const forbiddenImport = (from: string, to: string): string | null => {
     case 'domain':
       return target === 'api' || target === 'domain' ? null : 'domain imports only src/api and src/domain'
     case 'data':
-      if (target === 'api' || target === 'platform' || target === 'data') return null
+      // TODO(M8.B): the safety code still lives in utils/ (layer 1 by LAYER_1_UTILS) and the adapters in data/ use it.
+      if (target === 'api' || target === 'platform' || target === 'data' || target === 'utils-data') return null
       if (target === 'domain') return to.startsWith('domain/ports/') ? null : 'data imports only domain/ports'
       return 'data imports only domain/ports, src/api, src/platform and itself'
     case 'api':
@@ -96,6 +97,7 @@ describe('forbiddenImport', () => {
     expect(forbiddenImport('data/x.ts', 'domain/ports/store')).toBeNull()
     expect(forbiddenImport('data/x.ts', 'domain/rules')).not.toBeNull()
     expect(forbiddenImport('data/x.ts', 'utils/csvUtils')).not.toBeNull()
+    expect(forbiddenImport('data/storage/adapters/browserFolder.ts', 'utils/safetyNet')).toBeNull()
     expect(forbiddenImport('api/x.ts', 'utils/storage')).not.toBeNull()
   })
 

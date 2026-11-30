@@ -1,5 +1,5 @@
 import { parseCSV, serializeCSV } from '../../codecs/csv'
-import { isSafetyNetStore, type FileStore } from '../../../utils/fileStoreTypes'
+import type { FileStore } from '../../../utils/fileStoreTypes'
 import { StorageError, storageErrorCode } from '../errors'
 import type { StorageCapabilities, StoragePort } from '../port'
 
@@ -15,7 +15,8 @@ const toBuffer = (bytes: Uint8Array): ArrayBuffer =>
 /** Uploaded documents keep their bytes whatever their extension: a .csv or .json upload is not parsed. */
 const DOCUMENT_PATH = /^taxes\/\d{4}\/files\//
 
-const BASE_CAPABILITIES: StorageCapabilities = {
+/** For a FileStore that declares nothing (a test double): the conservative truth, change notifications only. */
+const UNDECLARED_CAPABILITIES: StorageCapabilities = {
   atomicReplace: false,
   modifiedTime: false,
   contentVersion: false,
@@ -28,13 +29,13 @@ const BASE_CAPABILITIES: StorageCapabilities = {
 /*
  * Adapts today's FileStore to StoragePort by delegating to its existing methods, so nothing behaves differently.
  * JSON and CSV files go through readJSON/writeJSON and readCSV/writeCSV because that is where the stores apply
- * their safety handling; everything else is binary. Capabilities are the conservative truth about FileStore.
+ * their safety handling; everything else is binary. Capabilities are the ones the FileStore declares.
  */
 export class FileStoreAdapter implements StoragePort {
   readonly capabilities: StorageCapabilities
 
   constructor(private readonly fileStore: FileStore) {
-    this.capabilities = { ...BASE_CAPABILITIES, holdsFailedWrites: isSafetyNetStore(fileStore) }
+    this.capabilities = { ...(fileStore.capabilities ?? UNDECLARED_CAPABILITIES) }
   }
 
   /**
