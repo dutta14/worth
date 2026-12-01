@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Remove the User Guide: design proposal (issue #340)</title>
+    <style>
+      :root {
+        --bg: #f7f8fa;
+        --card: #fff;
+        --text: #111827;
+        --muted: #5b6472;
+        --border: #e3e6ec;
+        --accent: #2563eb;
+        --add: #166534;
+        --add-bg: #dcfce7;
+        --del: #991b1b;
+        --del-bg: #fee2e2;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 16px/1.55 Inter, -apple-system, 'Segoe UI', sans-serif;
+      }
+      main {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 48px 24px 80px;
+      }
+      h1 {
+        font-size: 28px;
+        margin: 0 0 8px;
+        letter-spacing: -0.01em;
+      }
+      h2 {
+        font-size: 20px;
+        margin: 56px 0 8px;
+      }
+      p {
+        margin: 0 0 12px;
+        max-width: 68ch;
+      }
+      .lede {
+        color: var(--muted);
+        font-size: 17px;
+      }
+      .tag {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        padding: 2px 8px;
+        border-radius: 999px;
+      }
+      .tag--del {
+        color: var(--del);
+        background: var(--del-bg);
+      }
+      .tag--add {
+        color: var(--add);
+        background: var(--add-bg);
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        margin-top: 16px;
+      }
+      figure {
+        margin: 0;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px;
+      }
+      figure img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+      }
+      figcaption {
+        margin-top: 12px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      figcaption .tag {
+        margin-right: 6px;
+      }
+      .wide {
+        margin-top: 16px;
+      }
+      ul {
+        padding-left: 20px;
+        max-width: 68ch;
+      }
+      li {
+        margin-bottom: 6px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        max-width: 860px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+        font-size: 15px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+      th {
+        background: #f0f2f6;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      code {
+        font: 13px ui-monospace, SFMono-Regular, Menlo, monospace;
+        background: #eef0f4;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      @media (max-width: 760px) {
+        .pair {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Remove the User Guide; link to the wiki from Settings</h1>
+      <p class="lede">
+        Design proposal for issue #340. The wiki already holds the setup steps, how-tos, privacy notes and FAQ, so the
+        in-app guide is a second copy that drifts. Returning users still need a way to reach the docs, and they get
+        it from Settings and global search instead of a top-level nav item.
+      </p>
+
+      <h2>1. Sidebar</h2>
+      <p>The "User Guide" item goes away. Nothing replaces it in the nav, so the sidebar is one item shorter.</p>
+      <div class="pair">
+        <figure>
+          <img src="remove-user-guide-sidebar-before.png" alt="Sidebar today, with a User Guide item under Settings" />
+          <figcaption><span class="tag tag--del">Before</span>User Guide sits under Settings.</figcaption>
+        </figure>
+        <figure>
+          <img src="remove-user-guide-sidebar-after.png" alt="Sidebar after, ending at Settings" />
+          <figcaption><span class="tag tag--add">After</span>The sidebar ends at Settings.</figcaption>
+        </figure>
+      </div>
+
+      <h2>2. Settings gets an About section</h2>
+      <p>
+        A new "About" tab goes after Labs in the Settings modal (before Feature Flags, which only admins see). It
+        holds two links, and both open in a new tab.
+      </p>
+      <div class="pair">
+        <figure>
+          <img src="remove-user-guide-settings-about.png" alt="Settings modal with the About tab selected, light theme" />
+          <figcaption><span class="tag tag--add">After</span>Light theme.</figcaption>
+        </figure>
+        <figure>
+          <img
+            src="remove-user-guide-settings-about-dark.png"
+            alt="Settings modal with the About tab selected, dark theme"
+          />
+          <figcaption><span class="tag tag--add">After</span>Dark theme.</figcaption>
+        </figure>
+      </div>
+
+      <h2>3. Copy</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Element</th>
+            <th>Text</th>
+            <th>Behavior</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Tab label</td>
+            <td>About</td>
+            <td>Info icon, same 16px style as the other tabs</td>
+          </tr>
+          <tr>
+            <td>Heading</td>
+            <td>About</td>
+            <td>Same <code>settings-section</code> heading as the other panes</td>
+          </tr>
+          <tr>
+            <td>Intro</td>
+            <td>Worth keeps everything as plain files in the folder you chose. The documentation lives on GitHub.</td>
+            <td>Plain text</td>
+          </tr>
+          <tr>
+            <td>Row 1</td>
+            <td>Documentation<br />Setup, how-to guides, privacy and FAQ.</td>
+            <td>Button "Open wiki". Opens <code>github.com/dutta14/worth/wiki</code> in a new tab, <code>rel="noopener"</code></td>
+          </tr>
+          <tr>
+            <td>Row 2</td>
+            <td>Report an issue<br />Found a bug or have an idea? File it on GitHub.</td>
+            <td>Button "Open GitHub". Opens <code>github.com/dutta14/worth/issues/new/choose</code> in a new tab</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>4. Global search</h2>
+      <p>
+        The <code>page-guide</code> entry in the search index becomes "Documentation". Choosing it opens the wiki in a
+        new tab instead of navigating to <code>/guide</code>. Keywords stay (<code>help</code>, <code>guide</code>,
+        <code>how to</code>, <code>faq</code>), so people who type what they remember still land on the docs.
+      </p>
+
+      <h2>5. What stays and what goes</h2>
+      <ul>
+        <li><span class="tag tag--del">Remove</span> <code>/guide</code> route, <code>PageType</code> entry, sidebar item, icon, search entry, <code>Guide.css</code>, <code>src/pages/guide/</code>, the five <code>quickstart-*.png</code> screenshots, and the tests that cover them.</li>
+        <li><span class="tag tag--add">Keep</span> The Home setup checklist (<code>WelcomeGuide</code>, <code>SetupProgress</code>). That is onboarding, not documentation.</li>
+        <li><span class="tag tag--add">Add</span> Settings "About" pane with two links, and the renamed search entry.</li>
+        <li>Old <code>#/guide</code> links: redirect to Home so bookmarks do not land on an empty page.</li>
+      </ul>
+    </main>
+  </body>
+</html>

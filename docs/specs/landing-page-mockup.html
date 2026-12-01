@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>worth: your money, on your own disk</title>
+<meta name="description" content="A personal finance app that runs in your browser and keeps your data as plain files in a folder you choose. No account, no server, no analytics.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Design mockup for docs/specs/landing-page.md. Tokens mirror src/styles/colorThemes.css. */
+:root {
+  --accent: #3b6bd1;
+  --accent-hover: #2f5bbd;
+  --accent-light: #e1e8f6;
+  --accent-lighter: #f2f5fb;
+  --accent-text-dark: #2c4a8c;
+  --color-positive: #047857;
+  --color-positive-light: #d1fae5;
+  --color-negative: #dc2626;
+  --color-warning-light: #fef3c7;
+  --color-warning-text: #92400e;
+  --color-text: #1f2430;
+  --color-text-secondary: #4f5663;
+  --color-text-muted: #6b7280;
+  --color-surface: #ffffff;
+  --color-surface-alt: #f7f7f8;
+  --color-bg: #f6f5f3;
+  --color-border: #e5e7eb;
+  --band-bg: #2a3140;
+  --band-text: #e5e7eb;
+  --radius: 10px;
+  --shadow-lg: 0 24px 60px -20px rgba(31, 36, 48, 0.22), 0 8px 20px -10px rgba(31, 36, 48, 0.1);
+}
+[data-theme="dark"] {
+  --accent: #7b9de0;
+  --accent-hover: #93b0ea;
+  --accent-light: #2a3550;
+  --accent-lighter: #232b3f;
+  --accent-text-dark: #c6d4f2;
+  --color-positive: #34d399;
+  --color-positive-light: #1b3a30;
+  --color-warning-light: #3a3220;
+  --color-warning-text: #f0cf7a;
+  --color-text: #eceef2;
+  --color-text-secondary: #c5cbd6;
+  --color-text-muted: #9aa3b2;
+  --color-surface: #252932;
+  --color-surface-alt: #2b303a;
+  --color-bg: #1c1f26;
+  --color-border: #363c48;
+  --band-bg: #151820;
+  --shadow-lg: 0 24px 60px -20px rgba(0, 0, 0, 0.5);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+body { margin: 0; font-family: Inter, system-ui, sans-serif; background: var(--color-bg); color: var(--color-text); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+img { max-width: 100%; display: block; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.narrow { max-width: 720px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+.skip { position: absolute; left: -999px; top: 8px; background: var(--accent); color: #fff; padding: 8px 14px; border-radius: 8px; z-index: 100; }
+.skip:focus { left: 8px; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 22px; font: inherit; font-size: 15px; font-weight: 600; border-radius: var(--radius); border: 1px solid transparent; cursor: pointer; text-decoration: none; transition: background 150ms ease, border-color 150ms ease; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-hover); }
+[data-theme="dark"] .btn-primary { color: #151a26; }
+.btn-secondary { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border); }
+.btn-secondary:hover { background: var(--color-surface-alt); }
+.btn-lg { min-height: 52px; padding: 0 30px; font-size: 16px; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+
+/* Nav */
+.nav { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--color-bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid transparent; }
+.nav.scrolled { border-bottom-color: var(--color-border); }
+.nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; text-decoration: none; letter-spacing: -0.02em; }
+.nav-links { display: flex; align-items: center; gap: 28px; }
+.nav-links a:not(.btn) { text-decoration: none; font-size: 14.5px; font-weight: 500; color: var(--color-text-secondary); }
+.nav-links a:not(.btn):hover { color: var(--color-text); }
+.nav .btn { min-height: 40px; padding: 0 18px; font-size: 14.5px; white-space: nowrap; }
+.theme-btn { background: none; border: 1px solid var(--color-border); border-radius: 8px; width: 40px; height: 40px; cursor: pointer; color: var(--color-text-secondary); display: grid; place-items: center; transition: background .15s, color .15s; }
+.theme-btn:hover { background: var(--color-surface-alt); color: var(--color-text); }
+.theme-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.theme-btn .icon-sun { display: none; }
+[data-theme="dark"] .theme-btn .icon-sun { display: block; }
+[data-theme="dark"] .theme-btn .icon-moon { display: none; }
+
+/* Hero */
+.hero { text-align: center; padding-block: 72px 24px; }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: var(--accent-lighter); color: var(--accent-text-dark); border: 1px solid var(--accent-light); font-size: 13px; font-weight: 600; }
+.pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--color-positive); }
+h1 { margin: 22px auto 18px; font-size: clamp(2.4rem, 5.4vw, 4rem); line-height: 1.07; letter-spacing: -0.035em; font-weight: 800; max-width: 15ch; }
+h1 em { font-style: normal; color: var(--accent); }
+.lede { margin: 0 auto 32px; max-width: 58ch; font-size: 1.15rem; color: var(--color-text-secondary); }
+.cta-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.fineprint { margin: 14px 0 0; font-size: 13px; color: var(--color-text-muted); }
+.hero-shot { margin: 56px auto 0; max-width: 1040px; }
+.frame { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; box-shadow: var(--shadow-lg); overflow: hidden; }
+.frame-bar { display: flex; align-items: center; gap: 7px; padding: 11px 14px; border-bottom: 1px solid var(--color-border); background: var(--color-surface-alt); }
+.frame-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--color-border); }
+.frame-bar span { margin-left: 10px; font-size: 12px; color: var(--color-text-muted); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 6px; padding: 2px 12px; }
+.frame img { width: 100%; height: auto; }
+.shot-dark { display: none; }
+[data-theme="dark"] .shot-light { display: none; }
+[data-theme="dark"] .shot-dark { display: block; }
+
+/* Trust strip */
+.trust { padding: 64px 0 24px; }
+.trust ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.trust li { display: flex; gap: 12px; align-items: flex-start; padding: 18px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.trust svg { flex: none; color: var(--accent); margin-top: 2px; }
+.trust strong { display: block; font-size: 15px; }
+.trust span { font-size: 13.5px; color: var(--color-text-muted); line-height: 1.45; display: block; }
+
+/* Sections */
+section { padding: 88px 0; }
+.eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 12px; }
+h2 { margin: 0 0 14px; font-size: clamp(1.8rem, 3.4vw, 2.5rem); line-height: 1.15; letter-spacing: -0.025em; font-weight: 800; }
+.section-lede { color: var(--color-text-secondary); font-size: 1.08rem; max-width: 60ch; margin: 0; }
+.center { text-align: center; }
+.center .section-lede { margin-inline: auto; }
+
+.feature { display: grid; grid-template-columns: 5fr 7fr; gap: 56px; align-items: center; padding: 40px 0; }
+.feature.flip { grid-template-columns: 7fr 5fr; }
+.feature.flip .feature-copy { order: 2; }
+.feature h3 { margin: 0 0 12px; font-size: 1.7rem; letter-spacing: -0.02em; line-height: 1.2; }
+.feature p { margin: 0 0 16px; color: var(--color-text-secondary); }
+.feature ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.feature li { display: flex; gap: 10px; font-size: 15px; color: var(--color-text-secondary); }
+.feature li::before { content: ""; flex: none; width: 18px; height: 18px; margin-top: 3px; border-radius: 50%; background: var(--color-positive-light) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='%23047857' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat; }
+
+.grid-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 44px; }
+.card { padding: 24px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.card h3 { margin: 12px 0 6px; font-size: 1.05rem; }
+.card p { margin: 0; font-size: 14.5px; color: var(--color-text-secondary); }
+.icon-chip { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-lighter); color: var(--accent); border: 1px solid var(--accent-light); }
+
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 44px; counter-reset: step; }
+.step { position: relative; padding: 28px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.step::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; margin-bottom: 16px; }
+[data-theme="dark"] .step::before { color: #151a26; }
+.step h3 { margin: 0 0 6px; font-size: 1.1rem; }
+.step p { margin: 0; color: var(--color-text-secondary); font-size: 15px; }
+
+/* Data band */
+.band { background: var(--band-bg); color: var(--band-text); }
+.band h2 { color: #fff; }
+.band .section-lede, .band li { color: #b6bcc8; }
+.band .eyebrow { color: #a3b8e4; }
+.band-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+.band ul { margin: 24px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.band li { display: flex; gap: 12px; font-size: 15.5px; }
+.band li b { color: #fff; font-weight: 600; }
+.band li::before { content: ""; flex: none; width: 8px; height: 8px; margin-top: 10px; border-radius: 50%; background: #a3b8e4; }
+pre.tree { margin: 0; padding: 24px 26px; background: #1c212c; border: 1px solid #3a4150; border-radius: 12px; font: 13.5px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace; color: #cbd5e1; overflow-x: auto; }
+pre.tree .c { color: #6b7280; }
+pre.tree .f { color: #a3b8e4; }
+
+/* FAQ */
+.faq { max-width: 760px; margin: 44px auto 0; display: grid; gap: 10px; }
+details { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); }
+summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 22px; font-weight: 600; min-height: 56px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; font-size: 22px; font-weight: 400; color: var(--color-text-muted); transition: transform 150ms ease; }
+details[open] summary::after { transform: rotate(45deg); }
+details p { margin: 0; padding: 0 22px 20px; color: var(--color-text-secondary); font-size: 15.5px; }
+
+/* Final CTA */
+.final { text-align: center; }
+.final-card { padding: 64px 24px; background: linear-gradient(135deg, #5a82d4, #3f5ca3); color: #fff; border-radius: 20px; }
+.final-card h2 { color: #fff; margin-bottom: 12px; }
+.final-card p { margin: 0 auto 28px; max-width: 48ch; opacity: .9; font-size: 1.08rem; }
+.final-card .btn-primary { background: #fff; color: #2c4a8c; }
+.final-card .btn-primary:hover { background: #f0f3fa; }
+.final-card .btn-ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,.45); }
+.final-card .btn-ghost:hover { background: rgba(255,255,255,.12); }
+
+footer { padding: 40px 0 56px; border-top: 1px solid var(--color-border); font-size: 14px; color: var(--color-text-muted); }
+footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+footer nav { display: flex; gap: 22px; flex-wrap: wrap; }
+footer a { text-decoration: none; }
+footer a:hover { color: var(--color-text); }
+
+/* Browser notice */
+.notice { display: none; margin: 18px auto 0; max-width: 560px; padding: 12px 16px; border-radius: var(--radius); background: var(--color-warning-light); color: var(--color-warning-text); font-size: 14px; text-align: left; }
+
+/* Dialog */
+dialog { width: min(440px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-lg); }
+dialog::backdrop { background: rgba(10, 12, 18, .55); backdrop-filter: blur(3px); }
+.dlg { padding: 32px 30px 26px; text-align: center; }
+.dlg .icon-chip { margin: 0 auto 14px; width: 52px; height: 52px; border-radius: 14px; }
+.dlg h2 { font-size: 1.35rem; margin-bottom: 8px; }
+.dlg p { margin: 0 0 18px; font-size: 14.5px; color: var(--color-text-secondary); }
+.dlg ol { text-align: left; margin: 0 0 22px; padding: 14px 18px 14px 36px; background: var(--color-surface-alt); border: 1px solid var(--color-border); border-radius: var(--radius); font-size: 14px; color: var(--color-text-secondary); display: grid; gap: 6px; }
+.dlg .btn { width: 100%; }
+.dlg .link { display: inline-block; margin-top: 14px; background: none; border: 0; color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; padding: 6px 10px; }
+.dlg .close { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 8px; border: 0; background: none; font-size: 20px; cursor: pointer; color: var(--color-text-muted); }
+.dlg-error { display: none; margin: 14px 0 0; color: var(--color-negative); font-size: 13.5px; }
+
+/* Preview toolbar (not part of the design) */
+.preview-bar { position: fixed; right: 16px; bottom: 16px; z-index: 50; display: flex; gap: 6px; align-items: center; padding: 8px; background: #111827; color: #e5e7eb; border-radius: 12px; font-size: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.preview-bar b { padding: 0 8px; color: #9ca3af; font-weight: 600; }
+.preview-bar button { background: #1f2937; color: #e5e7eb; border: 1px solid #374151; border-radius: 8px; padding: 6px 10px; font: inherit; cursor: pointer; }
+.preview-bar button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* Preview states */
+.reconnect { display: none; }
+body[data-state="reconnect"] > :not(.reconnect):not(.preview-bar):not(script) { display: none; }
+body[data-state="reconnect"] .reconnect { display: grid; }
+.returning-home { display: none; position: fixed; inset: 0; z-index: 40; background: var(--color-bg, #f6f5f3); flex-direction: column; }
+.returning-home .rh-note { margin: 0; padding: 10px 16px; font-size: 13px; text-align: center; background: #111827; color: #e5e7eb; }
+.returning-home .rh-note code { color: #93c5fd; }
+.returning-home img { flex: 1; min-height: 0; width: 100%; object-fit: contain; object-position: top; }
+.returning-home .shot-dark { display: none; }
+[data-theme="dark"] .returning-home .shot-light { display: none; }
+[data-theme="dark"] .returning-home .shot-dark { display: block; }
+body[data-state="returning"] .returning-home { display: flex; }
+.reconnect { min-height: 100vh; place-items: center; padding: 24px; }
+.reconnect-card { width: 100%; max-width: 420px; text-align: center; padding: 36px 32px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.08); }
+.reconnect-card h1 { margin: 14px 0 8px; font-size: 22px; letter-spacing: -0.01em; text-align: center; max-width: none; }
+.reconnect-card p { margin: 0 0 22px; font-size: 14.5px; color: var(--color-text-secondary); text-align: center; max-width: none; }
+.reconnect-card .btn { width: 100%; }
+.reconnect-card .link { display: inline-block; margin-top: 14px; background: none; border: 0; color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; padding: 6px 10px; }
+body[data-state="unsupported"] .notice { display: block; }
+body[data-state="unsupported"] .needs-fsa { display: none; }
+
+@media (max-width: 992px) {
+  .feature, .feature.flip, .band-grid { grid-template-columns: 1fr; gap: 28px; }
+  .feature.flip .feature-copy { order: 0; }
+  .grid-cards, .steps { grid-template-columns: 1fr 1fr; }
+  .trust ul { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 768px) {
+  .nav-links a:not(.btn) { display: none; }
+  .nav-links { gap: 12px; }
+  section { padding: 60px 0; }
+  .hero { padding-top: 44px; }
+  .brand { font-size: 18px; }
+}
+@media (max-width: 480px) {
+  .grid-cards, .steps, .trust ul { grid-template-columns: 1fr; }
+  .cta-row .btn { width: 100%; }
+  .preview-bar b { display: none; }
+}
+</style>
+</head>
+<body data-state="new">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="worth, home">worth</a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#faq">FAQ</a>
+      <a class="keep" href="https://github.com/dutta14/worth">GitHub</a>
+      <button class="theme-btn" id="themeBtn" aria-label="Switch to dark mode" type="button">
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+      </button>
+      <button class="btn btn-primary open-dialog needs-fsa" type="button">Get Started</button>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <!-- Hero -->
+  <div class="wrap hero" id="top">
+    <span class="pill"><span class="dot" aria-hidden="true"></span>No account. No server. No analytics.</span>
+    <h1>Your money, on <em>your own disk.</em></h1>
+    <p class="lede">Net worth, goals, budget and taxes in one calm place. worth runs in your browser and keeps everything as plain files in a folder you choose.</p>
+    <div class="cta-row">
+      <button class="btn btn-primary btn-lg open-dialog needs-fsa" type="button">Get Started</button>
+      <button class="btn btn-secondary btn-lg" type="button">Explore with demo data</button>
+    </div>
+    <p class="fineprint needs-fsa">Free and open source. Works in Chrome and Edge on desktop.</p>
+    <p class="notice" role="note"><strong>worth needs Chrome or Edge on a desktop.</strong> This browser can’t open a folder on your computer, so you can’t save your own data here. The demo works in any browser; open worth in a supported browser when you’re ready to use it for real.</p>
+    <div class="hero-shot">
+      <div class="frame">
+        <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>anindya.dev/worth</span></div>
+        <img class="shot-light" src="../screenshots/home-light.png" alt="The worth dashboard showing net worth, goal progress and this month’s budget" width="2880" height="1800">
+        <img class="shot-dark" src="../screenshots/home-dark.png" alt="The worth dashboard in dark mode" width="2880" height="1800">
+      </div>
+    </div>
+  </div>
+
+  <!-- Trust strip -->
+  <div class="wrap trust">
+    <ul>
+      <li>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+        <div><strong>Your folder</strong><span>Plain JSON and CSV files on your own disk.</span></div>
+      </li>
+      <li>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5"/><path d="M4 4l16 16"/></svg>
+        <div><strong>No account</strong><span>Nothing to sign up for, nothing to log in to.</span></div>
+      </li>
+      <li>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        <div><strong>Nothing leaves your device</strong><span>No server, no analytics, no bank login.</span></div>
+      </li>
+      <li>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+        <div><strong>Backed up for you</strong><span>Copies before every overwrite, and a warning if a file breaks.</span></div>
+      </li>
+    </ul>
+  </div>
+
+  <!-- Features -->
+  <section id="features" aria-labelledby="features-h">
+    <div class="wrap">
+      <div class="center">
+        <p class="eyebrow">What’s inside</p>
+        <h2 id="features-h">Everything you track, in one place</h2>
+        <p class="section-lede">Built for one person who wants the full picture, not another feed of notifications.</p>
+      </div>
+
+      <div class="feature">
+        <div class="feature-copy">
+          <h3>See your net worth, month by month</h3>
+          <p>Add each account’s balance once a month and worth builds the picture: totals, growth, allocation and a year-in-review you can print.</p>
+          <ul>
+            <li>Dashboard, growth and allocation views</li>
+            <li>A guided monthly check-in that spots missing data</li>
+            <li>One-page annual review with CSV download</li>
+          </ul>
+        </div>
+        <div class="frame"><img class="shot-light" src="../screenshots/networth.png" alt="Net worth dashboard with account totals and a growth chart" width="2880" height="1800" loading="lazy"><img class="shot-dark" src="../screenshots/networth-dark.png" alt="" width="2880" height="1800" loading="lazy"></div>
+      </div>
+
+      <div class="feature flip">
+        <div class="feature-copy">
+          <h3>Plan toward financial independence</h3>
+          <p>Set goals, test scenarios and see how far along you are. A FIRE calculator, leverage and paydown planners sit alongside.</p>
+          <ul>
+            <li>Financial independence and generational-wealth goals</li>
+            <li>FIRE simulations you can save and compare</li>
+            <li>Loan and credit card paydown plans</li>
+          </ul>
+        </div>
+        <div class="frame"><img class="shot-light" src="../screenshots/goals.png" alt="Goals page showing progress toward a financial independence target" width="2880" height="1800" loading="lazy"><img class="shot-dark" src="../screenshots/goals-dark.png" alt="" width="2880" height="1800" loading="lazy"></div>
+      </div>
+
+      <div class="feature">
+        <div class="feature-copy">
+          <h3>Know where the month went</h3>
+          <p>Import a bank export, sort it into categories and compare it with your targets. No bank connection needed, so no bank password to hand over.</p>
+          <ul>
+            <li>CSV import with column mapping and duplicate protection</li>
+            <li>Category rules that sort the next import for you</li>
+            <li>Monthly targets with budget versus actual</li>
+          </ul>
+        </div>
+        <div class="frame"><img class="shot-light" src="../screenshots/budget.png" alt="Budget page comparing spending against monthly targets" width="2880" height="1800" loading="lazy"><img class="shot-dark" src="../screenshots/budget-dark.png" alt="" width="2880" height="1800" loading="lazy"></div>
+      </div>
+
+      <div class="feature flip">
+        <div class="feature-copy">
+          <h3>Keep tax time boring</h3>
+          <p>A checklist for each tax year, with the documents attached right beside it. Save a template and reuse it next year.</p>
+          <ul>
+            <li>Per-year checklists and reusable templates</li>
+            <li>Documents stored in your own folder</li>
+            <li>A Drive page for everything else you want to keep</li>
+          </ul>
+        </div>
+        <div class="frame"><img class="shot-light" src="../screenshots/taxes.png" alt="Taxes page with a checklist and attached documents" width="2880" height="1800" loading="lazy"><img class="shot-dark" src="../screenshots/taxes-dark.png" alt="" width="2880" height="1800" loading="lazy"></div>
+      </div>
+
+      <div class="grid-cards" role="list">
+        <div class="card" role="listitem"><div class="icon-chip" aria-hidden="true">⌕</div><h3>Search everything</h3><p>Press Cmd or Ctrl+K to jump to any page, account, goal or setting.</p></div>
+        <div class="card" role="listitem"><div class="icon-chip" aria-hidden="true">☾</div><h3>Light, dark and your colors</h3><p>Follows your system theme, with accent colors to make it yours.</p></div>
+        <div class="card" role="listitem"><div class="icon-chip" aria-hidden="true">⌨</div><h3>Keyboard friendly</h3><p>Shortcuts, focus traps in dialogs, a skip link and screen reader support throughout.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section id="how" aria-labelledby="how-h" style="padding-top:0">
+    <div class="wrap">
+      <div class="center">
+        <p class="eyebrow">How it works</p>
+        <h2 id="how-h">Up and running in a minute</h2>
+        <p class="section-lede">No sign-up form. Pick a folder and you’re in.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><h3>Choose a folder</h3><p>Pick an empty folder, or one you already use for worth. Your browser asks you to allow access.</p></div>
+        <div class="step"><h3>Add this month’s balances</h3><p>Add your accounts and today’s numbers. The dashboard builds itself from there.</p></div>
+        <div class="step"><h3>Come back monthly</h3><p>A short guided check-in keeps it current. Back the folder up like any other folder.</p></div>
+      </div>
+      <div class="cta-row" style="margin-top:36px">
+        <button class="btn btn-primary btn-lg open-dialog needs-fsa" type="button">Get Started</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Privacy / data band -->
+  <section class="band" id="privacy" aria-labelledby="privacy-h">
+    <div class="wrap band-grid">
+      <div>
+        <p class="eyebrow">Your data</p>
+        <h2 id="privacy-h">A folder you already know how to back up</h2>
+        <p class="section-lede">Apps get bought, shut down or change their pricing. A folder of plain files doesn’t.</p>
+        <ul>
+          <li><span><b>Readable anywhere.</b> Open your data in a text editor or a spreadsheet.</span></li>
+          <li><span><b>Backed up your way.</b> Time Machine, Dropbox, iCloud Drive, git, whatever you trust.</span></li>
+          <li><span><b>Protected from mistakes.</b> worth copies a file before overwriting it, and won’t overwrite one it can’t read.</span></li>
+          <li><span><b>Open source.</b> Read every line on GitHub.</span></li>
+        </ul>
+      </div>
+      <pre class="tree" aria-label="Example of the files worth keeps in your folder"><span class="f">your-data-folder/</span>
+├── worth.json              <span class="c"># format version</span>
+├── profile.json
+├── accounts.json
+├── goals.json
+├── balances/
+│   └── 2026.csv            <span class="c"># month,accountId,balance</span>
+├── transactions/
+│   └── 2026/2026-03.csv
+├── budget/
+├── taxes/
+└── _backups/               <span class="c"># automatic copies</span></pre>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" aria-labelledby="faq-h">
+    <div class="wrap">
+      <div class="center">
+        <p class="eyebrow">Questions</p>
+        <h2 id="faq-h">Good to know before you start</h2>
+      </div>
+      <div class="faq">
+        <details><summary>Which browsers work?</summary><p>Chrome and Edge on a desktop computer. worth reads and writes a folder through the File System Access API, which Firefox, Safari and phone browsers don’t offer yet.</p></details>
+        <details><summary>Does it connect to my bank?</summary><p>No, on purpose. You type in balances once a month and import CSV exports from your bank. That means no bank password, no aggregator and nothing to leak.</p></details>
+        <details><summary>Where is my data stored?</summary><p>In the folder you choose, as plain JSON and CSV files. worth has no server. The only outside requests are the page itself, a web font and a public feature-flag file, and none carry your data.</p></details>
+        <details><summary>What if I move or lose the folder?</summary><p>Choose the folder again and you’re back where you were. Because it’s an ordinary folder, your own backups cover it. worth also keeps recent copies of each file in <code>_backups</code>.</p></details>
+        <details><summary>Can I use it on two computers?</summary><p>Yes, if the folder syncs through a service you already use, like iCloud Drive or Dropbox. worth notices when a file changed outside the app and asks before overwriting it.</p></details>
+        <details><summary>Is it free?</summary><p>Yes. worth is free and open source under the MIT license.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Final CTA -->
+  <section class="final" aria-labelledby="final-h" style="padding-top:0">
+    <div class="wrap">
+      <div class="final-card">
+        <h2 id="final-h">Start with a folder</h2>
+        <p>Pick one and you’ll have a net worth dashboard in a few minutes.</p>
+        <div class="cta-row">
+          <button class="btn btn-primary btn-lg open-dialog needs-fsa" type="button">Get Started</button>
+          <button class="btn btn-ghost btn-lg" type="button">Explore with demo data</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© worth. Released under the MIT license.</span>
+    <nav aria-label="Footer">
+      <a href="https://github.com/dutta14/worth">GitHub</a>
+      <a href="https://github.com/dutta14/worth/wiki">Documentation</a>
+      <a href="https://github.com/dutta14/worth/wiki/Privacy-and-Data">Privacy and data</a>
+      <a href="https://github.com/dutta14/worth/issues">Report an issue</a>
+    </nav>
+  </div>
+</footer>
+
+<!-- Get Started dialog: opens the browser's own folder picker -->
+<dialog id="dlg" aria-labelledby="dlg-h">
+  <div class="dlg">
+    <button class="close" type="button" aria-label="Close" id="dlgClose">×</button>
+    <div class="icon-chip" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+    </div>
+    <h2 id="dlg-h">Choose your data folder</h2>
+    <p>worth stores your accounts, budgets, goals and tax documents as plain files in a folder on your computer. Nothing leaves your device.</p>
+    <ol>
+      <li>Pick a new, empty folder, or the one you used before.</li>
+      <li>Your browser asks to let worth edit files there. Choose <strong>Edit files</strong>.</li>
+    </ol>
+    <button class="btn btn-primary btn-lg" type="button" id="pick" autofocus>Choose folder</button>
+    <p class="dlg-error" id="dlgErr" role="alert">No folder selected. Choose a folder to continue.</p>
+    <button class="link" type="button" id="dlgDemo">Explore with demo data instead</button>
+  </div>
+</dialog>
+
+<div class="returning-home" aria-hidden="true">
+  <p class="rh-note">Returning, folder access as-is: no landing page and no extra click. The app opens Home directly (or the route in the URL, for example <code>/#/budget</code>).</p>
+  <img class="shot-light" src="../screenshots/home-light.png" alt="">
+  <img class="shot-dark" src="../screenshots/home-dark.png" alt="">
+</div>
+
+<main class="reconnect" aria-labelledby="rc-title">
+  <div class="reconnect-card">
+    <div class="brand" style="justify-content:center">worth</div>
+    <h1 id="rc-title">Reconnect “Money”</h1>
+    <p>Your browser needs your OK to open this folder again. Nothing is uploaded; worth reads and writes files on your disk only.</p>
+    <button class="btn btn-primary btn-lg" type="button">Reconnect folder</button>
+    <button class="link" type="button">Choose a different folder</button>
+  </div>
+</main>
+
+<div class="preview-bar" role="group" aria-label="Design preview controls">
+  <b>Preview</b>
+  <button type="button" data-state="new" aria-pressed="true">New visitor</button>
+  <button type="button" data-state="returning" aria-pressed="false">Returning, access OK</button>
+  <button type="button" data-state="reconnect" aria-pressed="false">Returning, access gone</button>
+  <button type="button" data-state="unsupported" aria-pressed="false">Unsupported</button>
+  <button type="button" id="dlgPreview" aria-pressed="false">Dialog</button>
+</div>
+
+<script>
+const body = document.body, dlg = document.getElementById('dlg')
+document.querySelectorAll('.preview-bar [data-state]').forEach(btn => btn.addEventListener('click', () => {
+  body.dataset.state = btn.dataset.state
+  document.querySelectorAll('.preview-bar [data-state]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)))
+}))
+document.querySelectorAll('.open-dialog').forEach(b => b.addEventListener('click', () => dlg.showModal()))
+document.getElementById('dlgPreview').addEventListener('click', () => dlg.showModal())
+document.getElementById('dlgClose').addEventListener('click', () => dlg.close())
+document.getElementById('dlgDemo').addEventListener('click', () => dlg.close())
+document.getElementById('pick').addEventListener('click', () => { document.getElementById('dlgErr').style.display = 'block' })
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close() })
+const root = document.documentElement, themeBtn = document.getElementById('themeBtn')
+const setTheme = dark => { root.dataset.theme = dark ? 'dark' : 'light'; themeBtn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode') }
+setTheme(location.search.includes('dark') || (!location.search.includes('light') && matchMedia('(prefers-color-scheme: dark)').matches))
+themeBtn.addEventListener('click', () => setTheme(root.dataset.theme !== 'dark'))
+const params = new URLSearchParams(location.search); if (params.get('state')) document.querySelector('[data-state="' + params.get('state') + '"]')?.click()
+if (params.has('dialog')) dlg.showModal()
+addEventListener('scroll', () => document.getElementById('nav').classList.toggle('scrolled', scrollY > 8), { passive: true })
+</script>
+</body>
+</html>
