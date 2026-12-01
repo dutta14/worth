@@ -269,9 +269,14 @@ interface SeedFlags {
   onboardingDismissed?: boolean
 }
 
+type Theme = 'light' | 'dark'
+
+/** Theme for the capture in flight; set by main() before each capture runs. */
+let theme: Theme = 'light'
+
 async function seed(page: Page, flags: SeedFlags = {}): Promise<void> {
   const {
-    darkMode = false,
+    darkMode = theme === 'dark',
     memoryStore = true,
     accounts = true,
     balances = BALANCES_BY_MONTH,
@@ -349,9 +354,12 @@ async function settle(page: Page, opts: { expectSvg?: boolean } = {}): Promise<v
 }
 
 async function snap(page: Page, filename: string, opts: { fullPage?: boolean } = {}): Promise<void> {
-  const path = join(OUT_DIR, filename)
+  // Dark runs write `<name>-dark.png`; names that already carry a theme (home-light/home-dark) are kept as is.
+  const named =
+    theme === 'dark' && !/-(light|dark)\.png$/.test(filename) ? filename.replace(/\.png$/, '-dark.png') : filename
+  const path = join(OUT_DIR, named)
   await page.screenshot({ path, fullPage: opts.fullPage ?? false, type: 'png', animations: 'disabled' })
-  console.log(`  ✓ ${filename}  (${(statSync(path).size / 1024).toFixed(1)} KB)`)
+  console.log(`  ✓ ${named}  (${(statSync(path).size / 1024).toFixed(1)} KB)`)
 }
 
 async function open(page: Page, hash: string, opts: { expectSvg?: boolean } = {}): Promise<void> {
@@ -571,9 +579,7 @@ async function main(): Promise<void> {
   await ensureServerReady()
 
   const only = process.argv[2]
-  const captures: Array<[string, (page: Page) => Promise<void>]> = [
-    ['home-light', p => captureHome(p, 'light')],
-    ['home-dark', p => captureHome(p, 'dark')],
+  const themed: Array<[string, (page: Page) => Promise<void>]> = [
     ['goals', captureGoals],
     ['fire-calculator', captureCalculator],
     ['networth', captureNetWorth],
@@ -586,11 +592,17 @@ async function main(): Promise<void> {
     ['taxes', captureTaxes],
     ['drive', captureDrive],
     ['settings', captureSettings],
-    ['quickstart-1', captureQuickstart1],
-    ['quickstart-2', captureQuickstart2],
-    ['quickstart-3', captureQuickstart3],
-    ['quickstart-4', captureQuickstart4],
-    ['quickstart-5', captureQuickstart5],
+  ]
+  const captures: Array<[string, Theme, (page: Page) => Promise<void>]> = [
+    ['home-light', 'light', p => captureHome(p, 'light')],
+    ['home-dark', 'dark', p => captureHome(p, 'dark')],
+    ...themed.map(([name, fn]): [string, Theme, (page: Page) => Promise<void>] => [name, 'light', fn]),
+    ...themed.map(([name, fn]): [string, Theme, (page: Page) => Promise<void>] => [`${name}-dark`, 'dark', fn]),
+    ['quickstart-1', 'light', captureQuickstart1],
+    ['quickstart-2', 'light', captureQuickstart2],
+    ['quickstart-3', 'light', captureQuickstart3],
+    ['quickstart-4', 'light', captureQuickstart4],
+    ['quickstart-5', 'light', captureQuickstart5],
   ]
   const selected = only ? captures.filter(([name]) => name === only) : captures
   if (selected.length === 0)
@@ -599,7 +611,10 @@ async function main(): Promise<void> {
   const browser = await chromium.launch({ headless: true })
   try {
     console.log(`Capturing ${selected.length} screenshot(s) → docs/screenshots/`)
-    for (const [, fn] of selected) await withFreshPage(browser, fn)
+    for (const [, mode, fn] of selected) {
+      theme = mode
+      await withFreshPage(browser, fn)
+    }
     console.log('\nDone. Wrote to', OUT_DIR)
   } finally {
     await browser.close()
