@@ -1221,7 +1221,6 @@ html:has(.landing) {
   color: var(--color-text-muted);
 }
 .landing .landing-dlg-error {
-  display: none;
   margin: 14px 0 0;
   color: var(--color-negative);
   font-size: 13.5px;
@@ -1349,4 +1348,23 @@ html:has(.landing) {
 }
 .landing .landing-loading {
   min-height: 100vh;
+}
+
+.landing .landing-flush-top {
+  padding-top: 0;
+}
+.landing .landing-flush-bottom {
+  padding-bottom: 0;
+}
+.landing .landing-faq-more {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.landing .landing-faq-more:hover {
+  text-decoration: underline;
+}
+.landing .landing-after-steps {
+  margin-top: 36px;
 }
