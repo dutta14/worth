@@ -8,6 +8,9 @@ import type { FileStore } from '../data/storage/fileStore'
 export const makeFileStoreValue = (fileStore: FileStore): VaultContextValue => ({
   fileStore,
   isReady: true,
+  status: 'ready',
+  rememberedFolderName: '',
+  reconnect: async () => {},
   folderName: 'test-folder',
   safetyEnabled: safetyStoreOf(fileStore) !== null,
   disconnect: () => {},

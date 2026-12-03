@@ -280,8 +280,9 @@ const AppShell: FC = () => {
   )
 }
 const VaultGate: FC = () => {
-  const { isReady, fileStore } = useVault()
+  const { isReady, status, fileStore } = useVault()
 
+  if (status === 'restoring') return null
   if (!isReady) return <FolderPicker />
 
   return (

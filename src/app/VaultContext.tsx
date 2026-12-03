@@ -3,10 +3,12 @@ import { GuardedFileStore } from '../data/middleware/safety/guardedFileStore'
 import { BrowserFolderAdapter } from '../data/storage/adapters/browserFolder'
 import { MemoryAdapter } from '../data/storage/adapters/memory'
 import { isSafetyNetStore, type FileStore, type SafetyNetStore } from '../data/storage/fileStore'
-import { clearHandle, pickVaultRoot, restoreVaultRoot } from '../platform/vaultLocator'
+import { checkRememberedVault, clearHandle, pickVaultRoot, requestVaultAccess } from '../platform/vaultLocator'
 import type { VaultRoot } from '../platform/vaultLocator'
 import { openE2eVault } from './e2eVault'
 import { seedDemoData } from './seedDemo'
+
+export type VaultStatus = 'restoring' | 'needs-access' | 'none' | 'ready'
 
 const DEMO_FLAG = '_demoMode'
 const E2E_FLAG = '_e2eMode'
@@ -20,6 +22,15 @@ export interface VaultContextValue {
   /** Opaque to the UI. The composition root builds the Domain API over it. */
   fileStore: FileStore
   isReady: boolean
+  /**
+   * `restoring`: still looking for the remembered folder. `needs-access`: the browser remembers a folder but wants the
+   * user's OK before it can be used again. `none`: no folder is connected. `ready`: a vault is open.
+   */
+  status: VaultStatus
+  /** The remembered folder's name while `status` is `needs-access`, else an empty string. */
+  rememberedFolderName: string
+  /** Asks the browser for access to the remembered folder again. Call it from a click; rejects if refused. */
+  reconnect: () => Promise<void>
   folderName: string
   /** True only for a real folder, never in Demo Mode: the data safety net is switched on for it. */
   safetyEnabled: boolean
@@ -59,6 +70,9 @@ export const safetyStoreOf = (fileStore: FileStore): (FileStore & SafetyNetStore
 const defaultValue: VaultContextValue = {
   fileStore: createMemoryFileStore(),
   isReady: true,
+  status: 'ready',
+  rememberedFolderName: '',
+  reconnect: async () => {},
   folderName: '',
   safetyEnabled: false,
   disconnect: () => {},
@@ -79,6 +93,8 @@ export const VaultProvider: FC<{ children: ReactNode }> = ({ children }) => {
   const [fileStore, setFileStore] = useState<FileStore>(() => createFolderFileStore())
   const [isReady, setIsReady] = useState(false)
   const [folderName, setFolderName] = useState('')
+  const [restoring, setRestoring] = useState(true)
+  const [pendingHandle, setPendingHandle] = useState<VaultRoot | null>(null)
 
   const safetyStore = useMemo(() => safetyStoreOf(fileStore), [fileStore])
 
@@ -124,6 +140,7 @@ export const VaultProvider: FC<{ children: ReactNode }> = ({ children }) => {
     if (!isDemoActive()) store.configureSafety({ enabled: true })
     setFileStore(store)
     setFolderName(handle.name)
+    setPendingHandle(null)
     setIsReady(true)
   }, [])
 
@@ -131,10 +148,17 @@ export const VaultProvider: FC<{ children: ReactNode }> = ({ children }) => {
     await connect(await pickVaultRoot())
   }, [connect])
 
+  const reconnect = useCallback(async () => {
+    if (!pendingHandle) return
+    if (!(await requestVaultAccess(pendingHandle))) throw new DOMException('Permission denied', 'NotAllowedError')
+    await connect(pendingHandle)
+  }, [pendingHandle, connect])
+
   const disconnect = useCallback(() => {
     clearHandle().catch(error => console.error('Failed to clear folder handle:', error))
     setFileStore(createFolderFileStore())
     setFolderName('')
+    setPendingHandle(null)
     setIsReady(false)
   }, [])
 
@@ -162,15 +186,20 @@ export const VaultProvider: FC<{ children: ReactNode }> = ({ children }) => {
       }
 
       try {
-        const handle = await restoreVaultRoot()
-        if (!handle || cancelled) return
-        await connect(handle)
+        const remembered = await checkRememberedVault()
+        if (!remembered || cancelled) return
+        if (remembered.access === 'granted') await connect(remembered.handle)
+        else setPendingHandle(remembered.handle)
       } catch (error) {
         console.error('Failed to reconnect data folder:', error)
       }
     }
 
-    restore().catch(error => console.error('Failed to restore data folder:', error))
+    restore()
+      .catch(error => console.error('Failed to restore data folder:', error))
+      .finally(() => {
+        if (!cancelled) setRestoring(false)
+      })
     return () => {
       cancelled = true
     }
@@ -180,6 +209,9 @@ export const VaultProvider: FC<{ children: ReactNode }> = ({ children }) => {
     () => ({
       fileStore,
       isReady,
+      status: isReady ? 'ready' : restoring ? 'restoring' : pendingHandle ? 'needs-access' : 'none',
+      rememberedFolderName: pendingHandle?.name ?? '',
+      reconnect,
       folderName,
       safetyEnabled: safetyStore !== null,
       disconnect,
@@ -187,7 +219,19 @@ export const VaultProvider: FC<{ children: ReactNode }> = ({ children }) => {
       enterDemo,
       exitDemo,
     }),
-    [fileStore, isReady, folderName, safetyStore, disconnect, pickFolder, enterDemo, exitDemo],
+    [
+      fileStore,
+      isReady,
+      restoring,
+      pendingHandle,
+      reconnect,
+      folderName,
+      safetyStore,
+      disconnect,
+      pickFolder,
+      enterDemo,
+      exitDemo,
+    ],
   )
 
   return <VaultContext.Provider value={value}>{children}</VaultContext.Provider>
