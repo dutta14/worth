@@ -2,7 +2,7 @@
 
 - **Status:** Proposed. Not built. The design is [`landing-page-mockup-combined.html`](./landing-page-mockup-combined.html): one page with a switch in the top bar (a person icon and a `</>` icon; on means the developer view) (open it in a browser; the "Preview" bar switches visitor states, and `?for=developers` opens the developer view). It combines two single-audience mockups that are kept for reference: [`landing-page-mockup.html`](./landing-page-mockup.html) (users) and [`landing-page-mockup-technical.html`](./landing-page-mockup-technical.html) (developers: architecture, data format, safety guarantees).
 - **Owner:** Anindya Dutta
-- **Last updated:** 2026-12-01
+- **Last updated:** 2026-12-02
 
 ![Landing page design, users view](./landing-page-mockup.png)
 
@@ -34,6 +34,17 @@ Today `anindya.dev/worth` does one of two things: it asks for a data folder when
 8. **One page, two views.** A small switch in the top bar sits next to the theme toggle: a person icon on the left, `</>` on the right. Off (person) is the default **users** view and the story above. On (`</>`) is the **developers** view, which leads with the architecture, the on-disk format and the safety guarantees, for engineers and researchers who want to check the claims. Both views share the top bar, the Get Started dialog, the demo button, the FAQ pattern, the closing card and the footer. The choice is remembered on the device (`localStorage`) and can be set with a `?for=developers` link. It is not a route, so Decision 2 still holds. Search engines see the users view.
 9. **Position on ownership, not on features.** worth is a personal finance app that keeps your data as plain files on your own computer. It is not pitched as a cheaper Monarch, YNAB or Copilot Money. The page names the trade-off early: no bank sync (you enter balances and import CSVs), no phone app. That filters out people who would leave, and it makes the privacy claims easier to believe. A "Who it's for" section lists who it suits and who it does not.
 10. **The developer view is proof, so it is linked from the users view.** The switch alone is an icon, which is easy to miss. The users view points to the developer view in three places, each landing on the matching section: the end of "Who it's for" ("Want to check the claims?"), the end of "Your data" ("See the file format in detail"), and the footer ("For developers"). The developer view links back to the plain-language version from its closing card and its footer. The switch stays icon-only and slim. Revisit after launch: if few visitors use the developer view, add a text label to the switch.
+11. **Each topic has one home; everything else links to it.** The landing page, the README, the GitHub wiki and the in-app User Guide had started to repeat each other (the same browser, bank, data-location and two-computer answers appeared in three places, and setup steps in four). Ownership is now:
+
+    | Topic | Owner | Everyone else |
+    | --- | --- | --- |
+    | Pitch, positioning, trade-offs | Landing page | README opens with one line and a link |
+    | Setup, how-tos, feature reference, privacy, FAQ | [GitHub wiki](https://github.com/dutta14/worth/wiki) | Link to it |
+    | File format and safety net | [`data-format.md`](./data-format.md), [`data-safety-net.md`](./data-safety-net.md) | The wiki and the developer view summarize and link |
+    | README | Short summary, link to the app, link to the wiki | No steps, no FAQ |
+    | In-app User Guide | Removed ([#340](https://github.com/dutta14/worth/issues/340)) | Settings, About links to the wiki; global search opens the wiki |
+
+    The landing FAQ keeps one- or two-sentence answers that sell and reassure, each ending with a link to the matching wiki page. It is not a second copy of the wiki FAQ. The Home setup checklist (`WelcomeGuide`, `SetupProgress`) is onboarding and stays.
 
 ## Page summary
 
@@ -159,7 +170,7 @@ Today `anindya.dev/worth` does one of two things: it asks for a data folder when
 - **Why it exists:** Answers the questions that stop a careful person from starting.
 - **Actions available:** Expand or collapse with the mouse, Enter or Space.
 - **Default state:** All collapsed.
-- **Rules:** Answers stay within what is true today. "Two computers" is true only through a synced folder, and says so.
+- **Rules:** Answers stay within what is true today. "Two computers" is true only through a synced folder, and says so. Answers are one or two sentences and end with a link (new tab) to the matching wiki page, because the wiki owns the full answer (Decision 11).
 
 ### Get Started dialog
 
@@ -216,7 +227,7 @@ Final copy lives in the mockup. The key lines:
 - New code goes in `src/pages/landing/` (page and sections), `src/styles/Landing.css` (one file, `landing-` class prefix, tokens only), with `FolderPicker` reduced to the dialog body.
 - Screenshots are served from the bundle (CSP allows `img-src 'self'`). Compress and size them (the 2880 px originals are about 200-350 KB each, light and dark) so the landing page stays light. Dark variants already exist for every screen.
 - The page makes no network request that carries user data. No new third-party script or font.
-- The wiki Home, Getting Started and README "Open the app" steps change from "choose a folder" to "click Get Started".
+- The wiki Home, Getting Started and README "Open the app" steps change from "choose a folder" to "click Get Started". Per Decision 11 the README stays a short summary with links, and the wiki is the single place for setup and how-to steps. Removing the in-app User Guide is tracked in [#340](https://github.com/dutta14/worth/issues/340), with its own [mockup](./remove-user-guide-mockup.html); the landing page does not depend on it.
 - Tests: unit tests for the status transitions and for each landing state; an e2e for first visit, returning visit with a seeded folder (no landing page, deep link kept), unsupported browser, and the dialog's three error messages. Existing e2e specs seed a vault before load, so they must not see the landing page.
 
 ## Implementation decisions
@@ -253,6 +264,7 @@ These cover how the mockups become code. Override any of them.
 15. Every developer-view claim (layer count, format version, test count, backup count, the CSP) is true on the day it ships. Re-count the test files and re-read `docs/specs/data-format.md` first.
 16. The hero names the category and states "no bank sync" above the first scroll. The "Who it's for" section is present in the users view.
 17. The users view links to the developer view from "Who it's for", "Your data" and the footer, each landing on the developer section named in Decision 10. The developer view links back from its closing card and footer.
+18. Each FAQ answer is at most two sentences and links to its wiki page in a new tab with `rel="noopener"`. No setup steps are repeated on the page beyond the three-step "How it works" summary, and the README holds no steps or FAQ.
 
 ## Out of scope
 
