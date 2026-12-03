@@ -145,7 +145,10 @@ async function openTab(
   const page = await context.newPage()
   await page.goto(url)
   for (const [path, text] of Object.entries(seed)) await putFile(page, folder, path, text)
-  if (!restored) await page.getByRole('button', { name: 'Choose Folder' }).click()
+  if (!restored) {
+    await page.getByRole('button', { name: 'Get Started' }).first().click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Choose folder' }).click()
+  }
   await expect(page.locator('#main-content')).toBeVisible()
   return page
 }

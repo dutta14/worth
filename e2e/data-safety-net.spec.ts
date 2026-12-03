@@ -27,7 +27,8 @@ async function openApp(page: Page, { seed = {} }: { seed?: Record<string, string
   )
   await installFakeFsa(page, seed)
   await page.goto('/worth/#/net-worth/dashboard')
-  await page.getByRole('button', { name: 'Choose Folder' }).click()
+  await page.getByRole('button', { name: 'Get Started' }).first().click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Choose folder' }).click()
   await expect(page.locator('#main-content')).toBeVisible()
 }
 

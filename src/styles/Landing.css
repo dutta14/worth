@@ -1368,3 +1368,10 @@ html:has(.landing) {
 .landing .landing-after-steps {
   margin-top: 36px;
 }
+
+.landing .landing-dlg p.landing-dlg-error,
+.landing .landing-reconnect-card p.landing-dlg-error {
+  margin: 14px 0 0;
+  color: var(--color-negative);
+  font-size: 13.5px;
+}
