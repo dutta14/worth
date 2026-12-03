@@ -12,7 +12,7 @@ const Guarantees: FC = () => (
     points={GUARANTEES.points}
     layout="split"
   >
-    <CodeFigure label="Example backup layout" panes={[{ title: '_backups/', lines: GUARANTEES.backups }]} />
+    <CodeFigure label="Example backup layout" panes={[{ title: GUARANTEES.backupsTitle, lines: GUARANTEES.backups }]} />
   </BandSection>
 )
 

@@ -295,6 +295,8 @@ export const DEV_HERO = {
   specLink: 'Read the format spec →',
   fineprint:
     'Free and open source (MIT). No bank sync: balances are entered and CSVs imported. Needs the File System Access API: Chrome or Edge on desktop.',
+  manifestTitle: 'worth.json',
+  balancesTitle: 'balances/2026.csv',
   manifest: [
     { text: '// manifest: which format this folder is in', kind: 'comment' },
     { text: '{' },
@@ -452,6 +454,7 @@ export const GUARANTEES = {
       text: 'Moving a folder to a new format version copies every file it will touch before changing anything.',
     },
   ] as readonly Point[],
+  backupsTitle: '_backups/',
   backups: [
     { text: '_backups/', kind: 'folder' },
     { text: '└── accounts/' },

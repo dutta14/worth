@@ -37,9 +37,9 @@ const DeveloperHero: FC = () => {
       <CodeFigure
         label="Example of two files worth keeps in your folder"
         panes={[
-          { title: 'worth.json', lines: DEV_HERO.manifest, mode: 'json' },
+          { title: DEV_HERO.manifestTitle, lines: DEV_HERO.manifest, mode: 'json' },
           {
-            title: 'balances/2026.csv',
+            title: DEV_HERO.balancesTitle,
             lines: DEV_HERO.balancesCsv.map(text => ({ text })),
             mode: 'csv',
           },

@@ -3,6 +3,8 @@ import { PATHS } from '../data/format/paths'
 import { listSourceFiles, readSource, stringLiterals, type Violation } from '../test/enforcement/scan'
 
 const PATHS_FILE = 'data/format/paths.ts'
+/** Landing-page copy that shows the folder layout as text. It never opens or builds a path. */
+const DISPLAY_ONLY_FILES = new Set<string>([PATHS_FILE, 'pages/landing/content.ts'])
 const FIXED_FILES = new Set<string>(Object.values(PATHS).filter(p => p.endsWith('.json')))
 const PATH_PREFIXES = ['balances/', 'transactions/', 'budget/', 'taxes/', '_backups']
 
@@ -12,7 +14,7 @@ export const isVaultPath = (literal: string): boolean =>
 
 const collect = (): Violation[] =>
   listSourceFiles()
-    .filter(file => file !== PATHS_FILE)
+    .filter(file => !DISPLAY_ONLY_FILES.has(file))
     .flatMap(file =>
       stringLiterals(readSource(file))
         .filter(isVaultPath)
