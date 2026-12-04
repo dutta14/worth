@@ -1,6 +1,13 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { clearHandle, loadHandle, pickVaultRoot, restoreVaultRoot, saveHandle } from './vaultLocator'
+import {
+  checkRememberedVault,
+  clearHandle,
+  loadHandle,
+  pickVaultRoot,
+  requestVaultAccess,
+  saveHandle,
+} from './vaultLocator'
 
 describe('handlePersistence', () => {
   beforeEach(async () => {
@@ -34,7 +41,7 @@ describe('handlePersistence', () => {
   })
 })
 
-describe('pickVaultRoot and restoreVaultRoot', () => {
+describe('pickVaultRoot and the remembered folder', () => {
   beforeEach(async () => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
@@ -60,12 +67,40 @@ describe('pickVaultRoot and restoreVaultRoot', () => {
     await expect(pickVaultRoot()).rejects.toThrow('unsupported-browser')
   })
 
-  it('restores the remembered folder when the browser grants access again', async () => {
+  it('finds the remembered folder ready to use when access is still granted', async () => {
     await saveHandle(storedHandle)
-    await expect(restoreVaultRoot()).resolves.toStrictEqual(storedHandle)
+    await expect(checkRememberedVault()).resolves.toStrictEqual({ handle: storedHandle, access: 'granted' })
   })
 
-  it('restores nothing when no folder was remembered', async () => {
-    await expect(restoreVaultRoot()).resolves.toBeNull()
+  it('finds nothing when no folder was remembered', async () => {
+    await expect(checkRememberedVault()).resolves.toBeNull()
+  })
+
+  it('reports needs-access without prompting when the browser wants the user to confirm', async () => {
+    const handle = {
+      name: 'Finance Data',
+      queryPermission: vi.fn(async () => 'prompt'),
+      requestPermission: vi.fn(async () => 'granted'),
+    } as unknown as FileSystemDirectoryHandle
+    vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(() => {
+      const request = {} as IDBRequest
+      queueMicrotask(() => {
+        Object.defineProperty(request, 'result', { value: handle })
+        request.onsuccess?.({} as Event)
+      })
+      return request
+    })
+
+    await expect(checkRememberedVault()).resolves.toStrictEqual({ handle, access: 'needs-access' })
+    expect(handle.requestPermission).not.toHaveBeenCalled()
+  })
+
+  it('asks for access only when told to, and reports whether it was granted', async () => {
+    const grant = { requestPermission: vi.fn(async () => 'granted') } as unknown as FileSystemDirectoryHandle
+    const refuse = { requestPermission: vi.fn(async () => 'denied') } as unknown as FileSystemDirectoryHandle
+
+    await expect(requestVaultAccess(grant)).resolves.toBe(true)
+    await expect(requestVaultAccess(refuse)).resolves.toBe(false)
+    await expect(requestVaultAccess(storedHandle)).resolves.toBe(true)
   })
 })

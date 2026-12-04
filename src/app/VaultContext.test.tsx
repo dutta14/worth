@@ -8,14 +8,18 @@ const {
   fsInitMock,
   fsConfigureSafetyMock,
   pickVaultRootMock,
-  restoreVaultRootMock,
+  checkRememberedVaultMock,
+  requestVaultAccessMock,
   clearHandleMock,
   seedDemoDataMock,
 } = vi.hoisted(() => ({
   fsInitMock: vi.fn(() => Promise.resolve()),
   fsConfigureSafetyMock: vi.fn(),
   pickVaultRootMock: vi.fn<() => Promise<FileSystemDirectoryHandle>>(),
-  restoreVaultRootMock: vi.fn<() => Promise<FileSystemDirectoryHandle | null>>(() => Promise.resolve(null)),
+  checkRememberedVaultMock: vi.fn<
+    () => Promise<{ handle: FileSystemDirectoryHandle; access: 'granted' | 'needs-access' } | null>
+  >(() => Promise.resolve(null)),
+  requestVaultAccessMock: vi.fn<(handle: FileSystemDirectoryHandle) => Promise<boolean>>(() => Promise.resolve(true)),
   clearHandleMock: vi.fn(() => Promise.resolve()),
   seedDemoDataMock: vi.fn(() => Promise.resolve()),
 }))
@@ -39,7 +43,8 @@ vi.mock('../data/storage/adapters/browserFolder', () => ({ BrowserFolderAdapter:
 
 vi.mock('../platform/vaultLocator', () => ({
   pickVaultRoot: pickVaultRootMock,
-  restoreVaultRoot: restoreVaultRootMock,
+  checkRememberedVault: checkRememberedVaultMock,
+  requestVaultAccess: requestVaultAccessMock,
   clearHandle: clearHandleMock,
 }))
 
@@ -50,15 +55,29 @@ vi.mock('./seedDemo', () => ({
 import { VaultProvider, isDemoActive, useVault } from './VaultContext'
 
 function Consumer() {
-  const { isReady, folderName, safetyEnabled, pickFolder, disconnect, enterDemo, exitDemo } = useVault()
+  const {
+    isReady,
+    status,
+    rememberedFolderName,
+    reconnect,
+    folderName,
+    safetyEnabled,
+    pickFolder,
+    disconnect,
+    enterDemo,
+    exitDemo,
+  } = useVault()
   const [pickError, setPickError] = useState('')
   return (
     <div>
       <span data-testid="ready">{String(isReady)}</span>
+      <span data-testid="status">{status}</span>
+      <span data-testid="remembered">{rememberedFolderName}</span>
       <span data-testid="folder">{folderName}</span>
       <span data-testid="safety">{String(safetyEnabled)}</span>
       <span data-testid="pick-error">{pickError}</span>
       <button onClick={() => void pickFolder().catch(error => setPickError(String(error.message)))}>Pick</button>
+      <button onClick={() => void reconnect().catch(error => setPickError(String(error.name)))}>Reconnect</button>
       <button onClick={disconnect}>Disconnect</button>
       <button onClick={enterDemo}>Demo</button>
       <button onClick={exitDemo}>Exit Demo</button>
@@ -167,30 +186,88 @@ describe('VaultContext', () => {
   })
 
   it('restores a saved handle when the browser grants access again', async () => {
-    restoreVaultRootMock.mockResolvedValueOnce({ name: 'Restored Folder' } as FileSystemDirectoryHandle)
+    checkRememberedVaultMock.mockResolvedValueOnce({
+      handle: { name: 'Restored Folder' } as FileSystemDirectoryHandle,
+      access: 'granted',
+    })
 
     renderProvider()
+    expect(screen.getByTestId('status')).toHaveTextContent('restoring')
 
     await waitFor(() => {
       expect(fsInitMock).toHaveBeenCalled()
       expect(screen.getByTestId('ready')).toHaveTextContent('true')
       expect(screen.getByTestId('folder')).toHaveTextContent('Restored Folder')
+      expect(screen.getByTestId('status')).toHaveTextContent('ready')
     })
   })
 
-  it('skips reconnecting when there is no folder to restore or access was refused', async () => {
+  it('reports no folder once restoring finds nothing remembered', async () => {
     renderProvider()
 
-    await waitFor(() => {
-      expect(restoreVaultRootMock).toHaveBeenCalledOnce()
-    })
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('none'))
+    expect(checkRememberedVaultMock).toHaveBeenCalledOnce()
     expect(fsInitMock).not.toHaveBeenCalled()
-    expect(screen.getByTestId('ready')).toHaveTextContent('false')
+  })
+
+  describe('a remembered folder that needs the user to confirm access', () => {
+    const remember = () =>
+      checkRememberedVaultMock.mockResolvedValueOnce({
+        handle: { name: 'Finance Data' } as FileSystemDirectoryHandle,
+        access: 'needs-access',
+      })
+
+    it('waits for a click instead of connecting on load', async () => {
+      remember()
+      renderProvider()
+
+      await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('needs-access'))
+      expect(screen.getByTestId('remembered')).toHaveTextContent('Finance Data')
+      expect(requestVaultAccessMock).not.toHaveBeenCalled()
+      expect(fsInitMock).not.toHaveBeenCalled()
+    })
+
+    it('connects the folder when the user reconnects and the browser grants access', async () => {
+      const user = userEvent.setup()
+      remember()
+      renderProvider()
+      await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('needs-access'))
+
+      await user.click(screen.getByRole('button', { name: 'Reconnect' }))
+
+      await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('ready'))
+      expect(screen.getByTestId('folder')).toHaveTextContent('Finance Data')
+      expect(screen.getByTestId('remembered')).toHaveTextContent('')
+    })
+
+    it('stays on needs-access and reports a permission error when the browser refuses', async () => {
+      const user = userEvent.setup()
+      remember()
+      requestVaultAccessMock.mockResolvedValueOnce(false)
+      renderProvider()
+      await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('needs-access'))
+
+      await user.click(screen.getByRole('button', { name: 'Reconnect' }))
+
+      await waitFor(() => expect(screen.getByTestId('pick-error')).toHaveTextContent('NotAllowedError'))
+      expect(screen.getByTestId('status')).toHaveTextContent('needs-access')
+    })
+
+    it('drops the remembered folder when the user disconnects', async () => {
+      const user = userEvent.setup()
+      remember()
+      renderProvider()
+      await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('needs-access'))
+
+      await user.click(screen.getByRole('button', { name: 'Disconnect' }))
+
+      expect(screen.getByTestId('status')).toHaveTextContent('none')
+    })
   })
 
   it('logs and stays disconnected when the saved folder cannot be reopened', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    restoreVaultRootMock.mockRejectedValueOnce(new Error('gone'))
+    checkRememberedVaultMock.mockRejectedValueOnce(new Error('gone'))
 
     renderProvider()
 

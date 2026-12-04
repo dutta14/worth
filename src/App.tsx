@@ -23,9 +23,10 @@ import { SafetyNetProvider } from './contexts/SafetyNetContext'
 import DataSafetyBanner from './components/DataSafetyBanner'
 import VersionBanner from './components/VersionBanner'
 import ErrorBoundary from './components/ErrorBoundary'
-import FolderPicker from './components/FolderPicker'
 import UndoToast from './components/UndoToast'
 import SearchModal from './components/SearchModal'
+import Landing from './pages/landing/Landing'
+import ReconnectCard from './pages/landing/ReconnectCard'
 import { useSearchIndexData } from './search/useSearchIndexData'
 import './styles/ErrorBoundary.css'
 import './styles/colorThemes.css'
@@ -280,9 +281,11 @@ const AppShell: FC = () => {
   )
 }
 const VaultGate: FC = () => {
-  const { isReady, fileStore } = useVault()
+  const { isReady, status, fileStore } = useVault()
 
-  if (!isReady) return <FolderPicker />
+  if (status === 'restoring') return null
+  if (status === 'needs-access') return <ReconnectCard />
+  if (!isReady) return <Landing />
 
   return (
     <DomainApiProvider fileStore={fileStore}>

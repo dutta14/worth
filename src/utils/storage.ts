@@ -42,6 +42,7 @@ export interface StorageSchema {
   'home-card-order': number[]
   'sidebar-open-groups': string[]
   'onboarding-dismissed': string // '0' | '1'
+  'worth-audience': string // landing page view: 'users' | 'developers'
   'checkin-snooze': { month: string; until: string } | null // month 'YYYY-MM', until local 'YYYY-MM-DD'
   'lab-pdf-to-csv': string // '0' | '1'
   'flag-client-id': string
@@ -98,6 +99,7 @@ const validators: Partial<Record<string, Validator>> = {
   darkMode: isStringOneOf('0', '1'),
   allowCsvImport: isStringOneOf('0', '1'),
   'onboarding-dismissed': isStringOneOf('0', '1'),
+  'worth-audience': isStringOneOf('users', 'developers'),
   'lab-pdf-to-csv': isStringOneOf('0', '1'),
   'goal-view-mode': isStringOneOf('grid', 'list'),
   accentTheme: isNonEmptyString,

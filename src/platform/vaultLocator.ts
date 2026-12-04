@@ -83,10 +83,26 @@ export async function pickVaultRoot(): Promise<VaultRoot> {
   return handle
 }
 
-/** The remembered folder, once the browser has granted access to it again; null when there is none or it was refused. */
-export async function restoreVaultRoot(): Promise<VaultRoot | null> {
+/** The folder the browser remembers from an earlier visit, and whether it can be used without asking the user again. */
+export interface RememberedVault {
+  handle: VaultRoot
+  /** `needs-access`: the browser keeps the folder but wants the user's OK (a click) before it can be read again. */
+  access: 'granted' | 'needs-access'
+}
+
+/**
+ * Looks up the remembered folder without prompting: a permission prompt needs a click, and Chrome refuses one made
+ * on page load. Null when there is no remembered folder.
+ */
+export async function checkRememberedVault(): Promise<RememberedVault | null> {
   const handle = await loadHandle()
   if (!handle) return null
-  const permission = (await handle.requestPermission?.({ mode: 'readwrite' })) ?? 'granted'
-  return permission === 'granted' ? handle : null
+  const state = (await handle.queryPermission?.({ mode: 'readwrite' })) ?? 'granted'
+  return { handle, access: state === 'granted' ? 'granted' : 'needs-access' }
+}
+
+/** Asks the browser to let the app use the remembered folder again. Call it from a click. True when it was granted. */
+export async function requestVaultAccess(handle: VaultRoot): Promise<boolean> {
+  const state = (await handle.requestPermission?.({ mode: 'readwrite' })) ?? 'granted'
+  return state === 'granted'
 }

@@ -6,13 +6,28 @@
   <!-- CSP is injected at build time only (see vite.config.js csp plugin) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <title>Finance Tracking</title>
+  <title>worth: your money, on your own disk</title>
+  <meta name="description" content="A personal finance app that runs in your browser and keeps your data as plain files in a folder you choose. No account, no server, no analytics.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="worth: your money, on your own disk">
+  <meta property="og:description" content="A personal finance app that runs in your browser and keeps your data as plain files in a folder you choose. No account, no server, no analytics.">
+  <meta property="og:url" content="https://anindya.dev/worth/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="worth: your money, on your own disk">
+  <meta name="twitter:description" content="A personal finance app that runs in your browser and keeps your data as plain files in a folder you choose. No account, no server, no analytics.">
   <link rel="stylesheet" href="/styles/normalize.css">
   <link rel="stylesheet" href="/styles/app.css">
 </head>
 <body>
+  <noscript>
+    <p style="max-width:40rem;margin:4rem auto;padding:0 1.5rem;font-family:system-ui,sans-serif;line-height:1.6">
+      worth is a personal finance app that runs in your browser and keeps your data as plain files in a folder you
+      choose. No account, no server, no analytics. It needs JavaScript, and Chrome or Edge on a desktop.
+      Source and documentation: <a href="https://github.com/dutta14/worth">github.com/dutta14/worth</a>.
+    </p>
+  </noscript>
   <div id="root"></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>

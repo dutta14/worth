@@ -3,7 +3,7 @@ import { test, expect } from './fixtures/base'
 test.describe('Smoke tests', () => {
   test('renders the app with correct page title', async ({ page }) => {
     await page.goto('/')
-    await expect(page).toHaveTitle('Finance Tracking')
+    await expect(page).toHaveTitle('worth: your money, on your own disk')
   })
 
   test('displays the sidebar navigation with expected links', async ({ page }) => {
