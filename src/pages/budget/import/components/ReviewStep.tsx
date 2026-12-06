@@ -146,7 +146,17 @@ const ReviewStep: FC<ReviewStepProps> = ({
           Spending {formatMoney(totals.spendingCents)}. Income {formatMoney(totals.incomeCents)}.
         </li>
         {plan.newCategories.length > 0 && (
-          <li>{countLabel(plan.newCategories.length, 'new category', 'new categories')} will be added</li>
+          <li className="iw-new-categories">
+            <span>{countLabel(plan.newCategories.length, 'new category', 'new categories')} will be added</span>
+            <ul className="iw-cat-chips" aria-label="New categories">
+              {plan.newCategories.map(category => (
+                <li key={`${category.group}:${category.name}`} className="iw-cat-chip">
+                  {category.name}
+                  <span className="iw-cat-group">{category.group === 'income' ? 'Income' : 'Expense'}</span>
+                </li>
+              ))}
+            </ul>
+          </li>
         )}
         {plan.rulesApplied > 0 && <li>{rulesSortedMessage(plan.rulesApplied)}</li>}
         {plan.rulesSkipped > 0 && <li>{rulesSkippedMessage(plan.rulesSkipped)}</li>}
