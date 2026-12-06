@@ -139,6 +139,17 @@ describe('ReviewStep', () => {
     expect(screen.getByText('No rows')).toBeInTheDocument()
   })
 
+  it('names each new category with its group', () => {
+    const plan = planFromTexts([
+      { name: 'a.csv', text: 'Date,Category,Amount\n2026-10-01,Pets,-1.00\n2026-10-02,Gifts,5.00' },
+    ])
+    render(<ReviewStep plan={plan} savedFormats={[]} onChangeFormat={vi.fn()} onOptions={vi.fn()} />)
+    expect(screen.getByText('2 new categories will be added')).toBeInTheDocument()
+    const list = screen.getByRole('list', { name: 'New categories' })
+    expect(within(list).getByText('Pets').closest('li')).toHaveTextContent('PetsExpense')
+    expect(within(list).getByText('Gifts').closest('li')).toHaveTextContent('GiftsIncome')
+  })
+
   it('lists each file and a tokenizer notice when several files are imported', () => {
     const plan = planFromTexts([
       { name: 'a.csv', text: 'Date,Description,Amount\n2026-10-01,A,-1.00' },
